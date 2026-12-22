@@ -40,7 +40,7 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 #yt{position:fixed;right:20px;top:20px;width:400px;height:225px;z-index:8;background:#000}#yt iframe{display:block;border:0;width:100%;height:100%}body.play.maus{cursor:default}
 #tap{display:flex;align-items:center;padding:0 clamp(20px,4vw,72px);background:rgba(8,9,12,.72);z-index:6}#tap .box{width:min(94vw,560px)}#tapb{display:block;width:100%;background:#22272e;padding:22px;margin:0 0 20px;text-align:center}#tapb b{display:block;font-size:46px;line-height:1.1;color:var(--acc);font-variant-numeric:tabular-nums}#tapb span{display:block;min-height:24px}#tapb:active{background:#2d343d}#tapok:disabled{filter:grayscale(1) brightness(.6);cursor:default}
 /* Quiz */
-#quizrow{margin-top:14px;flex-shrink:0}#strow{margin-top:14px;flex-shrink:0}#sttxt{margin:6px 0 0;font-size:14px;color:var(--dim)}#quizsel,#stsel{display:block;width:100%;background:#22272e;border:0;padding:9px 10px;margin-top:6px;text-overflow:ellipsis}#quiztxt{margin:8px 0 0;font-size:15px;min-height:22px;overflow-wrap:anywhere}#quiztxt.bad{color:var(--bad)}
+#quizrow{margin-top:14px;flex-shrink:0}#strow{margin-top:14px;flex-shrink:0}#lookrow{margin-top:14px;flex-shrink:0}#sttxt,#looktxt{margin:6px 0 0;font-size:14px;color:var(--dim)}#quizsel,#stsel,#looksel{display:block;width:100%;background:#22272e;border:0;padding:9px 10px;margin-top:6px;text-overflow:ellipsis}#quiztxt{margin:8px 0 0;font-size:15px;min-height:22px;overflow-wrap:anywhere}#quiztxt.bad{color:var(--bad)}
 #quiz{display:none}#hud.qz #quiz{display:block}#hud.qz #time,#hud.qz #dist,#hud.qz #gap,#hud.qz #prog{display:none}#quiz.vor #qp,#quiz.vor #qk{opacity:0}
 #qp{position:absolute;top:2.6vh;left:50%;width:min(62vw,1080px);transform:translateX(-50%);background:rgba(11,14,20,.86);padding:12px 26px 0;text-align:center;text-shadow:none;transition:opacity .2s}#qp p{margin:0}#qn{font-size:16px;color:var(--dim);font-variant-numeric:tabular-nums}#qf{font-size:clamp(24px,3.5vh,38px);line-height:1.2;font-weight:600;padding:2px 0 12px;overflow-wrap:break-word;text-wrap:balance}#qf.mittel{font-size:clamp(21px,2.8vh,31px)}#qf.lang{font-size:clamp(17px,2.1vh,23px);line-height:1.3;text-wrap:wrap}
 #ql{display:none;font-size:clamp(24px,3.5vh,38px);line-height:1.2;font-weight:700;padding:0 0 14px;overflow-wrap:break-word}#quiz.gut #ql{display:block;color:var(--good)}#quiz.schlecht #ql{display:block;color:var(--bad)}#quiz.gut #qf,#quiz.schlecht #qf{display:none}#qs{position:absolute;right:22px;top:12px;font-size:16px;font-variant-numeric:tabular-nums}
@@ -106,6 +106,12 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 #veil{position:fixed;inset:0;z-index:9;background:var(--dark);display:flex;flex-direction:column;justify-content:flex-end;padding:7vh 6vw;opacity:0;pointer-events:none;transition:opacity .45s}#veil.on{opacity:1;pointer-events:auto;transition-duration:.12s}#lname{font-size:clamp(60px,15vw,200px);font-weight:700;line-height:.95;letter-spacing:-.02em}#ltxt{font-size:18px;margin:14px 0 12px;max-width:70ch}#lt{height:6px;background:rgba(255,255,255,.14);transform:skewX(-30deg)}#lbar{display:block;height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0);transition:transform .15s}#veil.err #lt{display:none}
 @media(max-width:1000px){#menu{grid-template-columns:1fr 1fr;overflow:auto}#left{grid-column:1}#right{grid-column:2}}
 @media(max-width:700px) and (orientation:portrait){#menu{display:flex;flex-direction:column;gap:20px;background:rgba(9,10,13,.66)}#left,#right{align-self:stretch}.set{grid-template-columns:1fr}.box{padding:26px 20px}#board{max-height:none}}
+/* Freunde */
+#fauf{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:9px;padding:9px 16px;background:rgba(11,14,20,.72);font-size:17px;font-weight:600;white-space:nowrap}#fauf:hover{background:#2f3741}#fauf::before,.fn::before{content:"";width:10px;height:10px;border-radius:50%;background:#737a84;flex:none}#fauf.da::before,.on .fn::before{background:var(--good)}#fauf.neu{background:var(--acc);color:#14100c}#fauf.neu::before{background:#14100c}#fzahl{font-weight:400;font-variant-numeric:tabular-nums}#fzahl:empty{display:none}body:has(#yt:not([hidden])) #fauf{margin-left:10px}
+#fpan{position:fixed;right:0;top:0;bottom:0;width:min(400px,94vw);z-index:5;background:#14181e;padding:22px calc(24px + var(--sr,0px)) 22px 24px;overflow:auto;scrollbar-width:thin}#fpan .kpf{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}#fpan h2{font-size:30px;font-weight:700;margin:0}#fpan p{margin:0 0 14px}#fzu{font-size:30px;line-height:1;padding:4px 10px}#fpan input{width:100%;background:#252b33;border:0;padding:11px 12px;user-select:text;-webkit-user-select:text}#fpan .klein{font-size:14px;color:var(--dim)}#fpan .big{font-size:20px;padding:11px 38px 11px 26px}#fname{margin:4px 0 16px;font-size:20px!important}#fgeht,#fmeld,#fstand{font-size:15px;min-height:0}#fgeht:empty,#fmeld:empty,#fstand:empty{display:none}#fgeht,#fstand{color:var(--bad)}#fmeld{color:var(--acc)}
+.fz{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(255,255,255,.13)}.fn{flex:1;display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center}.fn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;font-weight:600}.fn span{grid-column:2;font-size:14px;color:var(--dim)}.fb{background:var(--acc);color:#14100c;font-weight:700;padding:9px 14px;font-size:15px}.fb.leise{background:#2f3741;color:var(--ink)}.fb:disabled{opacity:.4;cursor:default}.fx{padding:9px 10px;color:var(--dim);font-size:15px}.fx:hover{color:var(--ink)}
+#fdz{border-top:1px solid rgba(255,255,255,.13);margin-top:4px;padding-top:16px}#fdz label{display:block;font-size:15px;margin-bottom:6px}#fdz .zl{display:flex;gap:8px;margin-bottom:16px}#fdz .zl button{flex:none;background:#2f3741;padding:9px 14px;font-weight:600}#fdz .zl button:hover{background:#3b4550}#fcode{font-size:21px;font-weight:700;letter-spacing:.03em;flex:1;align-self:center;user-select:text;-webkit-user-select:text;white-space:nowrap}#flink{position:absolute;opacity:0;pointer-events:none;width:1px!important;height:1px;padding:0!important}#fkop:not(.teil) .nurt{display:none}
+#fein{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));top:calc(16px + env(safe-area-inset-top,0px));z-index:70;display:flex;flex-direction:column;gap:8px;width:min(330px,72vw);pointer-events:none}#fein>div{pointer-events:auto;background:#f4f1ea;color:#14100c;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:fein .22s cubic-bezier(.2,.8,.3,1)}@keyframes fein{from{transform:translateX(40px);opacity:0}}#fein p{margin:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}#fein .row{display:flex;gap:8px;margin-top:11px}#fein button{padding:9px 14px;font-weight:700;font-size:16px;background:#dcd7cc}#fein .ja{background:#14100c;color:#f4f1ea}#fein kbd{display:none;font:inherit;font-weight:400;opacity:.7;margin-left:8px}body.play:not(.tch) #fein kbd{display:inline}#fein .info{padding:10px 16px}#fein .info p{font-size:16px}body.play #fein .info{display:none}#fein .info{pointer-events:none}@media(min-width:701px){body:has(#menu:not([hidden]) #fpan:not([hidden])) #fein{right:calc(min(400px,94vw) + 16px)}}@media(max-width:700px){body:has(#menu:not([hidden]) #fpan:not([hidden])) #fein{top:auto;bottom:16px}}
 /* Handy und Tablet */
 body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tch #tc{display:block;position:absolute;inset:0;pointer-events:auto;touch-action:none;-webkit-touch-callout:none}.tch{cursor:auto!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .tch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -121,7 +127,7 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
 .tch .lnk{padding-top:12px;padding-bottom:12px}.tch .set label{min-height:54px}.tch .set input[type=range]{height:30px}.tch .set input[type=checkbox]{width:28px;height:28px}
 /* Flache Bildschirme: Handy im Querformat */
 @media(max-height:560px) and (min-width:560px){
-#menu{padding:10px calc(20px + var(--sr,0px)) 8px calc(20px + var(--sl,0px));grid-template-columns:minmax(210px,34%) 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:0 26px;overflow:hidden}.logo{height:34px;margin-bottom:4px}#left,#right{align-self:stretch;overflow:auto;max-height:none;scrollbar-width:none}#right{grid-column:2}#maps .n{font-size:21px!important}#maps button{padding:6px 0 6px 16px}#maps .sel .n{font-size:29px!important}#maps .l,#maps .t{font-size:12px}#board,#right:has(#songrow:not([hidden])) #board{max-height:none;overflow:visible}h2{font-size:18px;margin-bottom:4px}.run{padding:6px 8px 6px 4px;font-size:15px}
+#menu{padding:10px calc(20px + var(--sr,0px)) 8px calc(20px + var(--sl,0px));grid-template-columns:minmax(210px,34%) 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:0 26px;overflow:hidden}.logo{height:34px;margin-bottom:4px}#fauf{padding:5px 12px;font-size:14px}#fpan{padding-top:12px}#fpan h2{font-size:24px}#fein{width:300px}#fein p{font-size:15px}#left,#right{align-self:stretch;overflow:auto;max-height:none;scrollbar-width:none}#right{grid-column:2}#maps .n{font-size:21px!important}#maps button{padding:6px 0 6px 16px}#maps .sel .n{font-size:29px!important}#maps .l,#maps .t{font-size:12px}#board,#right:has(#songrow:not([hidden])) #board{max-height:none;overflow:visible}h2{font-size:18px;margin-bottom:4px}.run{padding:6px 8px 6px 4px;font-size:15px}
 #act{gap:4px 20px;padding-top:6px;flex-wrap:nowrap}#act .big{font-size:21px;padding:10px 38px 10px 26px;flex:none}#act .lnk{font-size:15px;white-space:nowrap}#sub{font-size:13px;line-height:1.25;flex:1 1 120px}
 .box{padding:18px 26px;max-height:96vh}.box h1{font-size:28px;margin-bottom:12px}.stack{flex-direction:row;flex-wrap:wrap;gap:6px 24px;align-items:center}.stack .big{margin:0}.big{font-size:21px;padding:10px 38px 10px 28px}
 #prog,#pbahn{width:32vw}#prog{margin-left:-16vw}#time{top:28px;font-size:30px}#dist{top:60px;font-size:20px}#gap{top:60px;font-size:17px}#dist:not([hidden])~#gap{top:88px}#speed{bottom:14px}#spd{font-size:42px}#speed div{width:160px}#toast b{font-size:36px}#toast span{font-size:16px}#split{font-size:32px}
@@ -158,10 +164,15 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
 </div>
 <div id="fps" hidden></div>
 <div id="menu" class="ui" hidden>
- <div class="logo"><svg viewBox="0 0 430 104" role="img" aria-label="KANTE"><g fill="#f4f1ea"><path d="M0 0h22v42L58 0h27L45 46l44 58H61L30 63l-8 9v32H0z"/><path d="M127 0h24l38 104h-24l-7-21h-38l-7 21H89zm12 28-13 37h26z"/><path d="M198 0h23l41 66V0h22v104h-22l-42-67v67h-22z"/><path d="M292 0h72l-7 20h-21v84h-23V20h-21z"/><path d="M373 0h57l-7 20h-28v21h27l-6 19h-21v24h35v20h-57z"/></g><path d="M-10 92 440 58v7L-10 99z" fill="var(--acc)"/></svg></div>
+ <div class="logo"><svg viewBox="0 0 430 104" role="img" aria-label="KANTE"><g fill="#f4f1ea"><path d="M0 0h22v42L58 0h27L45 46l44 58H61L30 63l-8 9v32H0z"/><path d="M127 0h24l38 104h-24l-7-21h-38l-7 21H89zm12 28-13 37h26z"/><path d="M198 0h23l41 66V0h22v104h-22l-42-67v67h-22z"/><path d="M292 0h72l-7 20h-21v84h-23V20h-21z"/><path d="M373 0h57l-7 20h-28v21h27l-6 19h-21v24h35v20h-57z"/></g><path d="M-10 92 440 58v7L-10 99z" fill="var(--acc)"/></svg><button id="fauf"><span>Freunde</span><span id="fzahl"></span></button></div>
+ <aside id="fpan" hidden aria-label="Freunde"><div class="kpf"><h2>Freunde</h2><button id="fzu" aria-label="Schließen">×</button></div>
+  <div id="faus"><p>Sieh, wer von deinen Freunden gerade spielt, und lade sie mit einem Klick ins Party-Rennen ein. Ihr braucht dafür kein Konto.</p><label for="fname">Dein Name</label><input type="text" id="fname" maxlength="16" autocomplete="off" spellcheck="false"><button class="big" id="fja">Einschalten</button><p id="fgeht" style="margin-top:14px"></p><p class="klein" style="margin-top:18px">Dein Name, dein Code und deine Liste bleiben in diesem Browser gespeichert. Den ersten Kontakt vermittelt der kostenlose Dienst PeerJS, danach redet ihr direkt miteinander. Der Dienst und deine Freunde können dabei deine Internet-Adresse sehen. Gib deinen Code nur Leuten, die du kennst.</p></div>
+  <div id="fan" hidden><p id="fstand" role="status"></p><p id="fmeld" role="status"></p><div id="fl"></div>
+   <div id="fdz"><label>Dein Freundes-Code</label><div class="zl"><span id="fcode"></span><button id="fkop">Link kopieren</button></div><input type="text" id="flink" readonly tabindex="-1" aria-hidden="true"><label for="fneu">Freund hinzufügen</label><div class="zl"><input type="text" id="fneu" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Code oder Link"><button id="fadd">Hinzufügen</button></div><button class="lnk" id="fcod">Ohne Freundesliste einladen</button><br><button class="lnk" id="fweg">Freundesliste ausschalten</button></div></div></aside>
  <div id="left"><nav id="maps" aria-label="Maps"></nav></div>
  <div id="right"><h2 id="bh">Bestenliste</h2><div id="board"></div><div id="mx"></div><div id="seedrow" hidden><label>Seed <input type="text" id="seed" inputmode="numeric" maxlength="10" title="Gleicher Seed, exakt gleiche Strecke"></label><button class="lnk" id="useseed">Laden</button><span id="seedtxt"></span><button class="lnk" id="newseed">Neue Strecke würfeln</button><button class="lnk" id="dayseed">Strecke des Tages</button></div>
  <div id="strow" hidden><label for="stsel">Schwierigkeit</label><select id="stsel"></select><p id="sttxt"></p></div>
+ <div id="lookrow" hidden><label for="looksel">Aussehen</label><select id="looksel"></select><p id="looktxt"></p></div>
  <div id="quizrow" hidden><label for="quizsel">Quiz</label><select id="quizsel"></select><p id="quiztxt"></p><div class="sb"><button class="lnk" id="quizauf">Quiz importieren</button><button class="lnk" id="quizvor">Vorlage speichern</button><button class="lnk" id="quizweg" hidden>Entfernen</button></div><input type="file" id="quizin" accept=".json,application/json" multiple hidden></div>
  <div id="songrow" hidden><label for="songsel">Musik</label><select id="songsel"></select><p id="songtxt"></p><canvas id="songcv" hidden></canvas><div id="songab" hidden><label>Einstieg ab Minute <input type="text" id="abmin" inputmode="numeric" maxlength="3"></label><button class="lnk" id="abgo">Übernehmen</button></div>
   <div class="sb"><button class="lnk" id="songfile">Datei öffnen</button><button class="lnk" id="songdir">Ordner öffnen</button><button class="lnk" id="yttap" hidden>Takt neu antippen</button></div><div class="sb"><input type="text" id="ytlink" placeholder="YouTube-Link einfügen" aria-label="YouTube-Link"><button class="lnk" id="ytgo">Laden</button></div><input type="file" id="songin" accept="audio/*" hidden><input type="file" id="songins" webkitdirectory hidden></div></div>
@@ -178,7 +189,13 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
  <label class="nurpc">Mausempfindlichkeit (wie CS)<output></output><input type="range" data-k="sens" min=".2" max="8" step=".05"></label>
  <label class="nurpc">Tunnel: Maustempo<output></output><input type="range" data-k="tsens" data-f="%" min=".1" max="8" step=".01"></label>
  <label class="nurpc">Tunnel: Steuerung (Taste P)<select data-k="steuer"><option value="ad">A und D</option><option value="maus">Maus</option></select></label>
+ <label>Tunnel: Aussehen<select data-k="look"><option value="neon">Neon</option><option value="ruhig">Ruhig</option><option value="stein">Pflasterstein</option><option value="psy">Psychedelisch</option></select></label>
  <label>Tunnel: Lichteffekte im Takt<output></output><input type="range" data-k="fx" data-f="%" min="0" max="1.5" step=".05"></label>
+ <label>Tunnel: Leuchten<output></output><input type="range" data-k="glanz" data-f="%" min="0" max="1.5" step=".05"></label>
+ <label>Tunnel: Musikbalken an der Wand<input type="checkbox" data-k="bal"></label>
+ <label>Tunnel: Kamera geht im Takt mit<input type="checkbox" data-k="kam"></label>
+ <label>Tunnel: Funken<input type="checkbox" data-k="funk"></label>
+ <label>Tunnel: Pfeile zur einzigen Öffnung<input type="checkbox" data-k="pfeil"></label>
  <label>Sichtfeld<output></output><input type="range" data-k="fov" data-f="°" min="80" max="125" step="1"></label>
  <label>Bildauflösung<select data-k="res"><option value="auto">Automatisch</option><option value="1">100 %</option><option value=".8">80 %</option><option value=".6">60 %</option></select></label>
  <label>Bewegungsunschärfe<output></output><input type="range" data-k="blur" data-f="%" min="0" max="1.5" step=".1"></label>
@@ -199,6 +216,7 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
  <dt>In der Luft</dt><dd>A mit Maus nach links oder D mit Maus nach rechts. So lenkst du und wirst schneller.</dd>
  <dt>Leertaste</dt><dd>Springen, auch noch kurz nach der Kante. Auf der Rampe: Kantensprung, einmal pro Rampe. Das Mausrad geht auch.</dd>
  <dt>Im Tunnel</dt><dd>Mit A und D (oder Pfeiltasten) oder mit der Maus, umschalten mit <b>P</b>. Das Tempo der Maus stellst du im Tunnel-Menü mit einer kurzen Probefahrt ein. Die Röhre dreht sich unter dir weg, roten Blöcken und Löchern ausweichen. Eigene Musik wählst du im Menü, zieh sie rein oder leg sie in den Ordner „Musik“.</dd><dt>Im Quiz</dt><dd>Oben steht die Frage, rund um die Röhre stehen die Antworten. Lenk auf das Tor mit der richtigen Farbe, bevor die Zeit abläuft. Hinter den falschen steht eine Barrikade. Eigene Fragen lädst du im Menü als JSON-Datei, „Vorlage speichern“ zeigt dir den Aufbau.</dd><dt>Im Party-Rennen</dt><dd>W laufen, Maus und A/D lenken, Leertaste springen. <b>Umschalt</b> oder <b>C</b> rutscht: bergab viel schneller. Linksklick oder F setzt deine Fähigkeit ein (mit S nach hinten), Rechtsklick oder V rempelt. Q und E kaufen im Rennen ein. Das Tutorial in der Lobby erklärt alles.</dd><dt>R</dt><dd>Sofort neu starten</dd><dt>E</dt><dd>Zurück zum letzten Checkpoint, die Zeit läuft weiter</dd><dt>F</dt><dd>Messer drehen</dd><dt>Esc</dt><dd>Pause</dd></dl><button class="big back">Alles klar</button></div></div>
+<div id="fein" role="status" aria-live="polite"></div>
 <div id="hallo" class="ui panel" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><form class="box" id="hform"><h1 id="hh">Wie heißt du?</h1><p>So stehst du in der Bestenliste. Ändern kannst du den Namen jederzeit in den Einstellungen.</p><input type="text" id="hname" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Dein Name"><div class="row"><button class="big" type="submit">Los geht's</button><button class="lnk" type="button" id="hlater">Später</button></div></form></div>
 <div id="cali" class="ui panel" hidden><div class="box"><h1 id="calih"></h1><p id="calit"></p><div id="caliv" class="wahl"><button data-a="vorher">Die davor war besser</button><button data-a="jetzt">Diese war besser</button></div><p id="calio">Oder direkt anpassen:</p><div class="wahl"><button data-a="langsamer">Langsamer</button><button data-a="schneller">Schneller</button></div><div class="row"><button class="big" data-a="passt">Passt so</button><button class="lnk" data-a="nochmal">Nochmal fahren</button><button class="lnk" data-a="weg">Abbrechen</button></div></div></div>
 <div id="pdlg" class="ui panel" hidden><div class="box"><h1 id="pdh"></h1>
@@ -837,7 +855,7 @@ function songAchse(a, ab = 0, off = 0) {
 }
 
 class TunnelCourse {
-  constructor(seed, takt) { Object.assign(this, { tm: 0, bt: 0, Z: 0, V: 0, sec: 0, e: 0, m: 0, t0: 0, z0: 0, off: 0 }, TUNLIN, takt); this.song = !!takt; this.first0 = this.first; delete this.first; this.seed = seed; let a = seed * 2654435761 >>> 0 || 1; this.rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; this.arcs = []; this.last = this.end; this.end = this.first0; this.free = [[0, TUN.N]]; this.freeAt = 0; this.reach = new Uint8Array(TUNC).fill(1); this.rq = 0; this.fixed = 0; this.bars = 0; this.gross = null; this.seit = 0; this.zahl = {}; this.eil = []; const mm = this.m; this.m = q => { const E = this.eil; for (let i = E.length - 1; i >= 0 && E[i][1] >= q; i--) if (q >= E[i][0]) return E[i][2]; return mm(q); }; }
+  constructor(seed, takt) { Object.assign(this, { tm: 0, bt: 0, Z: 0, V: 0, sec: 0, e: 0, m: 0, t0: 0, z0: 0, off: 0 }, TUNLIN, takt); this.song = !!takt; this.first0 = this.first; delete this.first; this.seed = seed; let a = seed * 2654435761 >>> 0 || 1; this.rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; this.arcs = []; this.last = this.end; this.end = this.first0; this.free = [[0, TUN.N]]; this.freeAt = 0; this.reach = new Uint8Array(TUNC).fill(1); this.rq = 0; this.fixed = 0; this.bars = 0; this.gross = null; this.hist = []; this.weiser = []; this.seit = 0; this.zahl = {}; this.eil = []; const mm = this.m; this.m = q => { const E = this.eil; for (let i = E.length - 1; i >= 0 && E[i][1] >= q; i--) if (q >= E[i][0]) return E[i][2]; return mm(q); }; }
   ri(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }
   // Freie Lücken einer Hindernisreihe, nur solche ab 45°
   gaps(L) {
@@ -847,10 +865,11 @@ class TunnelCourse {
   // lang: Reihen mit fast zwei Schlägen Vorlauf sieht man früh kommen, da darf der Weg weiter sein
   // Von jeder Stelle, an der man nach der letzten Reihe sein kann, muss die nächste Lücke zu schaffen sein
   fair(G, dt, lang) {
-    if (!G.length) return false; const N = TUN.N, can = Math.max(0, dt - .1) * (lang ? this.song ? 2.3 : 2.9 : this.song ? 1.35 : 1.9) / (2 * Math.PI) * N + .3;
+    // Nur eine Öffnung: Man kann genau auf der falschen Seite stehen. Dann zählt erst das Hinsehen und Reagieren, danach gemütliches Lenken (gut zwei Drittel vom Höchsttempo).
+    if (!G.length) return false; const N = TUN.N, eine = G.length === 1 && G[0][1] < N, can = (eine ? Math.min(Math.max(0, dt - .32) * 2.5, Math.max(0, dt - .1) * (this.song && !lang ? 1.35 : 2.5)) : Math.max(0, dt - (lang ? .2 : .1)) * (lang ? this.song ? 2.3 : 2.6 : this.song ? 1.35 : 1.9)) / (2 * Math.PI) * N + .3;
     for (const [s, w] of this.free) for (let p = s + .5; p <= s + w - .5; p += .5) { let d = 99; for (const [g, v] of G) { if (v >= N) { d = 0; break; } const q = tunMod(p - g, N); d = Math.min(d, q >= .6 && q <= v - .6 ? 0 : Math.min(tunMod(.6 - q, N), tunMod(q - (v - .6), N))); } if (d > can) return false; } return true;
   }
-  put(b, len, L, soft) { const G = this.gaps(L); if (!soft && !this.fair(G, this.tm(b) - this.tm(this.freeAt), b - this.freeAt > 1.85)) return false; for (const o of L) this.arcs.push({ b0: b, b1: b + (o.k === 'loch' ? len : .09), s: tunMod(o.s, TUN.N), w: o.w, k: o.k, id: this.arcs.length }); this.free = G; this.freeAt = b + (L.some(o => o.k === 'loch') ? len : .09); return true; }
+  put(b, len, L, soft) { const G = this.gaps(L); if (!soft && !this.fair(G, this.tm(b) - this.tm(this.freeAt), b - this.freeAt > 1.85)) return false; if (!soft && this.hist.length > 40) this.hist.splice(0, 20); if (this.weiser.length > 80) this.weiser.splice(0, 40); if (!soft) this.hist.push([this.arcs.length, b, this.free, this.freeAt]); if (!soft && G.length === 1 && G[0][1] < TUN.N) this.weiser.push([b, G[0][0] + G[0][1] / 2, this.freeAt]); for (const o of L) this.arcs.push({ b0: b, b1: b + (o.k === 'loch' ? len : .09), s: tunMod(o.s, TUN.N), w: o.w, k: o.k, id: this.arcs.length }); this.free = G; this.freeAt = b + (L.some(o => o.k === 'loch') ? len : .09); return true; }
   // Mit Song: das Muster, dessen Reihen am besten auf den Anschlägen der Musik liegen
   wahl(b, P) { const eng = this.tm(b + 1) - this.tm(b) < .42; let m = -1, r = P[0]; const e = this.e(b); if (eng) P = P.length === 4 || e > .6 ? [[0, 1, 2, 3], [0, 1, 2], [0, 2, 3], [0, 1, 3]] : [[0, 2], [0, 1, 2], [0, 2, 3]]; for (const q of P) { let s = 0; for (const x of q) s += this.on(b + x); s = s / Math.sqrt(q.length) + q.length * (.1 + .25 * e) + this.rnd() * .35; if (s > m) { m = s; r = q; } } return r; }
   // Kleine Reihe, die sich fast immer unterbringen lässt: zwei bis vier schmale Hindernisse
@@ -867,10 +886,14 @@ class TunnelCourse {
     if (lv < 1 || pl < 12 || !dr && this.seit < 2) return;
     const muss = dr || !this.song && this.seit >= 7; if (!muss && w > .2 + Math.min(.12, lv * .015)) return; const A = ['schraube', 'schraube', 'doppel', 'schlange', 'slalom', 'wende'].filter(x => x !== this.zuletzt || x === 'schraube' && z < .15); this.gross = A[Math.floor(z * A.length)];
   }
+  // Reicht der Vorlauf vor einer Rutsche von keiner Stelle aus, fällt die letzte Reihe davor weg
+  raeumen(b) { const h = this.hist.at(-1); if (!h || h[1] < b - 3.6 || this.arcs.slice(h[0]).some(o => o.f)) return false; this.hist.pop(); this.arcs.length = h[0]; this.free = h[2]; this.freeAt = h[3]; while (this.weiser.length && this.weiser.at(-1)[0] >= h[1]) this.weiser.pop(); return true; }
+  stand() { const n = Math.max(0, this.arcs.length - 40); return { n, a: this.arcs.slice(n), h: this.hist.slice(-12), w: this.weiser.slice(), free: this.free, at: this.freeAt }; }
+  zurueck(q) { this.arcs.length = q.n; this.arcs.push(...q.a); this.hist = q.h.slice(); this.weiser = q.w.slice(); this.free = q.free; this.freeAt = q.at; }
   // Rutsche: freie Bahn der Breite g, deren Mitte dem Weg c(Schläge) folgt, m Schläge lang. Daneben ist entweder die Wand
   // gesperrt (k 'block', mit Blockstück am Anfang und am Ende) oder sie fehlt (k 'loch'). In der Strecke liegt sie in halben Schlägen, f gibt den genauen Rand.
   rutsche(b, m, g, c, k, two, versuche = 24) {
-    const N = TUN.N, h = g >> 1, w = (two ? N / 2 : N) - g; let s0 = -1, G; for (let t = 0; t < versuche; t++) { const s = this.ri(0, N - 1); G = this.gaps(this.tor(s, g, k, two)); if (this.fair(G, this.tm(b) - this.tm(this.freeAt), b - this.freeAt > 1.85)) { s0 = s; break; } } if (s0 < 0) return false;
+    const N = TUN.N, h = g >> 1, w = (two ? N / 2 : N) - g; let s0 = -1, G; for (let z = 0; z < 4 && s0 < 0; z++) { for (let t = 0; t < versuche; t++) { const s = this.ri(0, N - 1); G = this.gaps(this.tor(s, g, k, two)); if (this.fair(G, this.tm(b) - this.tm(this.freeAt), b - this.freeAt > 1.85)) { s0 = s; break; } } if (s0 < 0 && !this.raeumen(b)) break; } if (s0 < 0) return false; if (!two) this.weiser.push([b, s0 + g / 2 - (g >> 1), this.freeAt]);
     const F = [0, ...(two ? [N / 2] : [])].map(v => x => s0 + c(Math.min(m, Math.max(0, x - b))) - h + g + v), neu = o => this.arcs.push({ ...o, w, k, id: this.arcs.length }), stueck = x => { if (k === 'block') F.forEach(f => neu({ b0: x, b1: x + .09, s: tunMod(f(x), N) })); }, bahn = b;
     stueck(b); for (let q = 0; q < m; q += .5) F.forEach(f => neu({ b0: b + q, b1: b + q + .5, s: tunMod(f(b + q), N), f, g, bahn, von: b, bis: b + m })); stueck(b + m); this.free = this.gaps(this.tor(s0 + c(m), g, k, two)); this.freeAt = b + m + (k === 'block' ? .09 : 0); return true;
   }
@@ -925,17 +948,17 @@ class TunnelCourse {
   // Strecke bis Schlag `to` bauen. Jeder Takt wird danach auf dem Raster durchgerechnet.
   grow(to) {
     while (this.end < to) {
-      const b = this.end, k = tunMod(b, TUN.SEC), lv = Math.floor(b / 32), n0 = this.arcs.length, a0 = this.free, f0 = this.freeAt, keep = this.reach.slice(); let len = 4; this.bars++;
+      const b = this.end, k = tunMod(b, TUN.SEC), lv = Math.floor(b / 32), st = this.stand(), keep = this.reach.slice(); let len = 4; this.bars++;
       // Großes Muster über mehrere Takte, vorher schon angekündigt, damit davor Platz bleibt
       const g = this.gross; this.gross = null; if (g) {
         const L = this.muster(b, g, lv, g === 'pfad' ? this.raumPfad(b) : this.raum(b)); if (L && this.walk((b + L) * 4)) { this.end += L; this.neu = true; this.seit = 0; this.zuletzt = g; this.zahl[g] = (this.zahl[g] || 0) + 1; this.planen(this.end); continue; }
-        this.arcs.length = n0; this.reach = keep.slice(); this.rq = b * 4; this.free = a0; this.freeAt = f0; this.eil.length = this.eil.filter(q => q[0] < b * 4).length;
+        this.zurueck(st); this.reach = keep.slice(); this.rq = b * 4; this.eil.length = this.eil.filter(q => q[0] < b * 4).length;
       }
       this.seit++; this.planen(b + 4);
       if (this.song) {   // ruhige Stelle: wenig, Drop: volles Programm. Kurz vor dem Drop ist Luft.
         const e = this.e(b), up = this.drops.includes(b + 4); if (b + 4 <= this.last) { const p = this.tm(b + 1) - this.tm(b), z = Math.min(1, (p / .47) ** 1.5) * (.7 + .3 * Math.min(1, (this.tm(b) + this.off) / 40)); this.bar(b, e < .3 ? Math.min(2, Math.floor((this.tm(b) + this.off) / 60)) : Math.round((e * 5 + Math.min(3.5, (this.tm(b) + this.off) / 60)) * z), up, up ? 4 : e < .1 ? 3.4 : undefined); }
       } else this.bar(b, lv, k >= TUN.SEC - 4);
-      if (!this.walk((b + 4) * 4)) { this.fixed++; this.arcs.length = n0; this.reach = keep; this.rq = b * 4; this.free = [[0, TUN.N]]; this.freeAt = b; this.walk((b + 4) * 4); }
+      if (!this.walk((b + 4) * 4)) { this.fixed++; this.zurueck(st); this.reach = keep; this.rq = b * 4; this.free = [[0, TUN.N]]; this.freeAt = b; this.walk((b + 4) * 4); }
       this.end += 4;
     }
   }
@@ -946,7 +969,7 @@ class TunnelCourse {
   // Start mitten auf der Strecke bei Sekunde t, auf den nächsten Taktanfang gelegt, danach acht Schläge freie Bahn
   einstieg(t) {
     const b = 4 * Math.ceil(this.bt(t) / 4 - 1e-6); this.grow(b + 24); const weg = (v, e) => v < b + 8 && e > b - 4;
-    this.arcs = this.arcs.filter(o => !weg(o.von ?? o.b0, o.f ? o.bis : o.b1)); this.arcs.forEach((o, i) => o.id = i); if (this.offen) this.offen = this.offen.filter(o => !weg(o[0], o[1])); this.t0 = this.tm(b); this.z0 = this.Z(this.t0); return this;
+    const neu = [0]; this.arcs = this.arcs.filter((o, i) => { const ja = !weg(o.von ?? o.b0, o.f ? o.bis : o.b1); neu[i + 1] = neu[i] + (ja ? 1 : 0); return ja; }); this.arcs.forEach((o, i) => o.id = i); for (const h of this.hist) h[0] = neu[h[0]]; this.weiser = this.weiser.filter(w => w[0] >= b + 8); if (this.offen) this.offen = this.offen.filter(o => !weg(o[0], o[1])); this.t0 = this.tm(b); this.z0 = this.Z(this.t0); return this;
   }
   first(b) { let lo = 0, hi = this.arcs.length; while (lo < hi) { const m = lo + hi >> 1; if (this.arcs[m].b0 < b) lo = m + 1; else hi = m; } return lo; }
 }
@@ -1801,13 +1824,15 @@ const FS_DOWN = `in vec2 uv;uniform sampler2D tC;uniform float uFirst;out vec4 o
  else r=a*.125+(b+d+g+i)*.03125+(c+e+f+h)*.0625+(j+k+l+m)*.125;o=vec4(max(r,0.),1.);}`;
 const FS_UP = `in vec2 uv;uniform sampler2D tC;out vec4 o;void main(){vec2 p=1./vec2(textureSize(tC,0));vec3 r=texture(tC,uv).rgb*4.;r+=(texture(tC,uv+vec2(p.x,0)).rgb+texture(tC,uv-vec2(p.x,0)).rgb+texture(tC,uv+vec2(0,p.y)).rgb+texture(tC,uv-vec2(0,p.y)).rgb)*2.;r+=texture(tC,uv+p).rgb+texture(tC,uv-p).rgb+texture(tC,uv+vec2(p.x,-p.y)).rgb+texture(tC,uv+vec2(-p.x,p.y)).rgb;o=vec4(r/16.,1.);}`;
 const FS_RAYS = `in vec2 uv;uniform sampler2D tD;uniform vec3 uSP;uniform float uAsp;out vec4 o;void main(){vec2 d=(uSP.xy-uv)/36.;float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec2 p=uv+d*j;float s=0.,w=1.;for(int i=0;i<36;i++){vec2 q=(p-uSP.xy)*vec2(uAsp,1.);float l=smoothstep(.55,.0,length(q));s+=step(.99999,texture(tD,p).r)*l*l*w;w*=.965;p+=d;}o=vec4(s/20.);}`;
-const FS_FINAL = `in vec2 uv;uniform sampler2D tC,tB,tR,tD;uniform mat4 uRe;uniform float uMB,uTime,uVig,uExp,uRay,uFlash,uSat,uSharp,uGrain;uniform vec3 uRayC,uLift,uGain,uFl;uniform vec2 uRes;out vec4 o;
+const FS_FINAL = `in vec2 uv;uniform sampler2D tC,tB,tR,tD;uniform mat4 uRe;uniform float uMB,uGlow,uTime,uVig,uExp,uRay,uFlash,uSat,uSharp,uGrain;uniform vec3 uRayC,uLift,uGain,uFl;uniform vec2 uRes,uFz;uniform vec4 uFg;out vec4 o;
+// Die Figur im Tunnel fährt mit der Kamera mit, sie darf also nicht mit der Wand verwischen. uFg: Mitte und Größe im Bild, uFz: Tiefe
+float figur(vec2 p,float z){vec2 q=(p-uFg.xy)/max(uFg.zw,1e-4);return uFg.z>0.&&dot(q,q)<1.&&z>uFz.x&&z<uFz.y?1.:0.;}
 vec3 aces(vec3 v){v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 void main(){vec2 c=uv-.5;float z=texture(tD,uv).r;vec3 col;
- vec2 v=vec2(0);if(uMB>0.&&z>.0101){vec4 q=uRe*vec4(uv*2.-1.,(z-.01)/.99*2.-1.,1.);vec2 pv=q.xy/q.w*.5+.5;v=(uv-pv)*uMB;float l=length(v);if(l>.045)v*=.045/l;}
- if(dot(v,v)>1e-7){float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5;col=vec3(0);float n=0.;for(int i=0;i<9;i++){vec2 p=uv+v*((float(i)+j)/8.-.5);float zz=texture(tD,p).r;float w=zz>.0101?1.:0.;col+=min(texture(tC,p).rgb,vec3(30.))*w;n+=w;}col/=max(n,1.);if(n<.5)col=texture(tC,uv).rgb;}
+ vec2 v=vec2(0);if(uMB>0.&&z>.0101&&figur(uv,z)<.5){vec4 q=uRe*vec4(uv*2.-1.,(z-.01)/.99*2.-1.,1.);vec2 pv=q.xy/q.w*.5+.5;v=(uv-pv)*uMB;float l=length(v);if(l>.045)v*=.045/l;}
+ if(dot(v,v)>1e-7){float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5;col=vec3(0);float n=0.;for(int i=0;i<9;i++){vec2 p=uv+v*((float(i)+j)/8.-.5);float zz=texture(tD,p).r;float w=zz>.0101&&figur(p,zz)<.5?1.:0.;col+=min(texture(tC,p).rgb,vec3(30.))*w;n+=w;}col/=max(n,1.);if(n<.5)col=texture(tC,uv).rgb;}
  else{col=texture(tC,uv).rgb;if(uSharp>0.){vec2 p=1./vec2(textureSize(tC,0));vec3 a=texture(tC,uv+vec2(p.x,0)).rgb+texture(tC,uv-vec2(p.x,0)).rgb+texture(tC,uv+vec2(0,p.y)).rgb+texture(tC,uv-vec2(0,p.y)).rgb;vec3 s=col+(col-a*.25)*uSharp;col=clamp(s,col*.6,col*1.6);}}
- col+=texture(tB,uv).rgb*.055;col+=uRayC*texture(tR,uv).r*uRay;
+ col+=texture(tB,uv).rgb*.055*uGlow;col+=uRayC*texture(tR,uv).r*uRay;
  col*=uExp;col=aces(col*uGain);col=pow(col,vec3(1./2.2));col=col+uLift*(1.-col)*(1.-col);float l=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(l),col,uSat);col=mix(col,col*col*(3.-2.*col),.22);
  col*=1.-uVig*smoothstep(.25,.95,length(c*vec2(1.15,1.)));col+=uFl*uFlash*(.25+dot(c,c)*2.);
  float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.7,vec2(12.9898,78.233)))*43758.5453)-.5;col+=g*uGrain;o=vec4(col,1.);}`;
@@ -2519,9 +2544,14 @@ class Renderer {
     if (ray > .001) { bindFB(rt.fr); P.rays.use().set({ tD: rt.d0, uSP: [...sp, 0], uAsp: asp }); fsq(); }
     // Bewegungsunschärfe: Verschiebung zur vorigen Kamera, auf feste Belichtungszeit normiert
     const pc = this.pc || cam, tr = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cam.x - pc.x, cam.y - pc.y, cam.z - pc.z, 1]), cut = !this.pVP || o.cut || Math.hypot(cam.x - pc.x, cam.y - pc.y, cam.z - pc.z) > 400, re = cut ? null : M4.mul(M4.mul(this.pVP, tr), inv);
-    bindFB(null, this.cv.width, this.cv.height); P.final.use().set({ tC: rt.c1, tB: rt.bl[0].t, tR: rt.cr, tD: rt.d0, uRe: re || M4.mul(VP, inv), uMB: re ? (o.blur ?? 1) * clamp(1 / 110 / Math.max(dt, 1e-3), .2, 2.2) : 0, uTime: this.time, uVig: .20 + (o.speed || 0) * .12, uExp: th.exp * (o.expo ?? 1), uRay: ray, uRayC: th.rayC, uFlash: o.flash || 0, uFl: o.flashC || [1, 1, 1], uSat: th.sat * (o.sat ?? 1), uSharp: this.scale < .99 ? .45 : .18, uGrain: .022, uLift: th.lift, uGain: th.gain, uRes: [this.cv.width, this.cv.height] }); fsq();
+    const fg = o.fig && this.tun && !o.fig.hide && !o.fig.fall ? this.figBox(o.fig, VP, cam) : null; bindFB(null, this.cv.width, this.cv.height); P.final.use().set({ uFg: fg ? fg.b : [0, 0, 0, 0], uFz: fg ? fg.z : [0, 0], tC: rt.c1, tB: rt.bl[0].t, tR: rt.cr, tD: rt.d0, uRe: re || M4.mul(VP, inv), uMB: re ? (o.blur ?? 1) * clamp(1 / 110 / Math.max(dt, 1e-3), .2, 2.2) : 0, uGlow: o.glow ?? 1, uTime: this.time, uVig: .20 + (o.speed || 0) * .12, uExp: th.exp * (o.expo ?? 1), uRay: ray, uRayC: th.rayC, uFlash: o.flash || 0, uFl: o.flashC || [1, 1, 1], uSat: th.sat * (o.sat ?? 1), uSharp: this.scale < .99 ? .45 : .18, uGrain: .022, uLift: th.lift, uGain: th.gain, uRes: [this.cv.width, this.cv.height] }); fsq();
     this.pVP = VP; this.pc = { x: cam.x, y: cam.y, z: cam.z };
     if (tq) { gl.endQuery(this.tq.TIME_ELAPSED_EXT); this.tqs.push(tq); } if (this.tqs.length) { const a = this.tqs[0]; if (gl.getQueryParameter(a, gl.QUERY_RESULT_AVAILABLE)) { this.tqs.shift(); if (!gl.getParameter(this.tq.GPU_DISJOINT_EXT)) this.gpuMs = lerp(this.gpuMs || 5, gl.getQueryParameter(a, gl.QUERY_RESULT) / 1e6, .08); gl.deleteQuery(a); } }
+  }
+  // Wo steht die Figur im Bild? Mitte, Halbachsen und Tiefenbereich
+  figBox(f, VP, c) {
+    const p = (x, y, z) => { const X = x - c.x, Y = y - c.y, Z = z - c.z, w = VP[3] * X + VP[7] * Y + VP[11] * Z + VP[15], q = r => (VP[r] * X + VP[4 + r] * Y + VP[8 + r] * Z + VP[12 + r]) / w * .5 + .5; return [q(0), q(1), .01 + .99 * q(2)]; };
+    const m = p(f.x, f.y, f.pz), a = p(f.x + 46, f.y, f.pz), b = p(f.x, f.y + 46, f.pz), rx = Math.hypot(a[0] - m[0], b[0] - m[0]), ry = Math.hypot(a[1] - m[1], b[1] - m[1]); return { b: [m[0], m[1], rx, ry], z: [p(f.x, f.y, f.pz + 34)[2], p(f.x, f.y, f.pz - 34)[2]] };
   }
   rotM(ax, a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array(ax === 0 ? [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1] : ax === 1 ? [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1] : [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
 }
@@ -2531,9 +2561,11 @@ class Renderer {
 THEMES.resonanz = { ...THEMES.perigaeum, mats: [], exp: .95, sat: 1.12, rays: 0, floor: -1, planet: [-.55, -.5, -.67, .5], emi: lit(0x35e6c4, 1), acc: hex(0x35e6c4), ui: '#35e6c4', part: { n: 110, box: 1100, size: .7, kind: 1, drift: [0, 0, 0], c1: lit(0xffffff, .8), c2: lit(0x9fffe8, .8), op: .5 }, music: { root: 41, scale: [0, 2, 3, 5, 7, 8, 10], bpm: TUN.BPM, prog: [0, 0, -4, -2], tone: 'tunnel' } };
 // Farbpaare je Abschnitt: Ringe, Längsstreifen. Rot bleibt den Hindernissen vorbehalten.
 const TUNPAL = [[0x2ff0c8, 0x2f7dff], [0x5f7bff, 0x37e8ff], [0xb060ff, 0x38a8ff], [0x38ff8a, 0x1fc6d8], [0x3fc4ff, 0xe8f4ff], [0x8a5cff, 0x2ff0c8]].map(p => p.map(c => lit(c, 1)));
-const VS_TUN = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aM;uniform mat4 uVP;uniform vec3 uO;out vec3 vR,vN;out vec2 vU;flat out vec4 vM;
-void main(){vR=aP+uO;vN=aN;vU=aU;vM=aM;gl_Position=uVP*vec4(vR,1.);}`;
-const FS_TUN = GLSL_NOISE + `in vec3 vR,vN;in vec2 vU;flat in vec4 vM;uniform vec3 uCam,uA0,uA1,uB0,uB1,uPl;uniform vec2 uZ;uniform float uTime,uBeat,uKick,uFade,uEnd,uB,uEq[12],uEqL;uniform vec2 uWv,uQb;uniform vec4 uQz;uniform vec3 uQc[8];out vec4 o;
+const VS_TUN = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aM;uniform mat4 uVP;uniform vec3 uO;uniform vec2 uBieg;out vec3 vR,vN;out vec2 vU;flat out vec4 vM;
+// uBieg: die Röhre schwingt in der Ferne, nahe an der Figur bleibt alles, wo es ist
+void main(){vR=aP+uO;float fern=max(-vR.z-700.,0.)*.001;vR.xy+=uBieg*fern*fern;vN=aN;vU=aU;vM=aM;gl_Position=uVP*vec4(vR,1.);}`;
+const FS_TUN = GLSL_NOISE + `in vec3 vR,vN;in vec2 vU;flat in vec4 vM;uniform vec3 uCam,uA0,uA1,uB0,uB1,uPl;uniform vec2 uZ;uniform float uTime,uBeat,uKick,uFade,uEnd,uB,uEq[12],uEqL;uniform vec2 uWv,uQb;uniform vec4 uQz;uniform vec3 uQc[8];uniform vec4 uSt;out vec4 o;
+// uSt: Aussehen (0 Neon, 1 Ruhig, 2 Pflasterstein, 3 Psychedelisch), Stärke des Leuchtens, Balken an der Wand, laufende Phase aus der Musik
 // uEq: Pegel der Tonlagen (unten Bass, oben Höhen), uEqL: Länge der Balken, uWv: Ort und Stärke der Welle, die auf jeden Schlag losläuft
 // Quiz: uQz = Anzahl der Tore, Stärke der Bahnfarben, frei, Tor offen; uQb = durchbrochene Bahn und wie weit; uQc = Farben
 // uZ: Anfang und Länge dieses Schlags, uPl: Winkel und z der Figur, uB: Nummer des Schlags
@@ -2543,13 +2575,29 @@ vec3 cA,cB;
 vec3 glow(float an,float v,float soft){float d=abs(v-floor(v/4.+.5)*4.)*uZ.y*.25;float w=5.+soft*90.;float ring=exp(-d*d/(w*w))*5./(5.+soft*32.);
  float s=an/(2.*PI)*4.;float sd=abs(s-floor(s+.5))*(2.*PI*RR/4.);float w2=3.5+soft*60.;float st=exp(-sd*sd/(w2*w2))*3.5/(3.5+soft*20.);
  float ph=fract((uB+v*.25)*.125-uBeat*.5);return cA*ring*(1.7+5.5*uKick)+cB*st*(.9+1.6*uKick+5.*pow(ph,10.));}
+// Farbkreis ohne Rot, denn Rot heißt überall Hindernis
+vec3 bunt(float h){h=fract(h)*4.;vec3 a=vec3(.10,.22,1.),b=vec3(.0,.85,1.),c=vec3(.10,1.,.42),d=vec3(.62,.12,1.);return h<1.?mix(a,b,h):h<2.?mix(b,c,h-1.):h<3.?mix(c,d,smoothstep(0.,1.,h-2.)):mix(d,a,h-3.);}
+// Muster, das um die Röhre herum und über die Schläge hinweg ohne Naht läuft
+vec3 rausch(float an,float v,float weit){float z=uB+v*.25,ph=uSt.w,ba=uEq[1],mi=uEq[5],ho=uEq[10];
+ float dr=an+sin(z*.7854+ph*.5)*.55*(.4+mi);float w1=sin(dr*6.+z*3.1416+ph),w2=sin(dr*4.-z*1.5708+ph*1.4+w1*(.5+1.2*ba)),w3=sin(an*3.+z*6.2832-ph*.8+w2*1.6);
+ float f=(w1+w2+w3)*.5;float k=f*1.6+ph*.35;float li=abs(fract(k)-.5)*2.;float fw=fwidth(k)*2.;float linie=smoothstep(.80-fw,.96,li)*(1.-smoothstep(.5,2.5,fw));float hue=f*.16+z*.045+ph*.05;
+ float st=pow(max(0.,sin(an*12.+w2*2.)),6.)*ho;
+ return bunt(hue)*(.10+.16*ba+.12*smoothstep(-.6,1.,w3))+bunt(hue+.22)*linie*(.55+2.6*mi+1.6*uKick)*uSt.y+bunt(hue+.5)*st*1.1*uSt.y*weit;}
+// Pflastersteine: je Reihe versetzt, jeder Stein mit eigenem Farbton
+vec3 pflaster(float an,float v,vec3 V,float dist){float rn=floor(uZ.y/52.+.5);vec2 g=vec2(an/(2.*PI)*44.,v*.25*rn);float fw=max(fwidth(g.x),fwidth(g.y));float row=floor(g.y)+uB*37.;g.x+=h1(vec2(row,3.))*.9;vec2 id=vec2(mod(floor(g.x),44.),row),f=fract(g)-.5;
+ float a=h1(id),b=h1(id+17.);vec2 q=abs(f)-vec2(.30+.05*a,.31+.05*b);float d=length(max(q,0.))/.15;float da=1.-smoothstep(.25,1.,fw);float st=1.-smoothstep(.62,1.+fw*3.,d);
+ vec3 n=normalize(vec3(-cos(an),-sin(an),0.)),tx=vec3(-sin(an),cos(an),0.);vec2 k=sign(f)*smoothstep(-.12,.14,q)*.9*da+(vec2(a,b)-.5)*.22;n=normalize(n+tx*k.x+vec3(0.,0.,-1.)*k.y);
+ float ko=vn(vec2(an*RR*.35,v*.25*uZ.y*.35),4096.)*da;vec3 alb=mix(vec3(.115,.118,.128),vec3(.30,.29,.275),a*.75+.25*b)*(.78+.34*ko);alb=mix(vec3(.030,.030,.032),alb,mix(.74,st,da));
+ float l=max(dot(n,V),0.);vec3 r=normalize(V+vec3(0.,0.,1.));return alb*(vec3(1.,.93,.82)*(.30+1.5*l/(1.+dist*dist/2.2e6))+vec3(.42,.52,.66)*(.35+.4*max(n.y,0.)))+vec3(.9,.85,.75)*pow(max(dot(n,r),0.),24.)*.10*st*da/(1.+dist/900.);}
 void main(){
  vec3 V=normalize(-vR),N=normalize(vN);float dist=length(vR);if(dot(N,V)<0.)N=-N;int k=int(vM.w+.5);vec3 w=vR+uCam;cA=mix(uA0,uA1,uFade);cB=mix(uB0,uB1,uFade);
  vec3 c=vec3(0);float pulse=.62+.62*uKick;
  if(k==0){ // Wand
-  float an=vU.x,v=vU.y;vec3 n=vec3(-cos(an),-sin(an),0.);vec2 g=vec2(an/(2.*PI)*24.,v);vec2 id=floor(g),f=fract(g);vec2 fw=max(fwidth(g),1e-5);vec2 sz=vec2(62.8,uZ.y*.25);
-  vec2 e=min(f,1.-f)*sz;vec2 px=fw*sz;float gr=min(smoothstep(1.4+px.x,1.4-px.x*.0+.01,e.x)*0.+1.-smoothstep(1.2,1.2+px.x+1.6,e.x)+1.-smoothstep(1.2,1.2+px.y+1.6,e.y),1.);gr*=1./(1.+max(px.x,px.y)*.12);
-  float h=h1(vec2(mod(id.x,24.),id.y+uB*4.)),h3=h1(vec2(mod(id.x,24.)+40.,id.y+uB*4.));float far=smoothstep(2500.,500.,dist);
+  float an=vU.x,v=vU.y,gr=0.,h=.5;
+  if(uSt.x>2.5)c=rausch(an,v,smoothstep(3500.,300.,dist));else if(uSt.x>1.5)c=pflaster(an,v,V,dist);else{
+  vec3 n=vec3(-cos(an),-sin(an),0.);vec2 g=vec2(an/(2.*PI)*24.,v);vec2 id=floor(g),f=fract(g);vec2 fw=max(fwidth(g),1e-5);vec2 sz=vec2(62.8,uZ.y*.25);
+  vec2 e=min(f,1.-f)*sz;vec2 px=fw*sz;gr=min(smoothstep(1.4+px.x,1.4-px.x*.0+.01,e.x)*0.+1.-smoothstep(1.2,1.2+px.x+1.6,e.x)+1.-smoothstep(1.2,1.2+px.y+1.6,e.y),1.);gr*=1./(1.+max(px.x,px.y)*.12);
+  h=h1(vec2(mod(id.x,24.),id.y+uB*4.));float h3=h1(vec2(mod(id.x,24.)+40.,id.y+uB*4.));float far=smoothstep(2500.,500.,dist);
   float sc=far>0.?fbm(vec2(an*RR*.03,(v*.25*uZ.y)*.012)+h*50.,4096.,4):.5;float brush=far>0.?vn(vec2(an*RR*.9,v*.25*uZ.y*.02+h*90.),4096.):.5;
   vec3 alb=mix(vec3(.075,.085,.105),vec3(.21,.23,.265),h*.7+.3*sc)*(.8+.4*brush*far+.2*(1.-far));float ro=mix(.16,.42,h3)+.2*(sc-.5)*far;
   // Schrauben und dunkle Einsätze geben Maßstab
@@ -2559,11 +2607,11 @@ void main(){
   // Spiegelung: Strahl trifft die gegenüberliegende Wand genau einmal
   vec3 r=reflect(-V,normalize(n+vec3((h-.5)*.05,(h3-.5)*.05,0.)+(brush-.5)*.004*far));float rr=dot(r.xy,r.xy),t=-2.*RR*dot(-n.xy,r.xy)/max(rr,1e-3);float a2=atan(-n.y*RR+t*r.y,-n.x*RR+t*r.x),v2=v-t*r.z/uZ.y*4.;
   float fr=.10+.90*pow(1.-max(dot(n,V),0.),5.);vec3 rf=glow(a2,v2,ro+min(t/9000.,.35));
-  c=alb*li*(1.-gr*.8)+rf*fr*(1.-gr)*1.5+glow(an,v,0.);
+  c=alb*li*(1.-gr*.8)+rf*fr*(1.-gr)*1.5*uSt.y+glow(an,v,0.)*uSt.y;
   // Musik auf der Wand: Balken aus Kacheln, die mit den Tonlagen nach vorn wachsen, und die Welle des Schlags
-  float ad=uPl.y-w.z,cs=mod(id.x+6.,24.),lv=uEq[int(min(cs,23.-cs)+.5)],tc=ad+(.5-f.y)*sz.y,ln=lv*uEqL;float bar=smoothstep(0.,sz.y,ln-tc)*step(-sz.y,tc)*smoothstep(6.,13.,min(e.x,e.y));
-  c+=mix(cB,cA,clamp(tc/uEqL,0.,1.))*bar*(.16+.95*lv*lv)*(.65+.35*smoothstep(uEqL*.1,uEqL*.45,tc))+cA*bar*1.9*lv*smoothstep(sz.y*2.2,sz.y*.6,ln-tc);
-  float wd=ad-uWv.x;c+=mix(cA,vec3(1),.18)*uWv.y*smoothstep(0.,900.,uWv.x)*(1.3*exp(-wd*wd/12000.)+.22*exp(-max(-wd,0.)/420.)*step(wd,0.)*step(0.,ad));
+  if(uSt.z>0.){float ad=uPl.y-w.z,cs=mod(id.x+6.,24.),lv=uEq[int(min(cs,23.-cs)+.5)],tc=ad+(.5-f.y)*sz.y,ln=lv*uEqL;float bar=smoothstep(0.,sz.y,ln-tc)*step(-sz.y,tc)*smoothstep(6.,13.,min(e.x,e.y));
+  c+=uSt.z*mix(cB,cA,clamp(tc/uEqL,0.,1.))*bar*(.16+.95*lv*lv)*(.65+.35*smoothstep(uEqL*.1,uEqL*.45,tc))+uSt.z*cA*bar*1.9*lv*smoothstep(sz.y*2.2,sz.y*.6,ln-tc);
+  float wd=ad-uWv.x;c+=mix(cA,vec3(1),.18)*uWv.y*smoothstep(0.,900.,uWv.x)*(1.3*exp(-wd*wd/12000.)+.22*exp(-max(-wd,0.)/420.)*step(wd,0.)*step(0.,ad));}}
   if(uQz.y>0.){float l=(an+PI*.5)/(2.*PI)*uQz.x+.5;vec3 qc=uQc[int(mod(floor(l),uQz.x)+.5)];float q=(.5-abs(fract(l)-.5))*2.*PI*RR/uQz.x;c=mix(c,c*.55+qc*(.05+.16*h+.10*uKick)*(1.-gr*.7),uQz.y);c+=vec3(1.)*uQz.y*(1.-smoothstep(2.5,3.5+fwidth(l)*400.,q))*.9/(1.+fwidth(l)*60.)+qc*uQz.y*.5*exp(-q/16.);}
   // Bodenkontakt, Schein und Laufspur der Figur
   float da=mod(an-uPl.x+PI,2.*PI)-PI;vec2 p=vec2(da*RR,w.z-uPl.y);float bl=exp(-dot(p/vec2(20.,34.),p/vec2(20.,34.)));c*=1.-.75*bl*uPl.z;c+=cA*.35*exp(-dot(p/vec2(70.,90.),p/vec2(70.,90.)))*uPl.z;
@@ -2584,10 +2632,12 @@ void main(){
  }else if(k==8){ // Quiz: Buchstaben, Stege, Pfeile
   if(vM.y>.5&&uQz.w>0.&&uQz.w>.5)discard;c=uQc[int(vM.x+.5)]*(int(vM.x+.5)==6?1.6+2.*uKick:1.5+.5*uKick);
  }else if(k==3){ // Rippe auf jedem Schlag
-  c=cA*(1.9+7.*uKick);
+  c=uSt.x>2.5?bunt(uB*.17+uSt.w*.1)*(1.2+5.*uKick)*uSt.y:uSt.x>1.5?vec3(.17,.16,.15)*(1.+.6*uKick):cA*(1.9+7.*uKick)*uSt.y;
+ }else if(k==9){ // Pfeile zur einzigen Öffnung
+  float s=fract(vU.y+abs(vU.x)*.42-uBeat*.5);float fw=fwidth(vU.y)+fwidth(vU.x)*.42;float pf=smoothstep(.40-fw,.40+fw,s)*(1.-smoothstep(.66-fw,.66+fw,s))*(1.-smoothstep(.86,1.,abs(vU.x)));if(pf<.02)discard;c=mix(vec3(1.),cA,.35)*(.75+.7*uKick)*pf;
  }else{c=vec3(0);}
  float far=1.-exp(-pow(max(dist-900.,0.)/uEnd,2.2));vec3 fc=mix(cA,cB,.35)*(.15+.16*uKick);if(k==1||k==2||k==5)far*=.62;if(k==6)far*=.8;if(k>=7)far*=.45;if(k==4)far=1.;
- vec3 vd=normalize(vR);float cen=smoothstep(.97,1.,-vd.z);fc+=mix(cA,vec3(1),.35)*cen*(.36+.5*uKick);o=vec4(mix(c,fc,far),1.);}`;
+ vec3 vd=normalize(vR);float cen=smoothstep(.97,1.,-vd.z);fc+=mix(cA,vec3(1),.35)*cen*(.36+.5*uKick);if(uSt.x>2.5)fc=bunt(uSt.w*.07+uB*.02)*(.14+.22*uKick)+bunt(uSt.w*.07+.3)*cen*(.4+.7*uKick);else if(uSt.x>1.5)fc=vec3(.055,.062,.075)+vec3(.55,.62,.72)*cen*.30;else if(uSt.x>.5)fc*=.6;o=vec4(mix(c,fc,far),1.);}`;
 const VS_FIG = VS_HOLO.replace(/p\.y-=30\.;p=vec3\(k[\s\S]*?vL=aP;/, 'p=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);n=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);p.y-=30.;p=vec3(k*p.x-l*p.y,l*p.x+k*p.y,p.z);n=vec3(k*n.x-l*n.y,l*n.x+k*n.y,n.z);p.y+=30.;vL=aP;');   // erst drehen, dann an die Wand legen
 const FS_FIG = `in vec3 vR,vN,vL;uniform vec3 uCa,uCb,uDn;uniform float uKick,uTime;out vec4 o;void main(){vec3 N=normalize(vN),V=normalize(-vR);float nv=max(dot(N,V),0.),f=pow(1.-nv,3.);float y=vL.y;
  vec3 alb=vec3(.05,.055,.065);float ro=0.;alb=mix(alb,vec3(.55,.57,.6),smoothstep(6.6,6.,y));                       // Schuhe
@@ -2598,17 +2648,34 @@ const FS_FIG = `in vec3 vR,vN,vL;uniform vec3 uCa,uCb,uDn;uniform float uKick,uT
  float up=dot(N,-uDn);vec3 L=uCa*(.55+.45*max(-up,0.))*1.1+uCb*max(up,0.)*.9+vec3(.75,.8,.9)*pow(max(dot(N,normalize(vec3(0,0,1)-uDn*.8)),0.),1.5)*1.25;
  vec3 c=alb*L*1.25+(uCa*.9+.15)*f*1.25+mix(uCa,vec3(1),.35)*sm*(1.9+1.6*uKick);vec3 r=reflect(-V,N);c+=uCb*pow(max(r.z*-1.,0.),12.)*(vis+.25*pack+.25*head)*1.5;o=vec4(c,1.);}`;
 
-const TUNFX0 = { kick: 0, sw: 0, eq: new Float32Array(12), len: 2600, wv: [0, 0] };
+// Netz für die Röhre: schreibt direkt in einen festen Puffer, damit beim Bauen kaum Müll anfällt
+const RPUF = { n: 0, i: 0 };
+class RoehrenNetz extends Mesh {
+  constructor(o) { super(o); if (!RPUF.b) RoehrenNetz.gross(16384, 49152); RPUF.i = 0; this.r2 = 0; }
+  static gross(v, i) { const a = RPUF.U, c = RPUF.I; RPUF.b = new ArrayBuffer(v * 28); RPUF.F = new Float32Array(RPUF.b); RPUF.B = new Int8Array(RPUF.b); RPUF.U = new Uint8Array(RPUF.b); RPUF.I = new Uint32Array(i); if (a) RPUF.U.set(a); if (c) RPUF.I.set(c); RPUF.v = v; }
+  vert(x, y, z, nx, ny, nz, u, v, mat = 0, em = 0, ao = 1, fl = 0) {
+    if (this.n >= RPUF.v) RoehrenNetz.gross(RPUF.v * 2, RPUF.I.length * 2); const F = RPUF.F, B = RPUF.B, U = RPUF.U, b = this.n * 7, c = this.n * 28, X = x - this.o[0], Y = y - this.o[1], Z = z - this.o[2], q = X * X + Y * Y + Z * Z, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (q > this.r2) this.r2 = q;
+    F[b] = X; F[b + 1] = Y; F[b + 2] = Z; B[c + 12] = nx / l * 127; B[c + 13] = ny / l * 127; B[c + 14] = nz / l * 127; F[b + 4] = u; F[b + 5] = v; U[c + 24] = mat; U[c + 25] = em * 255; U[c + 26] = ao * 255; U[c + 27] = fl; return this.n++;
+  }
+  quad(a, b, c, d) { if (RPUF.i + 6 > RPUF.I.length) RoehrenNetz.gross(RPUF.v * 2, RPUF.I.length * 2); const I = RPUF.I; let i = RPUF.i; I[i++] = a; I[i++] = b; I[i++] = c; I[i++] = a; I[i++] = c; I[i++] = d; RPUF.i = i; }
+  build() {
+    const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, RPUF.U, gl.STATIC_DRAW, 0, this.n * 28);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 28, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 28, 16); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 28, 24);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, RPUF.I, gl.STATIC_DRAW, 0, RPUF.i); gl.bindVertexArray(null); return { vao, bufs: [vb, ib], count: RPUF.i, o: this.o, r: Math.sqrt(this.r2) };
+  }
+}
+const STEINPAL = [lit(0xffe2b8, .8), lit(0xb9c6d8, .7)], TUNLOOK = { neon: 0, ruhig: 1, stein: 2, psy: 3 };
+const TUNFX0 = { stil: 0, glanz: 1, bal: 1, ph: 0,  kick: 0, sw: 0, eq: new Float32Array(12), len: 2600, wv: [0, 0] };
 class TunnelView {
   constructor(R) { this.R = R; this.ch = new Map(); }
   set(S, C) { if (this.C !== C) { this.free(); this.C = C; } this.S = S; }
-  free() { for (const m of this.ch.values()) m.forEach(freeMesh); this.ch.clear(); }
-  chunk(b) {   // ein Schlag Röhre samt Hindernissen
-    const C = this.C, N = TUN.N, R = TUN.R, z0 = C.Z(C.tm(b)), z1 = C.Z(C.tm(b + 1)), len = z1 - z0, M = new Mesh([0, 0, -z0]), sub = 2, n = N * sub, dz = len / 4, H = new Uint8Array((n + 0) * 6);   // Viertel −1..4 für die Lochränder
+  free() { this.job = null; for (const m of this.ch.values()) m.forEach(freeMesh); this.ch.clear(); }
+  *chunk(b) {   // ein Schlag Röhre samt Hindernissen, in kleinen Schritten
+    const C = this.C, N = TUN.N, R = TUN.R, z0 = C.Z(C.tm(b)), z1 = C.Z(C.tm(b + 1)), len = z1 - z0, M = new RoehrenNetz([0, 0, -z0]), sub = 2, n = N * sub, dz = len / 4, H = new Uint8Array((n + 0) * 6);   // Viertel −1..4 für die Lochränder
     const B = [], zu = (i, x) => B.some(o => o.k === 'loch' && x >= o.b0 - 1e-6 && x <= o.b1 + 1e-6 && tunMod((i + .5) / sub - o.f(x), N) < o.w), i0 = C.first(b - 8), cell = (i, q, x) => { const v = H[tunMod(i, n) + (q + 1) * n]; return v === 2 && x !== undefined ? zu(i, x) : v; }, L = []; for (let i = i0; i < C.arcs.length; i++) { const o = C.arcs[i]; if (o.b0 >= b + 1.25) break; if (o.f) { if (o.b1 > b - .25) { B.push(o); if (o.k === 'loch') for (let q = -1; q < 5; q++) { const m = b + (q + .5) / 4; if (m > o.b0 && m < o.b1) H.fill(2, (q + 1) * n, (q + 2) * n); } } } else if (o.k === 'loch') { for (let q = -1; q < 5; q++) { const m = b + (q + .5) / 4; if (m > o.b0 && m < o.b1) for (let j = 0; j < o.w * sub; j++) H[tunMod(o.s * sub + j, n) + (q + 1) * n] = 1; } } else if (o.b0 >= b && o.b0 < b + 1) L.push(o); }
     // Winkel 0 zeigt nach unten, positiv ist rechts
     const dir = a => [Math.sin(a), -Math.cos(a)], at = i => i / n * 2 * Math.PI, P = (a, r, z) => { const d = dir(a); return [d[0] * r, d[1] * r, -z]; };
-    for (let q = 0; q < 4; q++) for (let i = 0; i < n; i++) {
+    for (let q = 0; q < 4; q++) { for (let i = 0; i < n; i++) {
       const a = at(i), e = at(i + 1), za = z0 + q * dz, zb = za + dz;
       if (!cell(i, q)) { const v = (t, z, y) => { const p = P(t, R, z), d = dir(t); return M.vert(...p, -d[0], -d[1], 0, t - Math.PI / 2, y, 0, 0, 1, 0); }; M.quad(v(a, za, q), v(e, za, q), v(e, zb, q + 1), v(a, zb, q + 1)); }
       else if (cell(i, q) === 1) { const T = 46, w = (A, B, nx) => { const o = [[0, 0], [1, 0], [1, T], [0, T]], pt = [[A, R], [B, R], [B, R + T], [A, R + T]], id = pt.map(([p, r], j) => { const x = P(p[0], r, p[1]); return M.vert(...x, ...nx, o[j][0], o[j][1], 0, 0, 1, 1); }); M.quad(...id); };
@@ -2616,8 +2683,9 @@ class TunnelView {
       if (!cell(i, q)) {   // rote Leiste auf der Wand, damit man Löcher von weitem sieht
         const W = 7, y = R - 1.5, wa = W / R, f = (A, B, z, u) => M.quad(...[[A, z], [B, z], [B, u], [A, u]].map(([t, zz]) => { const p = P(t, y, zz), d = dir(t); return M.vert(...p, -d[0], -d[1], 0, 0, 0, 0, 0, 1, 5); })), l = cell(i - 1, q), rr = cell(i + 1, q); if (l) f(a, a + wa, za, zb); if (rr) f(e - wa, e, za, zb); if (cell(i, q - 1, b + q / 4)) f(a, e, za, za + W * 1.6); if (cell(i, q + 1, b + (q + 1) / 4)) f(a, e, zb - W * 1.6, zb); }
       if (q === 0 && !cell(i, 0) && !cell(i, -1)) { const y = R - 5, v = (t, r, z, nz) => { const p = P(t, r, z), d = dir(t); return M.vert(...p, -d[0] * (1 - Math.abs(nz)), -d[1] * (1 - Math.abs(nz)), nz, 0, 0, 0, 0, 1, 3); }; M.quad(v(a, R, z0 - 4, 1), v(e, R, z0 - 4, 1), v(e, y, z0 - 4, 1), v(a, y, z0 - 4, 1)); M.quad(v(a, y, z0 - 4, 0), v(e, y, z0 - 4, 0), v(e, y, z0 + 4, 0), v(a, y, z0 + 4, 0)); }
-    }
-    for (const o of B) if (o.b0 < b + 1 && o.b1 > b) this.bahn(M, o, b, z0, len);
+    } yield; }
+    for (const o of B) if (o.b0 < b + 1 && o.b1 > b) { this.bahn(M, o, b, z0, len); yield; }
+    if (C.weiser) for (const w of C.weiser) if (w[0] > b && w[2] < b + 1) this.pfeile(M, w, b, z0, len);
     if (C.quiz) quizTor(M, C, b, z0, len);
     for (const o of L) {
       const z = C.Z(C.tm(o.b0)), D = 64, h = 84;
@@ -2625,7 +2693,12 @@ class TunnelView {
         for (let j = 0; j < seg; j++) { const a = a0 + w * j / seg, e = a0 + w * (j + 1) / seg, x = j / seg * 2 - 1, y = (j + 1) / seg * 2 - 1, d = dir((a + e) / 2); M.quad(v(a, R, z, [0, 0, 1], x, -1, hw, hh), v(e, R, z, [0, 0, 1], y, -1, hw, hh), v(e, R - h, z, [0, 0, 1], y, 1, hw, hh), v(a, R - h, z, [0, 0, 1], x, 1, hw, hh)); const u = [-d[0], -d[1], 0]; M.quad(v(a, R - h, z, u, x, -1, hw, hd), v(e, R - h, z, u, y, -1, hw, hd), v(e, R - h, z + D, u, y, 1, hw, hd), v(a, R - h, z + D, u, x, 1, hw, hd)); }
         for (const [a, sg] of [[a0, -1], [a0 + w, 1]]) { const u = [Math.cos(a) * sg, Math.sin(a) * sg, 0]; M.quad(v(a, R, z, u, -1, -1, hd, hh), v(a, R, z + D, u, 1, -1, hd, hh), v(a, R - h, z + D, u, 1, 1, hd, hh), v(a, R - h, z, u, -1, 1, hd, hh)); } }
     }
-    const m = M.build(); m.z0 = z0; m.len = len; return [m];
+    yield; const m = M.build(); m.z0 = z0; m.len = len; return [m];
+  }
+  // Pfeile auf der Wand, die schon vorher zur einzigen Öffnung zeigen
+  pfeile(M, w, b, z0, len) {
+    if (Store.d.set.pfeil === false) return; const [bz, m, at] = w, von = Math.max(b, at + .12, bz - 2), bis = Math.min(b + 1, bz - .04), W = 2 * Math.PI / TUN.N, r = TUN.R - 1.2; if (bis - von < .05) return;
+    const p = (x, t) => { const a = (m + t * .85) * W, s = Math.sin(a), c = -Math.cos(a); return M.vert(s * r, c * r, -(z0 + (x - b) * len), -s, -c, 0, t, (x - bz) * 4, 0, 0, 1, 9); }; for (let j = -2; j < 2; j++) M.quad(p(von, j / 2), p(von, (j + 1) / 2), p(bis, (j + 1) / 2), p(bis, j / 2));
   }
   // Stück einer Rutsche: Bahn, rote Ränder und das, was daneben liegt
   bahn(M, o, b, z0, len) {
@@ -2643,10 +2716,12 @@ class TunnelView {
   }
   cap(z) { if (!this.disc) { const M = new Mesh(), n = 48, c = M.vert(0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 4), v = []; for (let i = 0; i < n; i++) v.push(M.vert(Math.cos(i / n * 6.2832) * 262, Math.sin(i / n * 6.2832) * 262, 0, 0, 0, 1, 0, 0, 0, 0, 1, 4)); for (let i = 0; i < n; i++) M.tri(c, v[i], v[(i + 1) % n]); this.disc = M.build(); } this.disc.o = [0, 0, -z]; return this.disc; }
   // nächste Schläge bauen, höchstens `max` pro Bild
-  update(max = 1) { const b = Math.floor(this.C.bt(this.S.t)), AH = this.AH = this.C.ah; this.C.grow(b + AH + 12); for (const [k, m] of this.ch) if (k < b - 2 || k > b + AH + 1) { m.forEach(freeMesh); this.ch.delete(k); } for (let k = Math.max(0, b - 1); k <= b + AH && max > 0; k++) if (!this.ch.has(k)) { this.ch.set(k, this.chunk(k)); max--; } }
+  update(max = 1) { const bb = this.C.bt(this.S.t), b = Math.floor(bb), AH = this.AH = this.C.ah; this.C.grow(b + AH + 12); for (const [k, m] of this.ch) if (k < b - 2 || k > b + AH + 1) { m.forEach(freeMesh); this.ch.delete(k); } let k = Math.max(0, b - 1); const bis = Math.floor(bb + .5) + AH;   // Nachschub zwischen den Schlägen, nicht genau auf dem Schlag
+    if (max === 1 && this.ch.size > AH - 1) { while (k <= bis && this.ch.has(k)) k++; if (k > bis) return; if (!this.job || this.jobK !== k) { this.job = this.chunk(k); this.jobK = k; } const r = this.job.next(); if (r.done) { this.ch.set(k, r.value); this.job = null; } return; }
+    this.job = null; for (; k <= bis && max > 0; k++) if (!this.ch.has(k)) { const g = this.chunk(k); let r; do r = g.next(); while (!r.done); this.ch.set(k, r.value); max--; } }
   draw(VP, o) {
-    const R = this.R, P = R.P, S = this.S, C = S.C, b = C.bt(S.t), k = Math.floor(b), fx = this.fx || TUNFX0, kick = fx.kick, pal = i => { const p = C.quiz ? QUIZPAL : TUNPAL[tunMod(i, TUNPAL.length)], m = (a, c) => a.map((v, j) => lerp(v, c[j], fx.sw)); return [m(p[0], p[1]), m(p[1], p[0])]; }, q0 = C.sec(b), sec = q0.i, f = sstep(0, 1.5, b - q0.b0), p0 = pal(Math.max(0, sec - 1)), p1 = pal(sec), fa = sec ? f : 1; this.colA = p1[0].map((v, i) => lerp(p0[0][i], v, fa)); this.colB = p1[1].map((v, i) => lerp(p0[1][i], v, fa));
-    gl.disable(gl.CULL_FACE); let last = k; const q = o.fig, com = { uVP: VP, uCam: R.c3, uA0: p0[0], uA1: p1[0], uB0: p0[1], uB1: p1[1], uFade: fa, uTime: R.time, uBeat: b, uKick: kick, uEq: fx.eq, uEqL: fx.len, uWv: fx.wv, uEnd: 4200 + S.top * 1.2, uQc: QUIZCOL, uQz: QUIZAUS[0], uQb: QUIZAUS[1], uPl: [q ? q.a - Math.PI / 2 : 0, q ? -q.z : 0, q && !q.fall ? 1 : 0] }; P.tun.use().set(com);
+    const R = this.R, P = R.P, S = this.S, C = S.C, b = C.bt(S.t), k = Math.floor(b), fx = this.fx || TUNFX0, kick = fx.kick, pal = i => { const p = C.quiz ? QUIZPAL : fx.stil === 2 ? STEINPAL : TUNPAL[tunMod(i, TUNPAL.length)], m = (a, c) => a.map((v, j) => lerp(v, c[j], fx.sw)); return [m(p[0], p[1]), m(p[1], p[0])]; }, q0 = C.sec(b), sec = q0.i, f = sstep(0, 1.5, b - q0.b0), p0 = pal(Math.max(0, sec - 1)), p1 = pal(sec), fa = sec ? f : 1; this.colA = p1[0].map((v, i) => lerp(p0[0][i], v, fa)); this.colB = p1[1].map((v, i) => lerp(p0[1][i], v, fa));
+    gl.disable(gl.CULL_FACE); let last = k; const q = o.fig, com = { uVP: VP, uCam: R.c3, uA0: p0[0], uA1: p1[0], uB0: p0[1], uB1: p1[1], uFade: fa, uTime: R.time, uBeat: b, uKick: kick, uEq: fx.eq, uEqL: fx.len, uWv: fx.wv, uSt: [fx.stil, fx.glanz, fx.bal, fx.ph], uBieg: fx.stil === 3 ? [Math.sin(fx.ph * .31) * 16, Math.sin(fx.ph * .23 + 1) * 12] : [0, 0], uEnd: 4200 + S.top * 1.2, uQc: QUIZCOL, uQz: QUIZAUS[0], uQb: QUIZAUS[1], uPl: [q ? q.a - Math.PI / 2 : 0, q ? -q.z : 0, q && !q.fall ? 1 : 0] }; P.tun.use().set(com);
     for (const [i, L] of this.ch) { P.tun.set({ uZ: [L[0].z0, L[0].len], uB: i }); if (C.quiz) { const z = C.glanz(i, S.t); P.tun.set({ uQz: z[0], uQb: z[1] }); } for (const m of L) { P.tun.set({ uO: R.rel(m.o) }); R.draw(m); } last = Math.max(last, i); }
     if (!C.offen || !C.offen.some(o => last + 1 > o[0] && last + 1 < o[1])) { const c = this.cap(C.Z(C.tm(last + 1)) - 1); P.tun.set({ uO: R.rel(c.o) }); R.draw(c); }   // im offenen Abschnitt kein Ende der Röhre zeigen
     if (q && !q.hide) { P.fig.use().set({ uVP: VP, uO: R.rel([q.x, q.y - 30, q.pz]), uRot: [q.yaw, q.lean, 0, 0], uPose: q.pose, uCa: this.colA, uCb: this.colB, uDn: q.dn, uKick: kick, uTime: R.time }); R.draw(R.body); }
@@ -3096,6 +3171,148 @@ function quizUI() {
   on('#quizweg', () => { const q = quizAkt(), b = $('#quizweg'); if (b.dataset.q !== q.titel) { b.dataset.q = q.titel; b.textContent = 'Wirklich entfernen?'; setTimeout(() => { b.dataset.q = ''; b.textContent = 'Entfernen'; }, 3000); return; } b.dataset.q = ''; b.textContent = 'Entfernen'; Store.d.quiz = Store.d.quiz.filter(z => z !== q); Store.d.quizAkt = ''; Store.save(); drawMenu(); });
 }
 
+// ===== 57-freunde.js =====
+// ───────────────────────── Freunde: Liste, Online-Status und Einladungen ─────────────────────────
+// Jeder Browser behält einen festen Freundes-Code. Freunde verbinden sich direkt miteinander (WebRTC); der freie Dienst PeerJS reicht nur das erste Verbindungsangebot weiter.
+// Beim Dienst heißt man nicht wie der Code, sondern wie dessen Prüfsumme. Angenommen werden nur Anrufe von Leuten, die den Code wirklich kennen.
+const FURL = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', FSEITE = 'https://immortep99.github.io/kante/', FABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FMAX = 40;
+const FR = { ws: null, stand: 'aus', V: new Map(), W: new Map(), raus: new Map(), ein: [], sid: Math.random().toString(36).slice(2), pid: '', warte: 0, meldung: '', st: '' };
+const frD = () => { const D = Store.d; if (!D.fr || typeof D.fr !== 'object') D.fr = {}; const f = D.fr; if (!Array.isArray(f.L)) f.L = []; if (!Array.isArray(f.nein)) f.nein = []; return f; };
+const frGeht = () => typeof RTCPeerConnection !== 'undefined' && typeof WebSocket !== 'undefined' && !!(window.crypto && crypto.subtle);
+const frHex = B => [...new Uint8Array(B)].map(b => b.toString(16).padStart(2, '0')).join(''), frBytes = t => new TextEncoder().encode(t);
+const frZufall = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => FABC[b & 31]).join('');
+const frPid = async code => 'kante' + frHex(await crypto.subtle.digest('SHA-256', frBytes('kante-freund|' + code))).slice(0, 32);
+async function frSiegel(code, ...t) { const k = await crypto.subtle.importKey('raw', frBytes(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return frHex(await crypto.subtle.sign('HMAC', k, frBytes(t.join('|')))); }
+const frSchoen = c => c.match(/..../g).join('-');
+function frLesen(t) { t = String(t || ''); const m = t.match(/#freund=([\w-]+)/i), c = (m ? m[1] : t).toUpperCase().replace(/[\s-]/g, ''); return c.length === 12 && [...c].every(z => FABC.includes(z)) ? c : ''; }
+const frMein = () => { const f = frD(); if (!f.code || !frLesen(f.code)) { f.code = frZufall(12); Store.save(); } return f.code; };
+const frLink = () => (LOCAL || !/^https/.test(location.protocol) ? FSEITE : location.origin + location.pathname) + '#freund=' + frSchoen(frMein());
+const frBei = pid => frD().L.find(f => f.pid === pid), frName = f => f.name || frSchoen(f.code);
+
+// ── Vermittlung ──
+async function frAn() {
+  if (!frGeht() || !frD().an || FR.ws) return; clearTimeout(FR.uhr); FR.pid = await frPid(frMein()); if (FR.ws || !frD().an) return; FR.stand = 'sucht'; let tok = ''; try { tok = sessionStorage.frt || (sessionStorage.frt = frZufall(16)); } catch { tok = frZufall(16); }
+  let w; try { w = FR.ws = new WebSocket(`${FR.url || FURL}&id=${FR.pid}&token=${tok}`); } catch { return; } let taken = false;
+  w.onmessage = e => { if (typeof e.data !== 'string' || e.data.length > 20000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return;
+    if (m.type === 'OPEN') { FR.stand = 'an'; FR.warte = 0; frRufen(true); frMalen(); } else if (m.type === 'ID-TAKEN') { taken = true; } else if (m.type === 'EXPIRE') { for (const c of [...FR.W.values()]) if (c.ruf && c.pid === m.src) frWeg(c); }
+    else if (m.type === 'OFFER') frAngebot(m).catch(() => { }); else if (m.type === 'ANSWER') { const c = m.payload && FR.W.get(m.payload.connectionId), s = c && frSdp(m.payload.sdp, 'answer'); if (c && c.ruf && c.pid === m.src && s && c.pc.signalingState === 'have-local-offer') c.pc.setRemoteDescription(s).catch(() => frWeg(c)); } };
+  w.onclose = () => { if (FR.ws !== w) return; FR.ws = null; FR.stand = taken ? 'doppelt' : 'weg'; FR.warte = Math.min(60, (FR.warte || 2) * 2); clearTimeout(FR.uhr); if (frD().an) FR.uhr = setTimeout(frAn, FR.warte * 1000); frMalen(); }; frMalen();
+}
+function frAus() { for (const c of [...FR.V.values()]) frSag(c, { t: 'tschuess' }); const w = FR.ws; FR.ws = null; clearTimeout(FR.uhr); FR.stand = 'aus'; if (w) w.close(); setTimeout(() => { if (!frD().an) for (const c of [...FR.V.values(), ...FR.W.values()]) frWeg(c); }, 150); FR.ein = []; frEinMalen(); frMalen(); }
+const frFunk = m => { if (FR.ws && FR.ws.readyState === 1) FR.ws.send(JSON.stringify(m)); };
+const frSdp = (s, art) => s && s.type === art && typeof s.sdp === 'string' && s.sdp.length < 9000 ? { type: art, sdp: s.sdp } : null, frFp = d => ((d && d.sdp || '').match(/a=fingerprint:\S+ (\S+)/) || [])[1] || '';
+// Wer später kommt, ruft alle an. Deshalb reicht es, Abwesende nur selten noch einmal zu versuchen.
+function frRufen(alle) { const n = Date.now(); if (FR.stand !== 'an' || !alle && n - (FR.rufT || 0) < 180000) return; FR.rufT = n; frD().L.filter(f => f.st !== 'rein').forEach((f, i) => setTimeout(() => frRuf(f), i * 120)); }
+
+// ── Leitung zu einem Freund ──
+function frLeitung(pid, cid, ruf) {
+  const pc = new RTCPeerConnection({ iceServers: STUN }), c = { pid, cid, ruf, pc, n: frZufall(20), t: Date.now(), ok: 0 }; c.k = pc.createDataChannel('kante-freund', { negotiated: true, id: 0 }); FR.W.set(cid, c); c.frist = setTimeout(() => { if (!c.ok) frWeg(c); }, 20000);
+  c.k.onopen = () => { if (ruf) frSag(c, { t: 'h1', n: c.n }); }; c.k.onclose = () => frWeg(c); pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) frWeg(c); };
+  let kette = Promise.resolve(); c.k.onmessage = e => { const jetzt = Date.now(); c.t = jetzt; if (jetzt - (c.fz || 0) > 1000) { c.fz = jetzt; c.fn1 = 0; } if (++c.fn1 > 30) return frWeg(c); if (typeof e.data !== 'string' || e.data.length > 3000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') kette = kette.then(() => frPost(c, m)).catch(() => frWeg(c)); }; return c;
+}
+const frSammeln = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') r(); }); });
+async function frRuf(f) {
+  if (FR.stand !== 'an' || FR.V.has(f.pid) || [...FR.W.values()].some(c => c.pid === f.pid && c.ruf) || !frD().L.includes(f)) return; const cid = 'dc_' + frZufall(16), c = frLeitung(f.pid, cid, true); c.code = f.code;
+  try { await c.pc.setLocalDescription(await c.pc.createOffer()); await frSammeln(c.pc); if (!FR.W.has(cid)) return; frFunk({ type: 'OFFER', dst: f.pid, payload: { sdp: { type: 'offer', sdp: c.pc.localDescription.sdp }, type: 'data', connectionId: cid, metadata: { k: await frSiegel(f.code, 'ruf', FR.pid) }, label: cid, reliable: true, serialization: 'json', browser: 'chrome' } }); } catch { frWeg(c); }
+}
+async function frAngebot(m) {
+  const p = m.payload, s = p && frSdp(p.sdp, 'offer'), pid = m.src, cid = p && p.connectionId; if (!s || !/^kante[0-9a-f]{32}$/.test(pid) || !/^dc_\w{8,40}$/.test(cid) || pid === FR.pid || FR.W.has(cid) || [...FR.W.values()].filter(c => !c.ruf).length >= 12) return;
+  if (frD().nein.includes(pid) || !p.metadata || p.metadata.k !== await frSiegel(frMein(), 'ruf', pid)) return;   // kennt den Code nicht oder wurde abgelehnt: gar nicht erst antworten
+  if (FR.stand !== 'an' || FR.W.has(cid) || [...FR.W.values()].filter(q => !q.ruf).length >= 12) return; const c = frLeitung(pid, cid, false); try { await c.pc.setRemoteDescription(s); await c.pc.setLocalDescription(await c.pc.createAnswer()); await frSammeln(c.pc); frFunk({ type: 'ANSWER', dst: pid, payload: { sdp: { type: 'answer', sdp: c.pc.localDescription.sdp }, type: 'data', connectionId: cid, browser: 'chrome' } }); } catch { frWeg(c); }
+}
+function frSag(c, m) { if (c && c.k.readyState === 'open') try { c.k.send(JSON.stringify(m)); return true; } catch { } return false; }
+function frWeg(c) { clearTimeout(c.frist); FR.W.delete(c.cid); if (c.tot) return; c.tot = 1; setTimeout(() => c.pc.close(), 60); if (FR.V.get(c.pid) === c) { FR.V.delete(c.pid); FR.raus.delete(c.pid); FR.ein = FR.ein.filter(e => e.pid !== c.pid); frEinMalen(); frMalen(); } }
+// Beide beweisen sich gegenseitig, dass sie den Code kennen. Die Fingerabdrücke der Leitung gehen mit ein, damit sich niemand dazwischensetzen kann.
+async function frPost(c, m) {
+  const mein = frMein(), L = [frFp(c.pc.localDescription), frFp(c.pc.remoteDescription)], fp = (c.ruf ? L : L.reverse()).join('/');
+  if (c.ok) return frReden(c, m);
+  if (m.t === 'h1' && !c.ruf && !c.h) { c.h = 1; c.fn = String(m.n).slice(0, 40); frSag(c, { t: 'h2', n: c.n, m: await frSiegel(mein, 'h2', c.fn, c.n, fp) }); }
+  else if (m.t === 'h2' && c.ruf && !c.h) { c.h = 1; const fn = String(m.n).slice(0, 40); if (m.m !== await frSiegel(c.code, 'h2', c.n, fn, fp)) return frWeg(c); frSag(c, { t: 'h3', code: mein, m: await frSiegel(mein + c.code, 'h3', fn, fp) }); frFertig(c); }
+  else if (m.t === 'h3' && !c.ruf && c.h === 1) { const code = frLesen(m.code); if (!code || await frPid(code) !== c.pid || m.m !== await frSiegel(code + mein, 'h3', c.n, fp)) return frWeg(c); c.code = code; frFertig(c); } else frWeg(c);
+}
+function frFertig(c) { c.ok = 1; clearTimeout(c.frist); frIch(c); }
+const frLage = () => partyGast() || G.pn && G.pn.n ? 'Im Partyraum' : ['play', 'pause'].includes(G.mode) ? 'Spielt ' + mapDef().name : 'Im Menü';
+function frIch(c) { const f = frBei(c.pid); frSag(c, { t: 'ich', name: Store.d.name || 'Gast', sid: FR.sid, st: frLage(), fr: f ? f.st : '' }); }
+function frReden(c, m) {
+  const D = frD(); let f = frBei(c.pid);
+  if (m.t === 'ich') {
+    const name = sauber(m.name), alt = FR.V.get(c.pid); c.sid = String(m.sid).slice(0, 20); c.lage = String(m.st || '').replace(/[^\wäöüÄÖÜß .:-]/g, '').slice(0, 30);
+    // Haben sich beide gleichzeitig angerufen, bleibt auf beiden Seiten dieselbe Leitung
+    if (alt && alt !== c) { if (alt.sid === c.sid && (alt.ruf ? FR.pid : c.pid) < (c.ruf ? FR.pid : c.pid)) return frWeg(c); FR.V.set(c.pid, c); frWeg(alt); } const neu = !alt; FR.V.set(c.pid, c); FR.W.delete(c.cid);
+    if (!f) { if (D.nein.includes(c.pid) || D.L.length >= FMAX || D.L.filter(q => q.st === 'rein').length >= 8) return frWeg(c); f = { code: c.code, pid: c.pid, name, st: 'rein' }; D.L.push(f); frMeld(f, 'möchte mit dir befreundet sein', 'anfrage'); }
+    else if (f.st === 'raus' && (m.fr === 'ok' || m.fr === 'raus')) { f.st = 'ok'; f.name = name; FR.meldung = ''; frInfo(name, 'ist jetzt dein Freund'); frIch(c); } else if (f.st === 'rein' && m.fr === 'ok') f.st = 'ok'; else if (f.st === 'ok' && (m.fr === 'rein' || !m.fr)) f.st = 'raus'; else if (f.st === 'ok' && neu && m.fr === 'ok') frInfo(name, 'ist online');
+    f.name = name; Store.save(); frMalen(); return;
+  }
+  if (FR.V.get(c.pid) !== c || !f) return; if (m.t === 'p') { const l = String(m.st || '').replace(/[^\wäöüÄÖÜß .:-]/g, '').slice(0, 30); if (l !== c.lage) { c.lage = l; frMalen(); } return; }
+  if (m.t === 'tschuess') return frWeg(c); if (m.t === 'nein') { if (f.st === 'raus') { D.L.splice(D.L.indexOf(f), 1); FR.meldung = f.name + ' hat die Anfrage abgelehnt.'; } else f.st = 'raus'; Store.save(); frWeg(c); frMalen(); return; } if (f.st !== 'ok') return;
+  if (m.t === 'ein') { if (typeof m.code === 'string' && m.code.length < 700 && !(Date.now() - c.einT < 2000)) { c.einT = Date.now(); FR.ein = FR.ein.filter(e => e.pid !== c.pid); frMeld(f, 'lädt dich zu einem Party-Rennen ein', 'spiel', { code: m.code, nr: m.nr | 0 }); } }
+  else if (m.t === 'zurueck') { FR.ein = FR.ein.filter(e => e.pid !== c.pid || e.art !== 'spiel'); frEinMalen(); }
+  else if (m.t === 'ant') { const r = FR.raus.get(c.pid); if (!r || r.nr !== m.nr || !G.pn || G.pn.art !== 'host') { frSag(c, { t: 'vorbei' }); return; } clearTimeout(r.uhr); FR.raus.delete(c.pid); stat(f.name + ' kommt dazu'); G.pn.antwort(String(m.code).slice(0, 700)).then(q => { c.platz = q.id; c.im = G.pn; }).catch(e => stat(e.message, 1)); frMalen(); }
+  else if (m.t === 'ab') { const r = FR.raus.get(c.pid); if (r && r.nr === m.nr) { frZurueck(c.pid, true); if (G.py) stat(f.name + ' kann gerade nicht'); else frInfo(f.name, 'kann gerade nicht'); } }
+  else if (m.t === 'vorbei') { if (G.pn && G.pn.art === 'gast' && !G.pn.n) G.pn.zu(true); stat('Die Einladung gilt nicht mehr. Bitte um eine neue.', 1); raumZeigen(); }
+}
+
+// ── Liste ändern ──
+async function frDazu(text) {
+  const D = frD(), code = frLesen(text); if (!code) return FR.meldung = 'Das ist kein Freundes-Code. Er hat zwölf Zeichen, zum Beispiel K7QF-3MXP-2ABC.'; if (code === frMein()) return FR.meldung = 'Das ist dein eigener Code. Schick ihn deinem Freund.';
+  const pid = await frPid(code); D.nein = D.nein.filter(p => p !== pid); let f = frBei(pid); if (f && f.st === 'rein') return frJa(f), ''; if (f && f.st === 'ok') return FR.meldung = frName(f) + ' ist schon dein Freund.'; if (D.L.length >= FMAX) return FR.meldung = 'Deine Liste ist voll.';
+  if (!f) D.L.push(f = { code, pid, name: '', st: 'raus' }); Store.save(); FR.meldung = 'Anfrage läuft. Sie kommt an, sobald ihr beide gleichzeitig online seid.'; frRuf(f); frMalen(); return '';
+}
+function frJa(f) { f.st = 'ok'; Store.save(); FR.ein = FR.ein.filter(e => e.pid !== f.pid); FR.meldung = frName(f) + ' ist jetzt dein Freund.'; const c = FR.V.get(f.pid); if (c) frIch(c); else frRuf(f); frEinMalen(); frMalen(); }
+function frNein(f) { const D = frD(), c = FR.V.get(f.pid); D.L = D.L.filter(q => q !== f); D.nein = [...D.nein, f.pid].slice(-60); Store.save(); FR.ein = FR.ein.filter(e => e.pid !== f.pid); if (c) { frSag(c, { t: 'nein' }); setTimeout(() => frWeg(c), 100); } frEinMalen(); frMalen(); }
+
+// ── Zum Spiel einladen ──
+const frParty = async () => { if (!$('#hallo').hidden) $('#hlater').click(); if (!G.py) await loadMap(ALL.findIndex(m => m.party)); for (let i = 0; i < 400 && !(G.py && G.pn && G.mode === 'menu'); i++) await new Promise(r => setTimeout(r, 50)); if (!G.pn) throw Error('Die Party konnte nicht starten.'); };
+function frZurueck(pid, still) { const r = FR.raus.get(pid); if (!r) return; FR.raus.delete(pid); clearTimeout(r.uhr); if (!still) frSag(FR.V.get(pid), { t: 'zurueck' }); if (G.pn) for (const [k, q] of G.pn.offen) if (q.code === r.code) { G.pn.offen.delete(k); q.pc.close(); } frMalen(); }
+async function frEinladen(f) {
+  if (FR.raus.has(f.pid) || !FR.V.has(f.pid)) return; const r = { nr: Math.random() * 1e9 | 0 }; FR.raus.set(f.pid, r); frMalen();
+  try { await frParty(); if (partyGast()) throw Error('Nur der Gastgeber kann einladen.'); if (G.pn.n + 1 >= PMAX) throw Error('Der Raum ist voll.'); r.code = await G.pn.einladen(true, false); if (FR.raus.get(f.pid) !== r) return; if (!frSag(FR.V.get(f.pid), { t: 'ein', nr: r.nr, code: r.code })) throw Error(frName(f) + ' ist gerade nicht erreichbar.'); stat(frName(f) + ' ist eingeladen'); raumZeigen(); r.uhr = setTimeout(() => { frZurueck(f.pid); stat(frName(f) + ' hat nicht geantwortet'); }, 120000); }
+  catch (e) { frZurueck(f.pid, true); FR.raus.delete(f.pid); stat(e.message, 1); FR.meldung = e.message; frMalen(); }
+}
+async function frAnnehmen(e) {
+  FR.ein = FR.ein.filter(q => q !== e); frEinMalen(); if (e.art === 'anfrage') { const f = frBei(e.pid); if (f) frJa(f); return; }
+  try { if (['play', 'pause', 'result', 'laden'].includes(G.mode)) leave(); await frParty(); if (G.pn.n) G.pn.zu(true); $('#fpan').hidden = true; showMenu(); stat('Verbinde mit ' + e.name); const code = await G.pn.beitreten(e.code, true), q = G.pn.gast; if (!frSag(FR.V.get(e.pid), { t: 'ant', nr: e.nr, code })) throw Error(e.name + ' ist gerade nicht erreichbar.'); setTimeout(() => { if (G.pn && G.pn.gast === q && !q.auf) { G.pn.zu(true); stat('Keine Verbindung. Lass dich noch einmal einladen.', 1); raumZeigen(); } }, 20000); }
+  catch (x) { if (G.pn && G.pn.art === 'gast' && !G.pn.n) G.pn.zu(true); stat(x.message, 1); }
+}
+function frAblehnen(e) { FR.ein = FR.ein.filter(q => q !== e); frEinMalen(); if (e.art === 'spiel') frSag(FR.V.get(e.pid), { t: 'ab', nr: e.nr }); else if (e.art === 'anfrage') { const f = frBei(e.pid); if (f) frNein(f); } }
+
+// ── Karten oben rechts ──
+function frMeld(f, text, art, mehr) { FR.ein.push({ pid: f.pid, name: frName(f), text, art, t: Date.now(), ...mehr }); FR.ein = FR.ein.slice(-3); if (A.on) A.play('cp'); frEinMalen(); }
+function frInfo(name, text) { if (!$('#menu').hidden && !$('#fpan').hidden) { FR.meldung = name + ' ' + text + '.'; frMalen(); return; } FR.ein = [...FR.ein, { pid: '', name, text, art: 'info', t: Date.now() }].slice(-3); frEinMalen(); }
+function frEinMalen() {
+  const E = $('#fein'); E.textContent = ''; const erste = FR.ein.find(e => e.art !== 'info'); for (const e of FR.ein) { const b = el('div', e.art); const p = el('p'); p.append(el('b', '', e.name), document.createTextNode(' ' + e.text)); b.append(p); if (e.art !== 'info') { const r = el('div', 'row'), knopf = (t, c, taste, f) => { const k = el('button', c, t); if (e === erste) k.append(el('kbd', '', taste)); k.onclick = () => { A.start(); A.play('ok'); f(e); }; r.append(k); }; knopf(e.art === 'spiel' ? 'Mitspielen' : 'Annehmen', 'ja', 'J', frAnnehmen); knopf('Ablehnen', 'no', 'N', frAblehnen); b.append(r); } E.append(b); }
+}
+const frImRaum = c => !!(c.im && c.im === G.pn && G.pn.art === 'host' && G.pn.L.has(c.platz));
+// ── Freundesliste ──
+function frMalen() {
+  const D = frD(), B = $('#fauf'), P = $('#fpan'), on = D.L.filter(f => f.st === 'ok' && FR.V.has(f.pid)).length, neu = D.L.filter(f => f.st === 'rein').length; B.classList.toggle('da', on > 0); B.classList.toggle('neu', neu > 0); $('#fzahl').textContent = !D.an ? '' : neu ? (neu === 1 ? '1 Anfrage' : neu + ' Anfragen') : on + ' online'; if (P.hidden) return;
+  const geht = frGeht(); $('#faus').hidden = !!D.an; $('#fan').hidden = !D.an; $('#fja').disabled = !geht; $('#fgeht').textContent = geht ? '' : 'Dein Browser erlaubt das hier nicht. Spiel über die Internetseite, dann geht es.'; if (!D.an) { $('#fname').value = $('#fname').value || Store.d.name; return; }
+  $('#fstand').textContent = { an: '', sucht: 'Verbinde', weg: 'Keine Verbindung zum Dienst. Ich versuche es weiter.', doppelt: 'KANTE ist schon in einem anderen Fenster offen. Dort läuft deine Freundesliste.' }[FR.stand] || ''; $('#fmeld').textContent = FR.meldung; $('#fcode').textContent = frSchoen(frMein()); $('#flink').value = frLink();
+  const E = $('#fl'); E.textContent = ''; const rang = f => f.st === 'rein' ? 0 : f.st === 'raus' ? 3 : FR.V.has(f.pid) ? 1 : 2; if (!D.L.length) E.append(el('p', 'empty', 'Noch keine Freunde. Schick jemandem deinen Link.'));
+  for (const f of D.L.slice().sort((a, b) => rang(a) - rang(b) || frName(a).localeCompare(frName(b), 'de'))) {
+    const c = FR.V.get(f.pid), z = el('div', 'fz' + (c && f.st === 'ok' ? ' on' : '')), n = el('div', 'fn'), btn = (t, k, g) => { const b = el('button', k, t); b.onclick = () => { A.start(); A.play('ui'); g(b); }; z.append(b); return b; }; n.append(el('b', '', frName(f)), el('span', '', f.st === 'rein' ? 'möchte dein Freund sein' : f.st === 'raus' ? 'Anfrage offen' : c ? frImRaum(c) ? 'In deinem Raum' : c.lage || 'Online' : 'Offline')); z.append(n);
+    if (f.st === 'rein') { btn('Annehmen', 'fb', () => frJa(f)); btn('Ablehnen', 'fx', () => frNein(f)); E.append(z); continue; }
+    if (f.st === 'ok' && c && !frImRaum(c)) { const r = FR.raus.get(f.pid), gast = partyGast(); btn(r ? 'Zurückziehen' : 'Einladen', 'fb' + (r ? ' leise' : ''), () => r ? frZurueck(f.pid) : frEinladen(f)).disabled = gast; }
+    const x = btn('×', 'fx', b => { if (!b.dataset.j) { b.dataset.j = 1; b.textContent = 'Entfernen?'; setTimeout(() => { if (b.isConnected) { b.dataset.j = ''; b.textContent = '×'; } }, 3000); } else frNein(f); }); x.setAttribute('aria-label', frName(f) + ' entfernen'); E.append(z);
+  }
+}
+function frTick() {   // jede Sekunde: Lebenszeichen, Status, abgelaufene Karten
+  const n = Date.now(), lage = frLage(), neu = lage !== FR.st; FR.st = lage; FR.tk = (FR.tk || 0) + 1; const L = FR.ein.length; FR.ein = FR.ein.filter(e => n - e.t < (e.art === 'info' ? 4500 : e.art === 'spiel' ? 118000 : 30000)); if (FR.ein.length !== L) frEinMalen(); if (!frD().an) return; const z = [...FR.V.values()].filter(frImRaum).length + (partyGast() ? 100 : 0); if (z !== FR.z) { FR.z = z; frMalen(); }
+  for (const c of [...FR.V.values()]) { if (n - c.t > 40000) frWeg(c); else if (neu || FR.tk % 8 === 0) frSag(c, { t: 'p', st: lage }); } if (n - (FR.hb || 0) > 5000) { FR.hb = n; frFunk({ type: 'HEARTBEAT' }); } frRufen();
+}
+function frAuf(v) { $('#fpan').hidden = !v; if (v) { FR.meldung = ''; if (Date.now() - (FR.rufT || 0) > 20000) frRufen(true); } frMalen(); }
+function freundeUI() {
+  const on = (q, f) => $(q).onclick = () => { A.start(); A.play('ui'); f(); }, P = $('#fpan'), auf = frAuf;
+  on('#fauf', () => auf(P.hidden)); on('#fzu', () => auf(false)); on('#fkop', async () => { if (TOUCH && navigator.share) { try { await navigator.share({ title: 'KANTE', text: 'Spiel KANTE mit mir', url: frLink() }); } catch { } } else { await kopieren($('#flink'), $('#fkop')); clearTimeout($('#fkop').uhr); setTimeout(() => $('#fkop').textContent = 'Link kopieren', 2600); } }); if (navigator.share) $('#fkop').classList.add('teil');
+  const an = () => { const n = $('#fname').value.trim().slice(0, 16); if (!n) { $('#fname').focus(); $('#fgeht').textContent = 'Trag noch deinen Namen ein, damit dich deine Freunde erkennen.'; return; } Store.d.name = n; $('#name').value = n; frD().an = 1; Store.save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); frMalen(); frAn(); };
+  on('#fja', an); $('#fname').onkeydown = e => { if (e.code === 'Enter') an(); }; on('#fweg', () => { frD().an = 0; Store.save(); frAus(); }); const dazu = async () => { await frDazu($('#fneu').value); if (/^(Anfrage|\S+ ist jetzt)/.test(FR.meldung)) $('#fneu').value = ''; frMalen(); }; on('#fadd', dazu); $('#fneu').onkeydown = e => { if (e.code === 'Enter') dazu(); };
+  addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range') return; if (e.code === 'Escape' && !P.hidden && G.mode === 'menu') { auf(false); return; } const q = FR.ein.find(e => e.art !== 'info'); if (!q || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !['KeyJ', 'KeyN'].includes(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); A.start(); A.play('ok'); e.code === 'KeyJ' ? frAnnehmen(q) : frAblehnen(q); }, true);
+  addEventListener('pagehide', () => { for (const c of FR.V.values()) frSag(c, { t: 'tschuess' }); if (FR.ws) { const w = FR.ws; FR.ws = null; w.close(); } }); addEventListener('pageshow', e => { if (e.persisted) frAn(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && frD().an && !FR.ws) { FR.warte = 0; frAn(); } });
+  // Freundes-Link geöffnet: Liste mit eingetragenem Code zeigen. Gesendet wird erst auf Knopfdruck.
+  const hash = () => { const c = /#freund=/i.test(location.hash) && frLesen(location.hash); if (!c) return; history.replaceState(null, '', location.pathname + location.search); if (c === frMein()) return; $('#fneu').value = frSchoen(c); auf(true); FR.meldung = 'Dein Freund ist schon eingetragen. Tipp auf Hinzufügen.'; frMalen(); }; hash(); addEventListener('hashchange', hash);
+  setInterval(frTick, 1000); frMalen(); frAn();
+}
+
 // ===== 57-maus.js =====
 // ───────────────────────── Tunnel mit der Maus: Lenken und Einstellen ─────────────────────────
 // Bogenmaß je Mausschritt. Hängt an der CS-Empfindlichkeit, dadurch passt der Anfangswert auch bei anderer DPI ungefähr.
@@ -3236,7 +3453,7 @@ class SongUhr {
   clock(dt) {
     const X = G.tn, t = X.S.t + X.acc; if (X.S.dead || !A.on || this._h) return X.S.dead ? dt : 0; const h = this.heard();
     if (h === null) { this.wait += dt; if (this.want === null || Math.abs(this.want - t) > .05) this.sync(t); else if (performance.now() - this.tSeek > 1500 && !this.laeuft()) { this.tSeek = performance.now(); this.los(t + this.ab); } if (this.wait > 5 && G.mode === 'play' && !this.sag) { this.sag = 1; toast('Musik lädt', this.hilfe || '', 4000); } return G.mode !== 'play' && this.wait > 2.5 ? dt : 0; }
-    this.wait = 0; this.sag = 0; if (h < this.want) return 0; const e = G.tnErr = h - t; if (Math.abs(e) > .25) { this.sync(t); return 0; } const m = Math.abs(e) > .045 ? .35 : .08; return dt * (1 + clamp(e * 5, -m, m));
+    this.wait = 0; this.sag = 0; if (h < this.want) return 0; const e = G.tnErr = h - t; if (Math.abs(e) > .25) { this.sync(t); return 0; } this.ue = Math.abs(e) > .045 ? e : (this.ue || 0) + (e - (this.ue || 0)) * (1 - Math.exp(-dt * 3)); return dt * (1 + (Math.abs(e) > .045 ? clamp(e * 5, -.35, .35) : clamp(this.ue * 1.5, -.03, .03)));
   }
 }
 class DateiSpieler extends SongUhr {
@@ -3417,7 +3634,7 @@ const ttext = (pc, handy) => TOUCH ? handy : pc;
 // ===== 59-modus.js =====
 // ───────────────────────── Extra-Modi ─────────────────────────
 const MODI = [{ id: 'resonanz', name: 'Resonanz', level: 'Tunnel', endless: true, tunnel: true, sub: 'Rote Blöcke und Löcher kommen im Takt der Musik' }, { id: 'quiz', name: 'Quiz', level: 'Fragen', endless: true, tunnel: true, quiz: true, sub: 'Fahr durch das Tor mit der richtigen Antwort' }, { id: 'party', name: 'Party', level: 'Rennen', party: true, sub: '' }];
-const TUNV = 7;   // Bauart der Tunnelstrecken: ändert sie sich, passen ältere Ghosts nicht mehr zum selben Seed
+const TUNV = 8;   // Bauart der Tunnelstrecken: ändert sie sich, passen ältere Ghosts nicht mehr zum selben Seed
 const tunAlt = (d, r) => d.tunnel && r.tv !== TUNV;
 const ALL = MAPS.concat(MODI);
 const DEMO = { seed: 11, t: 21.2 };   // Fahrt im Menü, passend zum Standbild
@@ -3443,6 +3660,7 @@ function tunBegin() {
 function stufFrei() { let f = Store.d.frei || 0; for (const r of Store.runs('resonanz')) while (f < STUFEN.length - 1 && (r.m >= tunZ(STUFEN[f + 1].t) * METER || Math.round(r.top * METER) >= STUFEN[f + 1].v)) f++; return f; }
 const stufe = () => Math.min(Store.d.stufe || 0, stufFrei()), stufKey = () => stufe() ? '#s' + stufe() : '', tunM = (C, t) => (C.Z(t) - C.z0) * METER;
 function stufMalen(d) {
+  $('#lookrow').hidden = !d.tunnel; if (d.tunnel) { const l = $('#looksel'), a = LOOKS[TUNLOOK[Store.d.set.look] ?? 0]; if (!l.length) for (const [v, n] of LOOKS) { const o = el('option', '', n); o.value = v; l.append(o); } l.value = a[0]; $('#looktxt').textContent = a[2]; }
   const q = $('#stsel'), da = !!d.tunnel && !d.quiz; $('#strow').hidden = !da; if (!da) return; const f = stufFrei(), nx = STUFEN[f + 1]; q.textContent = ''; STUFEN.forEach((g, i) => { const o = el('option', '', i > f ? `${g.n}, gesperrt` : `${g.n}, Start mit ${g.v} m/s`); o.value = i; o.disabled = i > f; q.append(o); }); q.value = stufe(); $('#sttxt').textContent = nx ? `${nx.n} wird frei, sobald du ${nx.v} m/s erreichst, egal auf welchem Grad` : 'Alle Grade freigeschaltet';
 }
 const tunLock = () => { if (!TOUCH && tunSong() && G.song.vid && !G.tn.cali && Store.d.set.steuer !== 'maus') document.body.classList.add('maus'); else { document.body.classList.remove('maus'); lock(); } };
@@ -3461,13 +3679,17 @@ function tunOver() {
 function tunRep() { const X = G.tn, r = X.rep; const S = newTun(r.C); S.t = r.from; S.tick = Math.round(S.t / TICK); S.a = tunAt(r.a, S.t); A.synced = 0; tunUse(S, false); }
 const tunAt = (a, t) => { const f = clamp(t * 32, 0, a.length - 1.001), i = Math.max(0, f | 0), g = k => a[clamp(k, 0, a.length - 1)], u = f - i, p = g(i - 1), q = g(i), r = g(i + 1), s = g(i + 2); return q + .5 * u * (r - p + u * (2 * p - 5 * q + 4 * r - s + u * (3 * (q - r) + s - p))); };
 // Spieluhr folgt der hörbaren Musik, damit Hindernis und Schlag zusammenfallen
-function tunClock(dt) { const X = G.tn; if (A.ext) return A.ext.clock(dt); if (!A.on || !A.music || A.c.state !== 'running' || X.S.dead) return dt; const h = A.heard(); if (h === null || Math.abs(h - X.S.t - X.acc) > .1) { if (!A.hold) A.syncTo(X.S.t + X.acc + Math.min(.12, A.c.outputLatency || A.c.baseLatency || 0)); return dt; } G.tnErr = h - X.S.t - X.acc; return dt * (1 + clamp(G.tnErr * 4, -.06, .06)); }
+function tunClock(dt) { const X = G.tn; if (A.ext) { X.ue = 0; return A.ext.clock(dt); } if (!A.on || !A.music || A.c.state !== 'running' || X.S.dead) return dt; const h = A.heard(); if (h === null || Math.abs(h - X.S.t - X.acc) > .1) { if (!A.hold) A.syncTo(X.S.t + X.acc + Math.min(.12, A.c.outputLatency || A.c.baseLatency || 0)); X.ue = 0; return dt; }
+  // Die Uhr der Tonausgabe läuft in Stufen. Direkt gefolgt, zittert das Tempo in jedem Bild. Deshalb wird erst der gemittelte Abstand ausgeglichen.
+  const e = G.tnErr = h - X.S.t - X.acc; X.ue = lerp(X.ue || 0, e, 1 - Math.exp(-dt * 3)); const m = Math.abs(X.ue) > .03 ? .06 : .012; return dt * (1 + clamp(X.ue * 1.5, -m, m)); }
+// Text nur setzen, wenn er sich ändert: sonst legt der Browser die Anzeige in jedem Bild neu aus
+const hudQ = {}; function hudT(q, t) { const e = hudQ[q] || (hudQ[q] = $(q)); if (e.textContent !== t) e.textContent = t; }
 function tunFrame(dt, c, o) {
   const X = G.tn, S = X.S; let go = dt;
   if (G.mode === 'play' && !X.dead) {
     X.acc += tunClock(dt); let n = 0; while (X.acc >= TICK && n++ < 20 && !S.dead) { X.acc -= TICK; tunTick(); }
     if (!S.dead && S.t >= S.C.endT) { X.rec.push(S.a); S.dead = { k: 'ziel', o: null }; X.dead = 1e-3; S.t = Math.min(S.t, S.C.endT); A.play(X.cali ? 'cp' : 'best'); G.flash = X.cali ? .15 : .6; }
-    if (!S.dead && !S.C.quiz) { const m = tunM(S.C, S.t) | 0, sp = Math.round(S.top); $('#ms').textContent = Math.round(sp * METER) + ' m/s'; $('#time').textContent = fmtT(S.t - S.C.t0); $('#prog').hidden = !S.C.song; $('#prog .gh').hidden = true; if (S.C.song) $('#prog .me').style.left = clamp(S.t / S.C.endT, 0, 1) * 100 + '%'; $('#dist').hidden = false; $('#dm').textContent = m.toLocaleString('de-DE') + ' m'; $('#gap').className = ''; $('#gap').textContent = X.best && m < X.best ? 'Bestmarke ' + X.best.toLocaleString('de-DE') + ' m' : ''; $('#ka').classList.toggle('on', !!(G.keys.KeyA || G.keys.ArrowLeft)); $('#kd').classList.toggle('on', !!(G.keys.KeyD || G.keys.ArrowRight));
+    if (!S.dead && !S.C.quiz) { const m = tunM(S.C, S.t) | 0, sp = Math.round(S.top); hudT('#ms', Math.round(sp * METER) + ' m/s'); hudT('#time', fmtT(S.t - S.C.t0)); $('#prog').hidden = !S.C.song; $('#prog .gh').hidden = true; if (S.C.song) $('#prog .me').style.left = clamp(S.t / S.C.endT, 0, 1) * 100 + '%'; $('#dist').hidden = false; hudT('#dm', m.toLocaleString('de-DE') + ' m'); $('#gap').className = ''; hudT('#gap', X.best && m < X.best ? 'Bestmarke ' + X.best.toLocaleString('de-DE') + ' m' : ''); $('#ka').classList.toggle('on', !!(G.keys.KeyA || G.keys.ArrowLeft)); $('#kd').classList.toggle('on', !!(G.keys.KeyD || G.keys.ArrowRight));
       if (X.best && m >= X.best && !X.beat) { X.beat = true; toast('Neue Bestmarke', 'Ab hier zählt jeder Meter', 1500); A.play('cp'); G.flash = .3; }
       const sb = S.C.sec(S.C.bt(S.t)), k = sb.i; if (k > X.sec && S.C.song) { X.sec = k; const dr = S.C.drops.includes(sb.b0); G.flash = dr ? .55 : .12; G.kick = dr ? 2.2 : .6; if (dr) { X.sh = 8; tunSparks(90, 1.8); } } else if (k > X.sec) { X.sec = k; toast('Abschnitt ' + (k + 1), m.toLocaleString('de-DE') + ' m', 1300); G.flash = .3; G.kick = 1; }
       const v = Math.round(Math.max(S.C.grund(S.t), S.top) * METER); let nf = X.fr; while (STUFEN[nf + 1] && v >= STUFEN[nf + 1].v) nf++; if (nf > X.fr && !G.auto && !X.cali) { const fn = STUFEN[X.fr = nf]; Store.d.frei = Math.max(Store.d.frei || 0, X.fr); Store.save(); toast(fn.n + ' freigeschaltet', `Ab jetzt kannst du direkt mit ${fn.v} m/s starten`, 2400); A.play('best'); G.flash = .4; } }
@@ -3486,19 +3708,23 @@ function tunTick() {
     if (e === 'knapp') { A.play('knapp'); X.jolt = 1; G.kick = Math.max(G.kick || 0, .5); tunSparks(8, .5); }
     else if (e === 'streif') { A.play('land', 300); X.sh = 9; tunSparks(26, 1); }
     else if (e === 'block' || e === 'loch') { X.rec.push(S.a); X.dead = 1e-3; A.hold = true; A.play('fall'); if (e === 'block') { A.play('land', 700); X.sh = 26; G.flash = .7; tunSparks(150, 2.2); } }
-  } S.ev.length = 0; if (S.tick % 2 === 0 && !S.dead) tunSparks(1, .45);
+  } S.ev.length = 0; if (S.tick % (X.look && X.look.stil === 2 ? 6 : 2) === 0 && !S.dead && Store.d.set.funk) tunSparks(1, .45);
 }
 function tunSparks(n, f) { const S = G.tn.S, z = S.C.Z(S.t), v = S.C.V(S.t), sx = Math.sin(S.a), cx = -Math.cos(S.a), r = TUN.R - 3; for (let i = 0; i < n; i++) { const q = () => (Math.random() - .5), t = q() * 340 * f - S.w * 60, u = Math.random() * 230 * f + 30; R.spark(sx * r - cx * q() * 20, cx * r + sx * q() * 20, -z + q() * 24, -cx * t - sx * u, sx * t - cx * u, -v * (.55 + .25 * Math.random()) * (S.dead ? .4 : 1), .22 + Math.random() * .4 * Math.min(f, 1.4)); } }
 // Wie stark ist dieser Schlag? Bei eigener Musik aus Anschlag und Energie, sonst nach dem Aufbau der eingebauten Musik
 const tunHieb = (C, b) => C.song ? clamp(.15 + .5 * C.e(b) + .55 * C.on(b), 0, 1.15) : b < TUN.free || tunMod(b, TUN.SEC) >= TUN.SEC - 4 ? .35 : tunMod(b, 4) ? .85 : 1;
+// Aussehen der Röhre und was davon übrig bleibt: Lichteffekte, Leuchten, Balken, Kamera, Funken
+const LOOKS = [['neon', 'Neon', 'So wie bisher'], ['ruhig', 'Ruhig', 'Gedämpftes Licht, kaum Blitze'], ['stein', 'Pflasterstein', 'Schlichte Steinröhre ohne Lichteffekte'], ['psy', 'Psychedelisch', 'Muster und Farben folgen der Musik. Starke Lichtwechsel, nichts für Lichtempfindliche']];
+function tunLook() { const s = Store.d.set, k = TUNLOOK[s.look] ?? 0, [fx, gl, bal, kam, fu] = [[1, 1, 1, 1, 1], [.3, .4, 0, 0, .35], [.12, .25, 0, 0, .25], [1.25, 1.15, 0, 1, 1]][k]; return { stil: k, fx: s.fx * fx, glanz: s.glanz * gl, bal: s.bal ? bal : 0, kam: s.kam ? kam : 0, fu: s.funk ? fu : 0 }; }
 // Alles, was im Takt leuchtet: Schlag, Welle, Balken der Tonlagen, Farbwechsel je Takt
 function tunFx(dt, t, sp, ruhe) {
-  const X = G.tn, C = X.S.C, F = X.view.fx || (X.view.fx = { kick: 0, sw: 0, eq: new Float32Array(12), len: 2600, wv: [0, 0], roh: new Float32Array(12) }), set = Store.d.set, fx = ruhe ? Math.min(.6, set.fx) : set.fx, b = Math.max(0, C.bt(t)), k = Math.floor(b), fr = b - k, s = tunHieb(C, k), eins = tunMod(k, 4) === 0;
-  let q = Math.exp(-fr * 3.4) * s; if (C.song && fr >= .5) q = Math.max(q, Math.exp(-(fr - .5) * 6) * C.on(k + .5) * .55); F.kick = q * fx; F.len = sp * 1.35; F.wv[0] = fr * sp * 1.6; F.wv[1] = s * s * (eins ? 1 : .5) * Math.pow(1 - fr, 1.4) * fx;
+  const X = G.tn, C = X.S.C, F = X.view.fx || (X.view.fx = { stil: 0, glanz: 1, bal: 1, ph: 0, kick: 0, sw: 0, eq: new Float32Array(12), len: 2600, wv: [0, 0], roh: new Float32Array(12) }), L = X.look = tunLook(), fx = ruhe ? Math.min(.6, L.fx) : L.fx, b = Math.max(0, C.bt(t)), k = Math.floor(b), fr = b - k, s = tunHieb(C, k), eins = tunMod(k, 4) === 0;
+  let q = Math.exp(-fr * 3.4) * s; if (C.song && fr >= .5) q = Math.max(q, Math.exp(-(fr - .5) * 6) * C.on(k + .5) * .55); F.stil = L.stil; F.glanz = L.glanz; F.bal = L.bal; F.ph += dt * (.55 + 1.5 * F.eq[1] + 1.1 * F.eq[5] + 1.6 * q * fx); F.kick = q * fx; F.len = sp * 1.35; F.wv[0] = fr * sp * 1.6; F.wv[1] = s * s * (eins ? 1 : .5) * Math.pow(1 - fr, 1.4) * fx;
   const P = ruhe && !A.on ? null : A.pegel(dt); for (let i = 0; i < 12; i++) { const z = P ? P[i] : clamp(q * (1.05 - i * .06) + (i > 3 ? .3 * Math.abs(Math.sin(k * 2.3 + i * 1.7)) * Math.exp(-(fr % .5) * 5) : 0), 0, 1), r = F.roh[i] += (z - F.roh[i]) * (1 - Math.exp(-dt * (z > F.roh[i] ? 45 : 9))); F.eq[i] = r * Math.min(1.2, fx); }
-  const e = C.song ? C.e(k) : 1, z = fx > .05 && e > .55 && Math.floor(k / 4) % 2 ? .85 : 0; F.sw += (z - F.sw) * (1 - Math.exp(-dt * 14));
-  if (k !== X.fk) { X.fk = k; if (!ruhe && X.live && !X.dead && s > .55 && fx > .05) tunSparks(Math.round((eins ? 22 : 7) * fx * s), 1.3); X.hub = eins ? 1 : .55; }
-  return F.kick * X.hub;
+  const e = C.song ? C.e(k) : 1, z = fx > .15 && e > .55 && Math.floor(k / 4) % 2 ? .85 : 0; F.sw += (z - F.sw) * (1 - Math.exp(-dt * 14));
+  if (k !== X.fk) { X.fk = k; if (!ruhe && X.live && !X.dead && s > .55 && fx > .05) tunSparks(Math.round((eins ? 22 : 7) * fx * s * L.fu), 1.3); X.hub = eins ? 1 : .55; }
+  // Der Kamerastoß baut sich über ein paar Bilder auf, statt in einem Bild zu springen
+  const zi = F.kick * X.hub * L.kam; X.stoss = lerp(X.stoss || 0, zi, 1 - Math.exp(-dt * (zi > (X.stoss || 0) ? 26 : 14))); return X.stoss;
 }
 // Kamera und Figur. Die Figur steht fest unten und lehnt sich nur in die Kurve, die Röhre dreht sich unter ihr weg.
 function tunShow(dt, c, o, f) {
@@ -3506,10 +3732,10 @@ function tunShow(dt, c, o, f) {
   const bj = S.C.bt(t), frei = S.C.offen && S.C.offen.some(o => bj > o[0] - 1 && bj < o[1] - 1.5) ? 1 : 0; X.frei = lerp(X.frei || 0, frei, 1 - Math.exp(-dt * 1.8)); const fo = X.frei, hub = tunFx(dt, t, sp, menu); X.sh *= Math.exp(-dt * 7); G.kick = (G.kick || 0) * Math.exp(-dt * 3.2); const sh = X.sh, q1 = Math.sin(R.time * 61) * sh, q2 = Math.cos(R.time * 53) * sh, h = 50 - (X.frei || 0) * 62 - (dead && S.dead.k !== 'ziel' ? dead * 20 : 0), back = 300 + k * 20 + (dead && S.dead.k === 'ziel' ? 0 : dead * 60);
   const vx = Math.sin(v), vy = -Math.cos(v); c.x = vx * h - vy * q1; c.y = vy * h + vx * q1 + q2 * .6; c.z = -z + back; c.roll = v + (set.tilt ? -w * .05 : 0); c.yaw = 0; c.pitch = 0;
   // Blick leicht nach unten, im gedrehten Bezug der Röhre
-  c.fov = clamp(set.fov - 22, 74, 96) + k * 9 + (G.kick || 0) * 5 - hub * 2.2; c.vx = 0; c.vy = 0; c.vz = -sp * .5; const pt = (S.C.quiz ? -.05 : -.13) - fo * .15; c.pitch = Math.asin(clamp(vy * Math.sin(-pt), -1, 1)); c.yaw = Math.atan2(vx * Math.sin(-pt), Math.cos(pt)); c.roll = Math.atan2(vx, -vy);
+  c.fov = clamp(set.fov - 22, 74, 96) + k * 9 + (G.kick || 0) * 5 - hub * 1.5; c.vx = 0; c.vy = 0; c.vz = -sp * .5; const pt = (S.C.quiz ? -.05 : -.13) - fo * .15; c.pitch = Math.asin(clamp(vy * Math.sin(-pt), -1, 1)); c.yaw = Math.atan2(vx * Math.sin(-pt), Math.cos(pt)); c.roll = Math.atan2(vx, -vy);
   const P = X.pose, e = 1 - Math.exp(-dt * 9), win = dead && S.dead.k === 'ziel', hit = dead && !win && S.dead.k !== 'loch', fall = dead && S.dead.k === 'loch', m = 1 - Math.exp(-dt * 6); X.jolt = (X.jolt || 0) * Math.exp(-dt * 5); P[0] = lerp(P[0], fall ? .1 : hit ? 1.2 : .62 + Math.abs(w) * .25 + X.jolt * .35, e); P[1] = lerp(P[1], fall ? 2.3 : .55 + Math.abs(w) * .45 + X.jolt * .5, e); P[2] = lerp(P[2], w * .3 - .15, m); P[3] = Math.sin(S.C.bt(t) * Math.PI) * .07 + w * .55;
   X.ln = lerp(X.ln || 0, w * .5, 1 - Math.exp(-dt * 16)); const lean = a - X.ln + (fall ? dead * 2 : hit ? Math.min(1.3, dead * 4) * (w < 0 ? -1 : 1) : 0), r = TUN.R - 1 + (fall ? dead * 260 + dead * dead * 520 : 0), F = o.fig = { a, z, x: Math.sin(a) * r - Math.sin(lean) * 30, y: -Math.cos(a) * r + Math.cos(lean) * 30, pz: -z - (fall ? dead * sp * .22 : 0) + (hit ? Math.min(dead * 90, 40) : 0), lean, yaw: .4 + X.ln * 1.5 + (fall ? dead * 4 : 0), pose: P, dn: [Math.sin(a), -Math.cos(a), 0], fall: fall };
-  if (hit && dead > .9) F.hide = false; o.speed = .3 + k * .7; if (!dead) o.expo = 1 + hub * .10; o.grav = [vx * 500, vy * 500, 0]; o.spCol = X.view.colA ? X.view.colA.map(q => q * 1.2 + .25) : [1, 1, 1]; o.blur = menu ? Math.min(o.blur ?? 0, .3) : (o.blur ?? 0) * .55; if (dead) { o.expo = 1 - .85 * sstep(.85, 1.15, dead); o.sat = 1 - .5 * sstep(0, .4, dead); }
+  if (hit && dead > .9) F.hide = false; o.speed = .3 + k * .7; o.glow = X.look.glanz; if (!dead) o.expo = 1 + hub * .10; o.grav = [vx * 500, vy * 500, 0]; o.spCol = X.view.colA ? X.view.colA.map(q => q * 1.2 + .25) : [1, 1, 1]; o.blur = menu ? Math.min(o.blur ?? 0, .3) : (o.blur ?? 0) * .55; if (dead) { o.expo = 1 - .85 * sstep(.85, 1.15, dead); o.sat = 1 - .5 * sstep(0, .4, dead); }
   o.tg = null; if (X.gh && X.live) { const n = X.gh.a.length / 32, ga = tunAt(X.gh.a, t); if (t < n + .6) { const gw = clamp((tunAt(X.gh.a, t + .05) - tunAt(X.gh.a, t - .05)) * 10 / TUN.wMax, -1, 1), gl_ = ga - (X.gw || 0) * .5, rr = TUN.R - 1, d = Math.abs(angDiff(ga, a)); X.gw = lerp(X.gw || 0, gw, e); o.tg = { x: Math.sin(ga) * rr - Math.sin(gl_) * 30, y: -Math.cos(ga) * rr + Math.cos(gl_) * 30, z: -z + 6, lean: gl_, yaw: .4 + X.gw * .75, pose: [.62 + Math.abs(X.gw) * .25, .55 + Math.abs(X.gw) * .45, X.gw * .3 - .15, X.gw * .55], a: sstep(.05, .3, d) * .8 * (t > n ? Math.max(0, 1 - (t - n) / .6) : 1) }; } }
   A.update(sp, false, false);   // im Tunnel nur Musik und Treffer, kein Schleifen und kein Fahrtwind
 }
@@ -3985,7 +4211,7 @@ function partyUI() {
   kl('#pgarb', () => garderobe()); kl('#ptutb', partyTutorial); kl('#pgk', gardKaufen); kl('#pgz', () => { G.py.probe = null; showMenu(); });
   const zeig = (a, t) => { show('pdlg'); $('#pd1').hidden = !a; $('#pd2').hidden = !!a; pdSag(''); $('#pdh').textContent = t; }, err = e => pdSag(e && e.message || 'Das hat nicht geklappt.', 1);
   const einladung = async neu => { halbZu(); $('#pd1').className = ''; $('#pantw').value = ''; $('#pnoch').hidden = true; const alt = !neu && G.pn.offeneEinladung(), F = $('#pcode'), K = $('#pkop'); F.value = alt || ''; F.placeholder = 'Einen Moment'; K.disabled = !alt; pdSag(''); try { if (!alt) { F.value = await G.pn.einladen(true, true); K.disabled = false; } if (D.hidden) return; if (await kopieren(F, K)) { pdSag('Die Einladung ist schon kopiert. Schick sie deinem Freund.'); $('#pantw').focus(); } else { F.focus(); F.select(); } } catch (e) { err(e); } };
-  kl('#peinl', () => { zeig(1, 'Freund einladen'); einladung(false); }); kl('#pnoch', () => einladung(true)); kl('#pkop', () => kopieren($('#pcode'), $('#pkop')));
+  const perCode = () => { frAuf(false); zeig(1, 'Freund einladen'); einladung(false); }; kl('#peinl', () => frD().an && frD().L.length ? frAuf(true) : perCode()); kl('#fcod', async () => { try { await frParty(); if (partyGast()) return stat('Nur der Gastgeber kann einladen.', 1); perCode(); } catch (e) { stat(e.message, 1); } }); kl('#pnoch', () => einladung(true)); kl('#pkop', () => kopieren($('#pcode'), $('#pkop')));
   // Einfügen reicht: Sobald ein ganzer Code im Feld steht, geht es weiter
   const ganz = t => /K\d[\w.-]{70,}/.test(t.replace(/\s+/g, '')); let laeuft = '';
   const verbinden = async () => { const v = $('#pantw').value; if (!v.trim() || laeuft === v) return; laeuft = v; try { pdSag('Verbinde'); const q = await G.pn.antwort(v); setTimeout(() => { if (!q.auf && !D.hidden && $('#pantw').value === v) pdSag('Keine Verbindung. Manche Netze (Firma, Uni, Mobilfunk) lassen das nicht zu. Versucht es mit einer neuen Einladung.', 1); }, 20000); } catch (e) { err(e); } finally { laeuft = ''; } };
@@ -4006,7 +4232,7 @@ const METER = .01905, LOCAL = ['localhost', '127.0.0.1'].includes(location.hostn
 // ── Speicher ──
 const Store = {
   d: { name: '', set: {}, maps: {} }, key: 'kante.v1',
-  load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && j.maps) this.d = { ...this.d, ...j }; } catch { } this.d.set = { sens: 2, steuer: 'ad', tsens: 1, tlook: 1, fx: 1, fov: 104, quality: 'hoch', res: 'auto', blur: .7, music: .45, sfx: .8, wind: .5, keys: true, trail: true, hand: true, tilt: true, assist: false, fps: false, invert: false, ...this.d.set }; },
+  load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && j.maps) this.d = { ...this.d, ...j }; } catch { } this.d.set = { sens: 2, steuer: 'ad', tsens: 1, tlook: 1, fx: 1, look: 'neon', glanz: 1, bal: true, kam: true, funk: true, pfeil: true, fov: 104, quality: 'hoch', res: 'auto', blur: .7, music: .45, sfx: .8, wind: .5, keys: true, trail: true, hand: true, tilt: true, assist: false, fps: false, invert: false, ...this.d.set }; },
   save() { for (let i = 0; i < 12; i++) { try { localStorage.setItem(this.key, JSON.stringify(this.d)); return true; } catch { let big = null; for (const k in this.d.maps) for (const r of this.d.maps[k]) if (r.g && (!big || this.d.maps[k].indexOf(r) > big.i)) big = { r, i: this.d.maps[k].indexOf(r) }; if (!big) return false; delete big.r.g; } } return false; },
   runs(id) { return this.d.maps[id] || (this.d.maps[id] = []); },
   add(id, run, endless) { const L = this.runs(id); L.push(run); L.sort(endless ? (a, b) => b.m - a.m || (b.near || 0) - (a.near || 0) : (a, b) => a.t - b.t); L.length = Math.min(L.length, 10); this.save(); return L.indexOf(run); }
@@ -4193,13 +4419,14 @@ function attract(dt, c, o) {
 }
 // Handys haben mehr Bildpunkte, als man sieht: bei 720 Zeilen ist Schluss, das spart Akku und Hitze
 function resize() { const d = TOUCH ? Math.min(devicePixelRatio || 1, 720 / Math.min(innerWidth, innerHeight)) : devicePixelRatio || 1, w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (R.cv.width !== w || R.cv.height !== h) { R.cv.width = w; R.cv.height = h; } }
+// Schärfer wird es nur außerhalb der Fahrt, denn jeder Wechsel kostet einen kurzen Hänger.
 // Dynamische Auflösung: greift nur, wenn wirklich Bilder fehlen. Die GPU-Zeit allein täuscht, weil Karten im Leerlauf heruntertakten.
 function dynRes(avg) {
-  const s = Store.d.set; if (s.res !== 'auto') { R.scale = +s.res; return; } if (document.hidden || G.mode === 'load' || !R.gpuMs && !TOUCH) return;
+  const s = Store.d.set, ruhe = G.mode !== 'play'; if (s.res !== 'auto') { R.scale = +s.res; return; } if (document.hidden || G.mode === 'load' || !R.gpuMs && !TOUCH) return;
   G.hzMax = Math.max(G.hzMax || 60, Math.min(G.hz, 360)); const bud = 1000 / G.hzMax, fps = 1 / avg, st = [.5, .6, .7, .8, .9, 1], now = performance.now(); let i = st.findIndex(v => v >= R.scale - .01); if (i < 0) i = 5;
   // Handys verraten die GPU-Zeit nicht. Dort zählt nur, ob ein kleineres Bild wirklich geholfen hat (Stromsparmodus: 30 Bilder, egal wie klein).
-  if (!R.gpuMs) { const q = G.dr || (G.dr = { f: 0, i: 5, w: 0 }); if (fps < G.hzMax * .85 && i > 1 && now > q.w) { if (q.f && fps < q.f * 1.06 && q.i - i >= 2) { i = q.i; q.f = 0; q.w = now + 90000; } else { if (!q.f) { q.f = fps; q.i = i; } i--; } } else if (fps > G.hzMax * .98 && i < 5 && now > (G.upWait || 0)) { i++; q.f = 0; G.upWait = now + 20000; } R.scale = st[i]; return; }
-  if (fps < G.hzMax * .93 && R.gpuMs > bud * .72 && i > 0) { i--; G.upWait = now + (now - (G.upAt || 0) < 8000 ? 60000 : 6000); } else if (i < 5 && fps > G.hzMax * .98 && now > (G.upWait || 0)) { i++; G.upAt = now; } R.scale = st[i];
+  if (!R.gpuMs) { const q = G.dr || (G.dr = { f: 0, i: 5, w: 0 }); if (fps < G.hzMax * .85 && i > 1 && now > q.w) { if (q.f && fps < q.f * 1.06 && q.i - i >= 2) { i = q.i; q.f = 0; q.w = now + 90000; } else { if (!q.f) { q.f = fps; q.i = i; } i--; } } else if (ruhe && fps > G.hzMax * .98 && i < 5 && now > (G.upWait || 0)) { i++; q.f = 0; G.upWait = now + 20000; } R.scale = st[i]; return; }
+  if (fps < G.hzMax * .93 && R.gpuMs > bud * .72 && i > 0) { i--; G.upWait = now + (now - (G.upAt || 0) < 8000 ? 60000 : 6000); } else if (ruhe && i < 5 && fps > G.hzMax * .98 && now > (G.upWait || 0)) { i++; G.upAt = now; } R.scale = st[i];
 }
 
 // ── HUD ──
@@ -4260,8 +4487,9 @@ function bindUI() {
   const apply = k => { if (k === 'quality') { if (!R || G.mode === 'load') G.lateQ = 1; else R.setQuality(s.quality); } if (k === 'res' && R) { R.scale = s.res === 'auto' ? 1 : +s.res; } if (k === 'music' || k === 'sfx' || k === 'wind') A.vol(s.music, s.sfx, s.wind); $('#keys').hidden = !s.keys; $('#fps').hidden = !s.fps; Store.save(); };
   for (const e of document.querySelectorAll('#settings [data-k]')) { const k = e.dataset.k, out = e.parentElement.querySelector('output'), up = () => { if (out) out.textContent = e.dataset.f === '%' ? Math.round(e.value * 100) + ' %' : e.dataset.f === '°' ? e.value + '°' : (+e.value).toFixed(2).replace('.', ','); }; if (e.type === 'checkbox') e.checked = !!s[k]; else e.value = s[k]; up(); e.oninput = () => { s[k] = e.type === 'checkbox' ? e.checked : e.type === 'range' ? +e.value : e.value; up(); if (k === 'steuer') steuerSetzen(e.value); if (e.type !== 'range' || k === 'music' || k === 'sfx' || k === 'wind') apply(k); else Store.save(); }; }
   const nm = $('#name'); nm.value = Store.d.name; nm.oninput = () => { Store.d.name = nm.value.trim().slice(0, 16); Store.save(); }; apply();
+  const lk = v => { s.look = v; Store.save(); $('#looksel').value = v; $('#settings [data-k=look]').value = v; $('#looktxt').textContent = LOOKS[TUNLOOK[v]][2]; }; $('#looksel').onchange = e => { A.start(); A.play('ui'); lk(e.target.value); e.target.blur(); }; $('#settings [data-k=look]').addEventListener('change', e => { lk(e.target.value); });
   $('#stsel').onchange = e => { A.start(); A.play('ui'); Store.d.stufe = +e.target.value; Store.save(); G.rival = 'auto'; e.target.blur(); if (G.song) tunNeu(); else drawMenu(); };
-  songUI(); quizUI(); mausUI(); partyUI(); touchUI(); steuerZeigen(); nameFragen();
+  songUI(); quizUI(); mausUI(); partyUI(); $('#fauf').hidden = true; touchUI(); steuerZeigen(); nameFragen();
   // Eingabe
   addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' && e.target.type === 'text') return; const k = e.code; if (k === 'KeyP' && !e.repeat && !e.ctrlKey && G.tn && !G.tn.cali && ['play', 'menu', 'pause'].includes(G.mode)) { steuerSetzen(s.steuer === 'maus' ? 'ad' : 'maus', true); return; } if (G.mode === 'play') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) || (e.ctrlKey && k !== 'KeyR')) e.preventDefault(); if (e.repeat) return; if (k === 'Space') G.press = true; G.keys[k] = true; if (k === 'KeyR') resetRun(); if (G.py) { partyTaste(k); if (k === 'Escape' && !document.pointerLockElement) pause(); return; } if (k === 'KeyE' && S && !S.done) { if (S.cp && !T.endless) respawn(); else resetRun(); } if (k === 'KeyF') G.insp = R.time; if (k === 'KeyH') hint(); if (k === 'Escape' && !document.pointerLockElement) pause(); return; }
@@ -4291,7 +4519,7 @@ async function boot() {
   catch (e) { console.error(e); $('#veil').className = 'on'; $('#ltxt').textContent = String(e.message) === 'webgl2' ? 'Dieser Browser bietet kein WebGL 2 mit Gleitkomma-Bildern. Bitte Chrome, Edge oder Firefox mit eingeschalteter Hardwarebeschleunigung nutzen.' : 'Die Grafik konnte nicht starten: ' + String(e.message || e).slice(0, 300); $('#veil').className = 'on err'; return; }
   requestAnimationFrame(onFrame); const w = G.want, p = loadMap(G.map); G.want = w; await p;
 }
-window.KANTE = { TC, get TOUCH() { return TOUCH; }, stufFrei, tunBegin, PartyNetz, codeLesen, codePacken, partyStart, partyBau, partyDemo, partyFrame, partyNach, partyHud, rennTick, rennZeit, rang, schiessen, nutzen, rempeln, kaufen, pset, mitspieler, garderobe, gardTab, lobbyAuf, partyTutorial, ladenMalen, partyErgebnis, partyHin, laufTreffer, LaufKarte, PARTY, STUFEN, stufe, quizLesen, quizText, QuizCourse, QUIZBSP, tunStep, newTun, quizBot, songAnalyse, songLesen, songWahl, songListe, SONGS, tippTakt, ytAnalyse, taktKern, ALL, tunTick, get A() { return A; }, G, skip(s) { for (let i = 0; i < s * 128 && S && G.mode === 'play'; i++) { if (G.dead) respawn(); if (T.endless) T.endless.update(S.idx, 3); step(); } G.cut = 2; }, get S() { return S; }, get T() { return T; }, get R() { return R; }, get bot() { return bot; }, startRun, loadMap, Store, begin, THEMES, MAPS };
+window.KANTE = { TC, FR, frD, frMein, frLink, frLesen, frDazu, frEinladen, frAnnehmen, frBei, frReden, frAngebot, frPost, frSiegel, frMalen, get TOUCH() { return TOUCH; }, stufFrei, tunBegin, PartyNetz, codeLesen, codePacken, partyStart, partyBau, partyDemo, partyFrame, partyNach, partyHud, rennTick, rennZeit, rang, schiessen, nutzen, rempeln, kaufen, pset, mitspieler, garderobe, gardTab, lobbyAuf, partyTutorial, ladenMalen, partyErgebnis, partyHin, laufTreffer, LaufKarte, PARTY, STUFEN, stufe, quizLesen, quizText, QuizCourse, QUIZBSP, tunStep, newTun, quizBot, songAnalyse, songLesen, songWahl, songListe, SONGS, tippTakt, ytAnalyse, taktKern, ALL, tunTick, get A() { return A; }, G, skip(s) { for (let i = 0; i < s * 128 && S && G.mode === 'play'; i++) { if (G.dead) respawn(); if (T.endless) T.endless.update(S.idx, 3); step(); } G.cut = 2; }, get S() { return S; }, get T() { return T; }, get R() { return R; }, get bot() { return bot; }, startRun, loadMap, Store, begin, THEMES, MAPS };
 boot();
 
 })();
