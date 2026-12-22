@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>KANTE: Surf</title>
 <meta name="claude:search" content="KANTE ist ein Surf-Spiel für den Browser im Stil der Counter-Strike-Surf-Maps. Man gleitet mit Maus und Tastatur in Ego-Sicht über steile Rampen, springt an den Kanten ab und fährt auf Zeit gegen den eigenen Ghost. Fünf Maps mit eigenem Thema, eine endlose Zufallsstrecke und ein Tunnel im Takt der Musik, Bestenliste pro Map. Alle Texturen, Modelle, Klänge und die Musik entstehen im Code.">
 <style>
@@ -104,9 +104,36 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 #go{position:relative}#gobar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#14100c;transform-origin:0 0;opacity:0;transition:opacity .3s}#go.busy #gobar{opacity:.75}
 /* Laden */
 #veil{position:fixed;inset:0;z-index:9;background:var(--dark);display:flex;flex-direction:column;justify-content:flex-end;padding:7vh 6vw;opacity:0;pointer-events:none;transition:opacity .45s}#veil.on{opacity:1;pointer-events:auto;transition-duration:.12s}#lname{font-size:clamp(60px,15vw,200px);font-weight:700;line-height:.95;letter-spacing:-.02em}#ltxt{font-size:18px;margin:14px 0 12px;max-width:70ch}#lt{height:6px;background:rgba(255,255,255,.14);transform:skewX(-30deg)}#lbar{display:block;height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0);transition:transform .15s}#veil.err #lt{display:none}
-#touch{position:fixed;inset:auto 0 0;z-index:8;background:var(--acc);color:#14100c;padding:12px 20px;font-weight:600;text-align:center}
 @media(max-width:1000px){#menu{grid-template-columns:1fr 1fr;overflow:auto}#left{grid-column:1}#right{grid-column:2}}
-@media(max-width:700px){#menu{display:flex;flex-direction:column;gap:20px;background:rgba(9,10,13,.66)}#left,#right{align-self:stretch}.set{grid-template-columns:1fr}.box{padding:26px 20px}#board{max-height:none}}
+@media(max-width:700px) and (orientation:portrait){#menu{display:flex;flex-direction:column;gap:20px;background:rgba(9,10,13,.66)}#left,#right{align-self:stretch}.set{grid-template-columns:1fr}.box{padding:26px 20px}#board{max-height:none}}
+/* Handy und Tablet */
+body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tch #tc{display:block;position:absolute;inset:0;pointer-events:auto;touch-action:none;-webkit-touch-callout:none}.tch{cursor:auto!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
+#tst{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}#tst::before{content:"";position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;background:rgba(11,14,20,.3);border:2px solid rgba(255,255,255,.4)}#tst i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:rgba(244,241,234,.8)}
+.tb{position:absolute;display:grid;place-items:center;text-align:center;border-radius:50%;background:rgba(11,14,20,.5);border:2px solid rgba(255,255,255,.5);color:#f4f1ea;font-size:15px;font-weight:600;line-height:1.05;text-shadow:none;touch-action:none}.tb.an{background:var(--acc);border-color:var(--acc);color:#14100c}.tb svg{width:26px;height:26px;fill:currentColor;pointer-events:none}.tb span{pointer-events:none}
+#tpau{right:calc(16px + var(--sr));top:14px;width:48px;height:48px}#tneu,#tcp{top:18px;border-radius:0;height:40px;padding:0 14px;font-size:14px;border-width:0}#tneu{right:calc(76px + var(--sr))}#tcp{right:calc(168px + var(--sr))}#tjump{right:calc(26px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px}#tslide,#trem,#tab{display:none}
+#tl,#tr{display:none;position:absolute;bottom:calc(24px + var(--sb));width:84px;height:84px;border-radius:50%;background:rgba(11,14,20,.34);border:2px solid rgba(255,255,255,.35);place-items:center;pointer-events:none}#tl svg,#tr svg{width:38px;fill:none;stroke:#f4f1ea;stroke-width:5}#tl{left:calc(26px + var(--sl))}#tr{right:calc(26px + var(--sr))}#tl.an,#tr.an{background:var(--acc);border-color:var(--acc)}#tl.an svg,#tr.an svg{stroke:#14100c}
+.tn #tl,.tn #tr{display:grid}.tn #tjump,.tn #tcp,.pa #tcp,.pa #tneu{display:none}.pa #tslide,.pa #trem,.pa #tab:not([hidden]){display:grid}.pa #tslide{right:calc(136px + var(--sr));bottom:calc(18px + var(--sb));width:88px;height:88px}.pa #trem{right:calc(26px + var(--sr));bottom:calc(136px + var(--sb));width:76px;height:76px;font-size:13px;overflow:hidden;background:linear-gradient(0deg,rgba(255,255,255,.28) calc(var(--k,1)*100%),transparent 0),rgba(11,14,20,.5)}.pa #tab{right:calc(120px + var(--sr));bottom:calc(120px + var(--sb));width:84px;height:84px;font-size:12px;align-content:center;gap:3px;background:#f4f1ea;color:#14100c;border-color:#fff}#tab svg{width:34px;height:34px;justify-self:center}
+.tch #keys,.tch #steuer,.tch #pwaffe,.tch #prem,.tch #pang kbd,.tch #phint p:not(.nurt p),.tch #hint p:not(.nurt p),.tch #full{display:none!important}.tch #pang div{pointer-events:auto;grid-template-columns:30px auto;padding:9px 16px 9px 12px;min-width:200px;touch-action:none}
+.tch #pmuenz{right:calc(82px + var(--sr))}.tch #hint,.tch #phint{left:50%;bottom:auto;top:74px;transform:translateX(-50%);width:min(440px,56vw);max-width:none;padding:12px 16px;font-size:15px}.tch #hint p,.tch #phint p{margin:0 0 4px}
+.tch #hud:has(#hint.on) #toast,.tch #hud:has(#phint.on) #toast{display:none}
+#dreh{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:var(--dark);padding:24px}#dreh svg{width:120px;fill:none;stroke:var(--acc);stroke-width:5;margin-bottom:14px}#dreh b{font-size:30px;line-height:1.1}#dreh .lnk{margin-top:26px}
+.tch .lnk{padding-top:12px;padding-bottom:12px}.tch .set label{min-height:54px}.tch .set input[type=range]{height:30px}.tch .set input[type=checkbox]{width:28px;height:28px}
+/* Flache Bildschirme: Handy im Querformat */
+@media(max-height:560px) and (min-width:560px){
+#menu{padding:10px calc(20px + var(--sr,0px)) 8px calc(20px + var(--sl,0px));grid-template-columns:minmax(210px,34%) 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:0 26px;overflow:hidden}.logo{height:34px;margin-bottom:4px}#left,#right{align-self:stretch;overflow:auto;max-height:none;scrollbar-width:none}#right{grid-column:2}#maps .n{font-size:21px!important}#maps button{padding:6px 0 6px 16px}#maps .sel .n{font-size:29px!important}#maps .l,#maps .t{font-size:12px}#board,#right:has(#songrow:not([hidden])) #board{max-height:none;overflow:visible}h2{font-size:18px;margin-bottom:4px}.run{padding:6px 8px 6px 4px;font-size:15px}
+#act{gap:4px 20px;padding-top:6px;flex-wrap:nowrap}#act .big{font-size:21px;padding:10px 38px 10px 26px;flex:none}#act .lnk{font-size:15px;white-space:nowrap}#sub{font-size:13px;line-height:1.25;flex:1 1 120px}
+.box{padding:18px 26px;max-height:96vh}.box h1{font-size:28px;margin-bottom:12px}.stack{flex-direction:row;flex-wrap:wrap;gap:6px 24px;align-items:center}.stack .big{margin:0}.big{font-size:21px;padding:10px 38px 10px 28px}
+#prog,#pbahn{width:32vw}#prog{margin-left:-16vw}#time{top:28px;font-size:30px}#dist{top:60px;font-size:20px}#gap{top:60px;font-size:17px}#dist:not([hidden])~#gap{top:88px}#speed{bottom:14px}#spd{font-size:42px}#speed div{width:160px}#toast b{font-size:36px}#toast span{font-size:16px}#split{font-size:32px}
+#result{overflow:auto;padding:10px calc(24px + var(--sr,0px)) 10px calc(24px + var(--sl,0px))}#result>div{margin:auto 0;width:100%}#rh{font-size:17px}#rt{font-size:56px}#rd{margin:2px 0 8px;font-size:15px}#rs{gap:22px;margin-bottom:8px}#rs b{font-size:18px}#rs span{font-size:12px}#rc{height:60px;margin-bottom:10px}.medal{margin-bottom:8px}
+#menu.lob{grid-template-columns:minmax(170px,24%) 1fr;gap:0 18px}#menu.lob #act{padding-top:6px}#plnamen button{padding:1px 7px 2px}#plnamen b{font-size:13px}#plnamen span{font-size:10px}#plnamen .plus{display:none}#plob{padding:10px 14px 8px;align-self:end;width:100%;max-height:100%;overflow:auto}#plob .plr{gap:4px 14px}#plob .plr>div>span{font-size:12px;margin-bottom:2px}.seg button,.zaehl button{padding:8px 9px;font-size:13px}.zaehl b{min-width:28px;font-size:16px}#plob>div:nth-child(2){margin-top:6px!important}#pstr{margin:0;font-size:13px}#plkn{margin-top:2px;gap:0 18px}#plkn .lnk,#pneu{font-size:14px;padding:7px 2px}#pstat{min-height:0;font-size:13px}#pgeld{font-size:14px}
+#pplatz{left:calc(16px + var(--sl,0px));top:12px}#ppl{font-size:46px}#pvon{font-size:14px}#prang{left:calc(16px + var(--sl,0px));top:58px;width:140px}#prang p{font-size:11px;padding:1px 7px;margin-bottom:1px;border-left-width:4px}#pmuenz{top:18px;font-size:30px}#pmuenz svg{width:26px;height:26px}#pfeed{top:70px;font-size:13px;right:calc(20px + var(--sr,0px))}#pang{top:52px}#pang b{font-size:15px}#pang span{font-size:11px}#hud.pa #time{top:26px;font-size:18px}#ptut{top:92px;font-size:15px;padding:8px 14px;width:min(480px,50vw)}#pzahl{font-size:96px}#pkante{bottom:96px;font-size:20px}#ptempo{bottom:8px;font-size:14px}#pfluss{left:calc(50% - 75px);bottom:78px;font-size:20px}
+#pgard>div{padding:12px calc(24px + var(--sr,0px)) 10px 0;width:58vw}#pgard h1,#pladen h1{font-size:28px}#pgard .kpf{margin-bottom:8px;font-size:18px}#pgt{margin-bottom:8px;overflow:auto}#pgl button{min-height:50px;padding:8px 10px}#pgl b{font-size:14px}#pgl span{font-size:12px}#pgl.farben button{min-height:44px}#pgh{margin:6px 0 4px;font-size:14px}
+#pladen>div{padding:10px 0}#pladen .kpf{margin-bottom:6px}#pladen h2{margin:10px 0 6px}#plaw{grid-template-columns:repeat(4,1fr);gap:7px}#plaw button{padding:8px 10px}#plaw b{font-size:14px}#plaw span{font-size:11px;min-height:0}#plaw i{font-size:15px}#pladen .row{margin-top:8px}.ptab{font-size:14px}#ptab{margin-bottom:10px}.ptab div{padding:3px 8px 3px 6px}
+#qp{padding:6px 16px 0;top:8px;width:min(56vw,700px)}#qn{font-size:12px}#qf,#qf.mittel,#ql{font-size:18px;padding-bottom:6px}#qf.lang{font-size:15px}#qs{font-size:13px;top:6px;right:12px}#qt{height:4px;margin:0 -16px}#qk div{font-size:15px}#qk span{padding:6px 9px}#qk b{min-width:32px}
+#pdlg p{font-size:14px;margin-bottom:4px}#pdlg li{padding:0 0 10px 34px}#pdlg li::before{font-size:24px}#pdlg .row{margin-top:4px}#pdlg .klein{font-size:12px;margin-top:6px!important}#ltxt{font-size:15px}}
+/* Handy hochkant: nur Menüs */
+@media(max-width:700px) and (orientation:portrait){.logo{height:52px}#act{position:sticky;bottom:-8px;background:rgba(9,10,13,.9);margin:0 -24px;padding:10px 24px;gap:2px 20px;z-index:3}#act .lnk{font-size:15px}#sub,#menu.lob #plnamen{display:none}#menu.lob{background:rgba(9,10,13,.66)}#plob{align-self:stretch;width:100%}#maps .n{font-size:24px!important}#maps .sel .n{font-size:32px!important}.stack .big{margin-bottom:6px}.ptab div,.ptab.ser div{grid-template-columns:26px 1fr 82px 60px}.ptab div>:nth-child(n+5){display:none}#plaw{grid-template-columns:1fr 1fr}#pgard{align-items:flex-end;background:none}#pgard>div{width:100%;height:62%;padding:16px 20px;background:rgba(9,10,13,.88)}#pgard h1,#pladen h1{font-size:30px}#pdlg .cz{flex-wrap:wrap}.box h1{font-size:32px}#rs{gap:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -114,15 +141,18 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 <canvas id="view"></canvas>
 <div id="shot" class="on" aria-hidden="true"></div>
 <div id="hud" class="ui" hidden>
+ <div id="tc"><div id="tst" hidden><i></i></div><div id="tl"><svg viewBox="0 0 40 40"><path d="M26 6 12 20l14 14"/></svg></div><div id="tr"><svg viewBox="0 0 40 40"><path d="M14 6l14 14-14 14"/></svg></div>
+  <button class="tb" id="tpau" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button><button class="tb" id="tneu">Neustart</button><button class="tb" id="tcp">Checkpoint</button>
+  <button class="tb" id="tjump">Springen</button><button class="tb" id="tslide">Rutschen</button><button class="tb" id="trem">Rempeln</button><button class="tb" id="tab" hidden></button></div>
  <div id="prog"><i class="cps"></i><span class="gh"></span><span class="me"></span></div>
  <div id="time">0,000</div><div id="dist" hidden><span id="dm"></span><b id="ms"></b></div><div id="gap"></div><div id="split"></div>
  <div id="steuer"><kbd>P</kbd><span id="stad">A / D</span><span id="stma">Maus</span></div>
  <div id="quiz"><div id="qp"><p id="qn"></p><p id="qf"></p><p id="ql"></p><div id="qt"><i></i></div><span id="qs"></span></div><div id="qk"></div></div>
  <div id="party"><div id="ptinte"></div><div id="pnamen"></div><div id="pmark" hidden></div><div id="pkreuz"></div><div id="pbahn"></div><div id="pplatz"><span id="ppl"></span><span id="pvon"></span></div><div id="prang"></div><div id="pmuenz"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#f0a81c"/><circle cx="20" cy="20" r="13" fill="#ffd45a"/><path d="M20 10l3 7 7 .6-5.4 4.7 1.7 7.2L20 25.6l-6.3 3.9 1.7-7.2L10 17.6l7-.6z" fill="#f0a81c"/></svg><span id="pmz">0</span></div><div id="pang" hidden><div></div><div></div></div><div id="pfeed"></div><div id="pwaffe" hidden><div id="pwi"></div><span id="pwn"></span><span id="pwt"></span><p id="pwk">Linke Maustaste oder F, mit S nach hinten</p></div><div id="prem">Rempeln: rechte Maustaste</div><div id="pfluss" hidden><span></span><i></i></div><div id="pkante"></div><div id="ptut" hidden></div><div id="ptempo"></div><div id="pzahl"></div></div>
- <div id="phint"><p><kbd>W</kbd> laufen, <kbd>Maus</kbd> und <kbd>A</kbd> <kbd>D</kbd> lenken, <kbd>Leertaste</kbd> springen</p><p><kbd>Umschalt</kbd> rutschen: bergab viel schneller</p><p>Gelb überspringen, unter Blau durchrutschen, um Rot herum</p><p>Linksklick: Fähigkeit, Rechtsklick: rempeln</p><p><kbd>Q</kbd> <kbd>E</kbd> einkaufen, <kbd>H</kbd> Hilfe</p></div>
+ <div id="phint"><div class="nurt"><p><b>Linker Daumen:</b> laufen und lenken</p><p><b>Rechts wischen:</b> umsehen</p><p><b>Rutschen</b> halten: bergab viel schneller</p><p>Gelb überspringen, unter Blau durchrutschen, um Rot herum</p></div><p><kbd>W</kbd> laufen, <kbd>Maus</kbd> und <kbd>A</kbd> <kbd>D</kbd> lenken, <kbd>Leertaste</kbd> springen</p><p><kbd>Umschalt</kbd> rutschen: bergab viel schneller</p><p>Gelb überspringen, unter Blau durchrutschen, um Rot herum</p><p>Linksklick: Fähigkeit, Rechtsklick: rempeln</p><p><kbd>Q</kbd> <kbd>E</kbd> einkaufen, <kbd>H</kbd> Hilfe</p></div>
  <div id="cross"></div><svg id="edge" viewBox="0 0 26 9"><path d="M2 8 13 2 24 8"/></svg>
  <div id="toast"><b></b><span></span></div>
- <div id="hint"><p><b>A</b> oder <b>D</b> in die Rampe drücken, dabei <b>W loslassen</b>. So gleitest du, statt abzurutschen.</p><p>Schau ungefähr die Rampe entlang. In der Luft lenkst du mit <b>A/D und der Maus</b> in dieselbe Richtung.</p><p><b>Leertaste</b> an der Kante: Kantensprung, einmal pro Rampe.</p><p><b>R</b> Neustart, <b>E</b> zurück zum Checkpoint</p></div>
+ <div id="hint"><div class="nurt"><p><b>Linker Daumen:</b> laufen. Auf der Rampe zur Rampe hin ziehen, dann gleitest du.</p><p><b>Rechts wischen:</b> umsehen und in der Luft lenken</p><p>Lässt du links los, hält dich die Surf-Hilfe auf der Rampe.</p></div><p><b>A</b> oder <b>D</b> in die Rampe drücken, dabei <b>W loslassen</b>. So gleitest du, statt abzurutschen.</p><p>Schau ungefähr die Rampe entlang. In der Luft lenkst du mit <b>A/D und der Maus</b> in dieselbe Richtung.</p><p><b>Leertaste</b> an der Kante: Kantensprung, einmal pro Rampe.</p><p><b>R</b> Neustart, <b>E</b> zurück zum Checkpoint</p></div>
  <div id="speed"><span id="spd">0</span><small id="sunit">u/s</small><div><i id="sbar"></i></div></div>
  <div id="keys"><b id="kw">W</b><b id="ka">A</b><b id="ks">S</b><b id="kd">D</b><b id="kj"></b></div>
 </div>
@@ -144,9 +174,10 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 <div id="settings" class="ui panel" hidden><div class="box"><h1>Einstellungen</h1><div class="set">
  <label>Name für die Bestenliste<input type="text" id="name" maxlength="16" placeholder="Du"></label>
  <label>Grafik<select data-k="quality"><option value="niedrig">Niedrig</option><option value="mittel">Mittel</option><option value="hoch">Hoch</option><option value="ultra">Ultra</option></select></label>
- <label>Mausempfindlichkeit (wie CS)<output></output><input type="range" data-k="sens" min=".2" max="8" step=".05"></label>
- <label>Tunnel: Maustempo<output></output><input type="range" data-k="tsens" data-f="%" min=".1" max="8" step=".01"></label>
- <label>Tunnel: Steuerung (Taste P)<select data-k="steuer"><option value="ad">A und D</option><option value="maus">Maus</option></select></label>
+ <label class="nurt">Umsehen: Tempo beim Wischen<output></output><input type="range" data-k="tlook" data-f="%" min=".3" max="3" step=".05"></label>
+ <label class="nurpc">Mausempfindlichkeit (wie CS)<output></output><input type="range" data-k="sens" min=".2" max="8" step=".05"></label>
+ <label class="nurpc">Tunnel: Maustempo<output></output><input type="range" data-k="tsens" data-f="%" min=".1" max="8" step=".01"></label>
+ <label class="nurpc">Tunnel: Steuerung (Taste P)<select data-k="steuer"><option value="ad">A und D</option><option value="maus">Maus</option></select></label>
  <label>Tunnel: Lichteffekte im Takt<output></output><input type="range" data-k="fx" data-f="%" min="0" max="1.5" step=".05"></label>
  <label>Sichtfeld<output></output><input type="range" data-k="fov" data-f="°" min="80" max="125" step="1"></label>
  <label>Bildauflösung<select data-k="res"><option value="auto">Automatisch</option><option value="1">100 %</option><option value=".8">80 %</option><option value=".6">60 %</option></select></label>
@@ -158,11 +189,11 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
  <label>Kamera neigen<input type="checkbox" data-k="tilt"></label>
  <label>Hand mit Messer<input type="checkbox" data-k="hand"></label>
  <label>Leuchtspur des Ghosts<input type="checkbox" data-k="trail"></label>
- <label>Tasten anzeigen<input type="checkbox" data-k="keys"></label>
+ <label class="nurpc">Tasten anzeigen<input type="checkbox" data-k="keys"></label>
  <label>Bildrate anzeigen<input type="checkbox" data-k="fps"></label>
- <label>Maus vertikal umkehren<input type="checkbox" data-k="invert"></label>
+ <label>Blick vertikal umkehren<input type="checkbox" data-k="invert"></label>
  </div><p><button class="big back">Fertig</button></p></div></div>
-<div id="help" class="ui panel" hidden><div class="box"><h1>So surfst du</h1><dl class="keys">
+<div id="help" class="ui panel" hidden><div class="box"><h1>So surfst du</h1><dl class="keys nurt"><dt>Links</dt><dd>Daumen auflegen und ziehen: laufen und lenken. Auf der Rampe zur Rampe hin ziehen, dann gleitest du.</dd><dt>Rechts</dt><dd>Wischen, um dich umzusehen. In der Luft in dieselbe Richtung wischen und ziehen, so lenkst du und wirst schneller.</dd><dt>Springen</dt><dd>Auf der Rampe gibt es einen Kantensprung, einmal pro Rampe. Du kannst auf dem Knopf weiterwischen.</dd><dt>Surf-Hilfe</dt><dd>Lässt du links los, bleibst du von selbst auf der Rampe. Abschalten kannst du sie in den Einstellungen.</dd><dt>Tunnel, Quiz</dt><dd>Halte die linke oder rechte Hälfte des Bildschirms, um zu lenken.</dd><dt>Party</dt><dd>Solange der linke Daumen aufliegt, läufst du. Rutschen halten, Fähigkeit und Rempeln antippen. Angebote oben antippen, um einzukaufen. Zieh den Daumen nach unten und tipp auf die Fähigkeit, dann geht sie nach hinten.</dd></dl><dl class="keys nurpc">
  <dt>A / D</dt><dd>In die Rampe drücken. Liegt die Rampe links von dir, halte A. W dabei loslassen.</dd>
  <dt>Maus</dt><dd>Entlang der Rampe schauen. Leicht zur Kante hin steigst du, leicht nach unten gewinnst du Tempo.</dd>
  <dt>In der Luft</dt><dd>A mit Maus nach links oder D mit Maus nach rechts. So lenkst du und wirst schneller.</dd>
@@ -181,7 +212,7 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 <div id="yt" hidden></div>
 <div id="tap" class="ui" hidden><div class="box"><h1>Takt antippen</h1><p id="tapt"></p><p>Bei YouTube kommt das Spiel nicht an den Ton heran. Tipp deshalb einmal im Takt mit: <b>Leertaste</b> auf jeden Schlag, am besten bei einer Eins anfangen. Das gilt danach für immer.</p><button id="tapb"><b id="tapn">Bereit</b><span id="tapq"></span></button><div class="row"><button class="big" id="tapok" disabled>Fertig</button><button class="lnk" id="tapneu">Von vorn</button><button class="lnk" id="tapweg">Abbrechen</button></div></div></div>
 <div id="veil"><div id="lname">KANTE</div><p id="ltxt">Wird geladen</p><div id="lt"><i id="lbar"></i></div></div>
-<div id="touch" hidden>KANTE braucht Maus und Tastatur. Am besten am PC öffnen.</div>
+<div id="dreh" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="80" rx="7"/><path d="M14 74a50 50 0 0 0 32 34M46 108l-13 1M46 108l-4-12"/></svg><b>Dreh dein Handy quer</b><span>Dann geht es sofort weiter.</span><button class="lnk" id="hochk">Trotzdem hochkant spielen</button></div>
 <script>
 'use strict';(()=>{
 const DEVT = {"nebelmeer":33.49265732652685,"azul":33.41884961724199,"momiji":38.06383440114495,"nordlicht":39.58674920339819,"hochofen":44.449218285595855};
@@ -1385,12 +1416,12 @@ const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(c => Math.pow(c / 25
 function initGL(canvas) {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', desynchronized: false, preserveDrawingBuffer: false });
   if (!gl) return false;
-  GPU.float = gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+  GPU.float = gl.getExtension('EXT_color_buffer_float'); GPU.halb = !GPU.float && gl.getExtension('EXT_color_buffer_half_float'); GPU.lin = gl.getExtension('OES_texture_float_linear');
   GPU.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); GPU.par = gl.getExtension('KHR_parallel_shader_compile');
   GPU.maxAniso = GPU.aniso ? gl.getParameter(GPU.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
   GPU.maxS = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
   GPU.empty = gl.createVertexArray();
-  return !!GPU.float;
+  return !!(GPU.float || GPU.halb);
 }
 function prog(name, vs, fs, defs = '') {
   const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp samplerCube;precision highp sampler2DArrayShadow;precision highp sampler3D;\n' + defs + s); gl.compileShader(o); return o; };
@@ -1411,10 +1442,11 @@ function prog(name, vs, fs, defs = '') {
   return P;
 }
 function tex(o) {   // {w,h,fmt,data,filter,wrap,layers,cube,mips,cmp,d}
+  if (o.fmt === 'R32F' && !GPU.lin) o = { ...o, fmt: 'R16F' }; if (o.fmt === 'R11F_G11F_B10F' && !GPU.float) o = { ...o, fmt: 'RGBA16F' };   // viele Handys können das eine oder andere nicht
   const target = o.d ? gl.TEXTURE_3D : o.cube ? gl.TEXTURE_CUBE_MAP : o.layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t = gl.createTexture();
   gl.bindTexture(target, t); const lv = o.mips ? Math.floor(Math.log2(Math.max(o.w, o.h))) + 1 : 1;
   if (o.layers || o.d) gl.texStorage3D(target, lv, gl[o.fmt], o.w, o.h, o.layers || o.d); else gl.texStorage2D(target, lv, gl[o.fmt], o.w, o.h);
-  if (o.data) { const F = { R8: [gl.RED, gl.UNSIGNED_BYTE], RGBA8: [gl.RGBA, gl.UNSIGNED_BYTE], R32F: [gl.RED, gl.FLOAT], RG8: [gl.RG, gl.UNSIGNED_BYTE] }[o.fmt]; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (o.d) gl.texSubImage3D(target, 0, 0, 0, 0, o.w, o.h, o.d, ...F, o.data); else gl.texSubImage2D(target, 0, 0, 0, o.w, o.h, ...F, o.data); if (o.mips) gl.generateMipmap(target); }
+  if (o.data) { const F = { R8: [gl.RED, gl.UNSIGNED_BYTE], RGBA8: [gl.RGBA, gl.UNSIGNED_BYTE], R32F: [gl.RED, gl.FLOAT], R16F: [gl.RED, gl.FLOAT], RG8: [gl.RG, gl.UNSIGNED_BYTE] }[o.fmt]; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (o.d) gl.texSubImage3D(target, 0, 0, 0, 0, o.w, o.h, o.d, ...F, o.data); else gl.texSubImage2D(target, 0, 0, 0, o.w, o.h, ...F, o.data); if (o.mips) gl.generateMipmap(target); }
   const L = o.filter === 'near' ? gl.NEAREST : gl.LINEAR;
   gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, L); gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, o.mips ? gl.LINEAR_MIPMAP_LINEAR : L);
   const W = o.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(target, gl.TEXTURE_WRAP_S, W); gl.texParameteri(target, gl.TEXTURE_WRAP_T, W); if (o.d) gl.texParameteri(target, gl.TEXTURE_WRAP_R, W);
@@ -3077,7 +3109,7 @@ function steuerSetzen(v, sag) {
   if (sag) { A.play('ui'); if (X && G.mode === 'play') { if (M && !document.pointerLockElement) tunLock(); toast(M ? 'Steuerung: Maus' : 'Steuerung: A und D', '', 900); } }
 }
 function steuerZeigen() { const M = Store.d.set.steuer === 'maus'; $('#stad').classList.toggle('on', !M); $('#stma').classList.toggle('on', M); if (G.tn && G.mode === 'menu') $('#sub').textContent = steuerText(); }
-const steuerText = () => (Store.d.set.steuer === 'maus' ? 'Lenk mit der Maus nach links und rechts.' : 'Lenk mit A und D.') + ' Umschalten mit P. ' + (mapDef().quiz ? 'Fahr durch das Tor mit der richtigen Antwort' : 'Rote Blöcke und Löcher kommen im Takt der Musik');
+const steuerText = () => TOUCH ? 'Halte links oder rechts auf den Bildschirm, um zu lenken. ' + (mapDef().quiz ? 'Fahr durch das Tor mit der richtigen Antwort' : 'Rote Blöcke und Löcher kommen im Takt der Musik') : (Store.d.set.steuer === 'maus' ? 'Lenk mit der Maus nach links und rechts.' : 'Lenk mit A und D.') + ' Umschalten mit P. ' + (mapDef().quiz ? 'Fahr durch das Tor mit der richtigen Antwort' : 'Rote Blöcke und Löcher kommen im Takt der Musik');
 
 // Probefahrt: vier Tore, bei jedem Versuch dieselben, damit man vergleichen kann. Treffer beenden sie nicht.
 function caliStrecke() { const C = new TunnelCourse(1), N = TUN.N; C.arcs = []; C.grow = () => { }; C.cali = true; [[4, 5], [7, -3], [10, 6], [13, 2]].forEach(([b, m], id) => C.arcs.push({ b0: b, b1: b + .09, s: tunMod(m + 3, N), w: N - 6, k: 'block', id })); C.endT = C.tm(15); return C; }
@@ -3307,6 +3339,81 @@ function songUI() {
   addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }); addEventListener('drop', e => { e.preventDefault(); if (G.mode !== 'menu' || !e.dataTransfer.files.length) return; const f = [...e.dataTransfer.files]; A.start(); if (f.some(q => /\.json$/i.test(q.name))) return quizDateien(f); if (!G.tn || mapDef().quiz) { SONGS.warte = f; loadMap(MAPS.length); } else songDateien(f); }); songHolen();
 }
 
+// ===== 58-touch.js =====
+// ───────────────────────── Steuerung für Handy und Tablet ─────────────────────────
+// Die Finger füllen dieselben Werte wie Tastatur und Maus (G.keys, G.yaw, G.press). Alles andere im Spiel merkt keinen Unterschied.
+// Links: Stick, der dort entsteht, wo der Daumen aufsetzt. Rechts: wischen zum Umsehen, dazu Knöpfe. Im Tunnel: linke oder rechte Bildhälfte halten.
+let TOUCH = false;
+const TC = { stick: null, seh: new Map(), taps: [], ak: false, hoch: 0, w: '' };
+const istHandy = () => matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
+function touchAn(an) { if (TOUCH === an) return; TOUCH = an; document.body.classList.toggle('tch', an); touchLos(); if (G.mode === 'menu' && !$('#menu').hidden) drawMenu(); }
+// Beim allerersten Start auf einem Handy: leichte Grafik und die Surf-Hilfe, beides lässt sich in den Einstellungen ändern
+function touchStart() { if (!istHandy()) return; TOUCH = true; document.body.classList.add('tch'); if (!Store.d.tinit) { Store.d.tinit = 1; Object.assign(Store.d.set, { quality: 'niedrig', res: 'auto', assist: true, blur: 0 }); Store.save(); } }
+function touchLos() { TC.stick = null; TC.seh.clear(); TC.taps.length = 0; for (const b of document.querySelectorAll('#tc .an')) b.classList.remove('an'); $('#tst').hidden = true; if (TC.ak) { for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft']) G.keys[k] = false; TC.ak = false; } }
+
+// Jedes Bild: Fingerstellung in Tasten übersetzen
+function touchTick(dt) {
+  if (!TOUCH) return; if (G.mode !== 'play') { if (TC.ak || TC.stick || TC.seh.size) touchLos(); TC.hoch = 0; return; }
+  const k = G.keys, tun = !!G.tn; let x = 0, y = 0;
+  if (tun) { const t = TC.taps[TC.taps.length - 1]; x = t ? t.s : 0; $('#tl').classList.toggle('an', x < 0); $('#tr').classList.toggle('an', x > 0); }
+  else if (TC.stick) { x = Math.abs(TC.stick.x) > .28 ? Math.sign(TC.stick.x) : 0; y = TC.stick.y; }
+  const da = tun ? TC.taps.length > 0 : !!TC.stick || TC.seh.size > 0;
+  if (da || TC.ak) {
+    k.KeyA = x < 0; k.KeyD = x > 0;
+    if (!tun) {
+      // Im Rennen läuft die Figur, solange der Daumen aufliegt. Beim Surfen zählt vorwärts nur am Boden: auf der Rampe würde es dich abwerfen.
+      if (G.py) { k.KeyW = !!TC.stick && y < .55; k.KeyS = !!TC.stick && y >= .55; } else { const b = !!(S && S.ground); k.KeyW = b && y < -.3; k.KeyS = b && y > .45; }
+    }
+    TC.ak = da;
+  }
+  if (G.py && (TC.n = (TC.n || 0) + 1) % 6 === 0) { const r = G.py.r, p = r && r.P.get(r.ich), w = p && p.w && !$('#pwaffe').hidden ? p.w.k : '', e = $('#tab'); if (w !== TC.w) { TC.w = w; e.className = 'tb ' + w; e.hidden = !w; if (w) { e.replaceChildren(bild(w), el('span', '', PWAFFE[w].n)); } } if (p) $('#trem').style.setProperty('--k', getComputedStyle($('#prem')).getPropertyValue('--k') || 1); }
+  if (S && S.surf >= 0 && $('#hint').className) { clearTimeout(G.hiT); $('#hint').className = ''; Store.d.seen = 1; Store.save(); }   // auf der Rampe die Sicht frei machen
+  if (G.py && G.py.r && G.py.r.los && $('#phint').className) { $('#phint').className = ''; Store.d.pseen = 1; Store.save(); }
+  // Hochkant ist das Sichtfeld zu schmal: anhalten und um Drehen bitten
+  if (innerHeight > innerWidth && !G.hochOk) { TC.hoch += dt; if (TC.hoch > .8) { TC.hoch = 0; pause(); $('#dreh').hidden = false; } } else TC.hoch = 0;
+}
+function gedreht(egal) { if ($('#dreh').hidden || !egal && innerHeight > innerWidth) return; $('#dreh').hidden = true; if (egal) G.hochOk = true; if (G.mode === 'pause') resume(); }
+
+function touchKnopf(id, an, e) {
+  const r = G.py && G.py.r, p = r && r.P.get(r.ich), t = p && p.S ? p.S.t : 0;
+  if (id === 'tjump') { if (an) G.press = true; G.keys.Space = an; } else if (id === 'tslide') G.keys.ShiftLeft = an;
+  else if (!an) return; else if (id === 'tpau') pause(); else if (id === 'tneu') resetRun(); else if (id === 'tcp') { if (S && !S.done) { if (S.cp && !T.endless) respawn(); else resetRun(); } }
+  else if (p && p.S && id === 'tab') nutzen(r, p, t, !!G.keys.KeyS); else if (p && p.S && id === 'trem') rempeln(r, p, t, seiteJetzt());
+}
+function touchUI() {
+  const E = $('#tc'), st = $('#tst'), R0 = 58;
+  const weg = e => {
+    if (TC.stick && TC.stick.id === e.pointerId) { TC.stick = null; st.hidden = true; } const i = TC.taps.findIndex(t => t.id === e.pointerId); if (i >= 0) TC.taps.splice(i, 1);
+    const q = TC.seh.get(e.pointerId); if (q) { TC.seh.delete(e.pointerId); if (q.b) { q.b.classList.remove('an'); if (![...TC.seh.values()].some(v => v.b === q.b)) touchKnopf(q.b.id, false, e); } }
+  };
+  E.addEventListener('pointerdown', e => {
+    if (G.mode !== 'play') return; e.preventDefault(); try { E.setPointerCapture(e.pointerId); } catch { } const b = e.target.closest('.tb'), links = e.clientX < innerWidth / 2;
+    if (b) { b.classList.add('an'); TC.seh.set(e.pointerId, { x: e.clientX, y: e.clientY, b, still: !['tjump', 'tslide'].includes(b.id) }); touchKnopf(b.id, true, e); if (G.mode !== 'play') touchLos(); return; }
+    if (G.tn) { TC.taps.push({ id: e.pointerId, s: links ? -1 : 1 }); return; }
+    if (links && !TC.stick) { TC.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }; st.hidden = false; st.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; st.firstChild.style.transform = ''; return; }
+    TC.seh.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  E.addEventListener('pointermove', e => {
+    const s = TC.stick; if (s && s.id === e.pointerId) {
+      let dx = e.clientX - s.x0, dy = e.clientY - s.y0; const l = Math.hypot(dx, dy); if (l > R0) { s.x0 += dx * (1 - R0 / l); s.y0 += dy * (1 - R0 / l); dx *= R0 / l; dy *= R0 / l; st.style.transform = `translate(${s.x0}px,${s.y0}px)`; }
+      s.x = dx / R0; s.y = dy / R0; st.firstChild.style.transform = `translate(${dx}px,${dy}px)`; return;
+    }
+    const q = TC.seh.get(e.pointerId); if (!q || q.still) return; const dx = e.clientX - q.x, dy = e.clientY - q.y, f = .0052 * Store.d.set.tlook; q.x = e.clientX; q.y = e.clientY; if (G.mode !== 'play' || G.auto) return;
+    G.yaw += dx * f * (G.py && G.py.um || 1); G.pitch = clamp(G.pitch - dy * f * .8 * (Store.d.set.invert ? -1 : 1), -1.54, 1.54); G.mx = (G.mx || 0) + dx * 3; G.my = (G.my || 0) + dy * 3;
+  });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) E.addEventListener(n, weg);
+  // iPhone: weder Lupe noch Zoom beim schnellen Tippen
+  E.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); document.addEventListener('gesturestart', e => e.preventDefault());
+  // Geräte mit beidem (Laptop mit Touchscreen, Tablet mit Maus): es gilt, was zuletzt benutzt wurde
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchAn(true); else if (e.pointerType === 'mouse' && !istHandy()) touchAn(false); }, true);
+  [...$('#pang').children].forEach((d, i) => d.addEventListener('pointerdown', e => { if (!TOUCH) return; e.preventDefault(); kaufen(i); }));
+  // Vollbild im Querformat, wo der Browser das kann. Das iPhone kann es nicht, dort bleibt die normale Ansicht.
+  document.addEventListener('click', e => { if (!TOUCH || !e.target.closest || !e.target.closest('#go,#again,#cont,#hoch,#plaf,#ptutb,#maps .sel')) return; const d = document.documentElement, q = () => { try { const p = screen.orientation.lock('landscape'); if (p) p.catch(() => { }); } catch { } }; if (document.fullscreenElement) q(); else if (d.requestFullscreen) { const p = d.requestFullscreen({ navigationUI: 'hide' }); if (p) p.then(q, () => { }); } });
+  document.addEventListener('fullscreenchange', () => { if (TOUCH && !document.fullscreenElement && G.mode === 'play') pause(); });
+  addEventListener('resize', () => gedreht()); $('#hochk').onclick = () => { A.start(); gedreht(true); };
+}
+const ttext = (pc, handy) => TOUCH ? handy : pc;
+
 // ===== 59-modus.js =====
 // ───────────────────────── Extra-Modi ─────────────────────────
 const MODI = [{ id: 'resonanz', name: 'Resonanz', level: 'Tunnel', endless: true, tunnel: true, sub: 'Rote Blöcke und Löcher kommen im Takt der Musik' }, { id: 'quiz', name: 'Quiz', level: 'Fragen', endless: true, tunnel: true, quiz: true, sub: 'Fahr durch das Tor mit der richtigen Antwort' }, { id: 'party', name: 'Party', level: 'Rennen', party: true, sub: '' }];
@@ -3330,16 +3437,16 @@ function tunNeu() { if (!G.tn || G.mode === 'load') return; G.tn.demo = null; G.
 function tunBegin() {
   const X = G.tn, d = mapDef(), L = Store.runs(recId(d)), ok = r => r && r.g && r.seed === G.seed && !tunAlt(d, r); let r = G.rival === 'none' ? null : typeof G.rival === 'number' && ok(L[G.rival]) ? L[G.rival] : L.find(ok);
   X.best = L[0] ? L[0].m : 0; X.beat = false; X.gh = r ? { a: unpackTun(r.g), name: r.n || 'Du', m: r.m } : null; X.rep = null; A.start(); A.calm = false; tunFresh(); if (X.gh && X.n0) { X.gh.a = Array(X.n0).fill(X.gh.a[0] || 0).concat(X.gh.a); } const sg = tunSong(), qz = X.S.C.quiz; $('#hud').classList.toggle('qz', !!qz); X.qh = null; if (qz) { $('#quiz').className = 'vor'; $('#qk').textContent = ''; }
-  G.mode = 'play'; show(null); $('#hud').hidden = false; $('#hud').classList.add('tn'); document.body.classList.add('play'); tunLock(); if (qz) toast(qz.titel, qz.fragen.length + ' Fragen, fahr durch das Tor mit der richtigen Antwort', 2600); else toast((sg ? sg.name.slice(0, 46) : d.name) + (stufe() ? ': ' + STUFEN[stufe()].n : ''), L.length ? (X.gh ? 'Gegen: ' + X.gh.name + ', ' + X.gh.m.toLocaleString('de-DE') + ' m' : 'Freie Fahrt') : (Store.d.set.steuer === 'maus' ? 'Mit der Maus ausweichen' : 'Mit A und D ausweichen') + ', wechseln mit P', 2200);
+  G.mode = 'play'; show(null); $('#hud').hidden = false; $('#hud').classList.add('tn'); document.body.classList.add('play'); tunLock(); if (qz) toast(qz.titel, qz.fragen.length + ' Fragen, fahr durch das Tor mit der richtigen Antwort', 2600); else toast((sg ? sg.name.slice(0, 46) : d.name) + (stufe() ? ': ' + STUFEN[stufe()].n : ''), L.length ? (X.gh ? 'Gegen: ' + X.gh.name + ', ' + X.gh.m.toLocaleString('de-DE') + ' m' : 'Freie Fahrt') : TOUCH ? 'Links oder rechts halten zum Ausweichen' : (Store.d.set.steuer === 'maus' ? 'Mit der Maus ausweichen' : 'Mit A und D ausweichen') + ', wechseln mit P', 2200);
 }
-// Schwierigkeitsgrade: jeder startet mit seinem Tempo und hat eine eigene Bestenliste. Frei wird ein Grad, sobald man sein Tempo einmal erreicht.
-function stufFrei() { let f = Store.d.frei || 0; for (const r of Store.runs('resonanz')) while (f < STUFEN.length - 1 && r.m >= tunZ(STUFEN[f + 1].t) * METER) f++; return f; }
+// Schwierigkeitsgrade: jeder startet mit seinem Tempo und hat eine eigene Bestenliste. Frei wird ein Grad, sobald man sein Tempo einmal erreicht: Es zählt genau das Tempo, das oben angezeigt wird.
+function stufFrei() { let f = Store.d.frei || 0; for (const r of Store.runs('resonanz')) while (f < STUFEN.length - 1 && (r.m >= tunZ(STUFEN[f + 1].t) * METER || Math.round(r.top * METER) >= STUFEN[f + 1].v)) f++; return f; }
 const stufe = () => Math.min(Store.d.stufe || 0, stufFrei()), stufKey = () => stufe() ? '#s' + stufe() : '', tunM = (C, t) => (C.Z(t) - C.z0) * METER;
 function stufMalen(d) {
-  const q = $('#stsel'), da = !!d.tunnel && !d.quiz; $('#strow').hidden = !da; if (!da) return; const f = stufFrei(), nx = STUFEN[f + 1]; q.textContent = ''; STUFEN.forEach((g, i) => { const o = el('option', '', i > f ? `${g.n}, gesperrt` : `${g.n}, Start mit ${g.v} m/s`); o.value = i; o.disabled = i > f; q.append(o); }); q.value = stufe(); $('#sttxt').textContent = nx ? `${nx.n} wird frei, sobald du ${nx.v} m/s erreichst` : 'Alle Grade freigeschaltet';
+  const q = $('#stsel'), da = !!d.tunnel && !d.quiz; $('#strow').hidden = !da; if (!da) return; const f = stufFrei(), nx = STUFEN[f + 1]; q.textContent = ''; STUFEN.forEach((g, i) => { const o = el('option', '', i > f ? `${g.n}, gesperrt` : `${g.n}, Start mit ${g.v} m/s`); o.value = i; o.disabled = i > f; q.append(o); }); q.value = stufe(); $('#sttxt').textContent = nx ? `${nx.n} wird frei, sobald du ${nx.v} m/s erreichst, egal auf welchem Grad` : 'Alle Grade freigeschaltet';
 }
-const tunLock = () => { if (tunSong() && G.song.vid && !G.tn.cali && Store.d.set.steuer !== 'maus') document.body.classList.add('maus'); else { document.body.classList.remove('maus'); lock(); } };
-function tunFresh() { const X = G.tn, C = X.cali ? caliStrecke() : X.cs && X.cs.seed === G.seed && X.cs.stufe === stufe() ? X.cs : X.cs = tunCourse(G.seed); X.qh = null; const S0 = newTun(C); S0.t = C.t0; S0.tick = Math.round(C.t0 / TICK); X.n0 = Math.ceil(S0.tick / 4); X.rec = Array(X.n0).fill(0); X.ab = null; X.fr = stufFrei(); X.mx = 0; X.mw = 0; X.sec = C.t0 ? C.sec(C.bt(C.t0) + .01).i : 0; X.spd = []; tunUse(S0, true); X.view.update(4); tunMus(true); A.hold = false; if (A.ext) A.ext.sync(S0.t); else A.syncTo(S0.t); A.play('start'); }
+const tunLock = () => { if (!TOUCH && tunSong() && G.song.vid && !G.tn.cali && Store.d.set.steuer !== 'maus') document.body.classList.add('maus'); else { document.body.classList.remove('maus'); lock(); } };
+function tunFresh() { const X = G.tn, C = X.cali ? caliStrecke() : X.cs && X.cs.seed === G.seed && X.cs.stufe === stufe() ? X.cs : X.cs = tunCourse(G.seed); X.qh = null; const S0 = newTun(C); S0.t = C.t0; S0.tick = Math.round(C.t0 / TICK); X.n0 = Math.ceil(S0.tick / 4); X.rec = Array(X.n0).fill(0); X.ab = null; X.fr = X.fr0 = stufFrei(); X.mx = 0; X.mw = 0; X.sec = C.t0 ? C.sec(C.bt(C.t0) + .01).i : 0; X.spd = []; tunUse(S0, true); X.view.update(4); tunMus(true); A.hold = false; if (A.ext) A.ext.sync(S0.t); else A.syncTo(S0.t); A.play('start'); }
 function tunTel(why) { const X = G.tn, S = X.S; if (X.cali || S.C.quiz || !LOCAL || G.auto || !X.live || S.t < 1) return; const q = G.telQ || (G.telQ = []); q.push(JSON.stringify({ map: 'resonanz', song: G.song ? G.song.name : undefined, bpm: G.song ? G.song.an.bpm : undefined, steuer: Store.d.set.steuer, maus: X.mw ? { weg: Math.round(X.mw), tsens: Store.d.set.tsens, sens: Store.d.set.sens } : undefined, seed: G.seed, stufe: S.C.stufe || undefined, why, t: +(S.t - S.C.t0).toFixed(2), m: Math.round(tunM(S.C, S.t)), tv: TUNV, beat: +S.C.bt(S.t).toFixed(2), tod: S.dead ? S.dead.k : '', arc: S.dead ? S.dead.o : null, knapp: S.near, reihen: S.rows, fps: G.fps | 0, hz: G.hz, a: packTun(X.rec.slice(X.n0)) })); if (q.length > 20) q.shift(); (async () => { while (q.length) { if (!(await sendTel(q[0])).ok) break; q.shift(); } })().catch(() => { }); }
 function tunReset() { if (G.tn.S.dead == null) tunTel('neustart'); tunFresh(); }
 function tunLeave() { if (!G.tn.S.dead) tunTel('menue'); G.tn.cali = null; $('#hud').classList.remove('tn', 'cali', 'qz'); tunDemo(); showMenu(); }
@@ -3348,7 +3455,7 @@ function tunOver() {
   const X = G.tn, S = X.S, d = mapDef(), win = S.dead.k === 'ziel', m = Math.round(tunM(S.C, S.t)), dauer = S.t - S.C.t0, run = { win: win ? 1 : undefined, m, t: dauer, top: S.top | 0, near: S.near, rows: S.rows, d: Date.now(), n: Store.d.name || 'Du', tv: TUNV, seed: G.seed, g: dauer < 1500 ? packTun(X.rec.slice(X.n0)) : undefined }, best = Store.runs(recId(d))[0], old = best ? best.m : null, rank = G.auto ? -1 : Store.add(recId(d), run, true); tunTel(S.dead.k);
   G.mode = 'result'; X.live = false; tunMus(false); A.calm = true; A.hold = false; A.play(old == null || m > old ? 'best' : 'finish'); show('result'); $('#hud').classList.remove('tn'); if (document.pointerLockElement) document.exitPointerLock();
   const nb = old == null || m > old; $('#rt').textContent = m.toLocaleString('de-DE') + ' m'; $('#rh').textContent = win ? 'Song geschafft' : nb ? 'Neue Bestmarke' + (stufe() ? ' auf ' + STUFEN[stufe()].n : '') : rank >= 0 ? `Platz ${rank + 1} auf ${stufe() ? STUFEN[stufe()].n : d.name}` : d.name; $('#rd').textContent = (win ? 'Bis zum letzten Schlag. ' : S.dead.k === 'loch' ? 'Durch ein Loch gefallen. ' : 'Gegen einen Block gefahren. ') + (old == null ? 'Erster Lauf' : win && old === m ? 'Schon wieder!' : `Bisher weitester Lauf: ${old.toLocaleString('de-DE')} m`);
-  $('#rm').className = 'medal'; $('#rm').textContent = ''; const s = $('#rs'); s.textContent = ''; for (const [a, b] of [['Zeit', fmtT(dauer)], ['Reihen geschafft', Math.max(0, S.rows - 1)], ['Knapp vorbei', S.near], ['Spitze', Math.round(S.top * METER) + ' m/s'], ['Seed', G.seed]]) { const q = el('div'); q.append(el('b', '', b), el('span', '', a)); s.append(q); } $('#rc').hidden = true; setTimeout(() => $('#again').focus(), 50); const E = $('#hoch'), fr = stufFrei(), jz = stufe(); E.hidden = fr <= jz; if (fr > jz) { E.textContent = `Weiter mit ${STUFEN[jz + 1].n}`; E.onclick = () => { A.start(); A.play('ok'); Store.d.stufe = jz + 1; Store.save(); G.rival = 'auto'; tunBegin(); }; }
+  $('#rm').className = 'medal'; $('#rm').textContent = ''; const s = $('#rs'); s.textContent = ''; for (const [a, b] of [['Zeit', fmtT(dauer)], ['Reihen geschafft', Math.max(0, S.rows - 1)], ['Knapp vorbei', S.near], ['Spitze', Math.round(S.top * METER) + ' m/s'], ['Seed', G.seed]]) { const q = el('div'); q.append(el('b', '', b), el('span', '', a)); s.append(q); } $('#rc').hidden = true; setTimeout(() => $('#again').focus(), 50); const E = $('#hoch'), fr = stufFrei(), jz = stufe(); E.hidden = fr <= jz; if (fr > jz) { const zu = fr > X.fr0 ? fr : jz + 1; E.textContent = `${STUFEN[zu].n}: direkt mit ${STUFEN[zu].v} m/s starten`; E.onclick = () => { A.start(); A.play('ok'); Store.d.stufe = zu; Store.save(); G.rival = 'auto'; tunBegin(); }; }
   X.rep = { a: X.rec, end: S.t, C: S.C, from: Math.max(S.C.t0, S.t - 9) }; X.gh = null; tunRep();
 }
 function tunRep() { const X = G.tn, r = X.rep; const S = newTun(r.C); S.t = r.from; S.tick = Math.round(S.t / TICK); S.a = tunAt(r.a, S.t); A.synced = 0; tunUse(S, false); }
@@ -3363,7 +3470,7 @@ function tunFrame(dt, c, o) {
     if (!S.dead && !S.C.quiz) { const m = tunM(S.C, S.t) | 0, sp = Math.round(S.top); $('#ms').textContent = Math.round(sp * METER) + ' m/s'; $('#time').textContent = fmtT(S.t - S.C.t0); $('#prog').hidden = !S.C.song; $('#prog .gh').hidden = true; if (S.C.song) $('#prog .me').style.left = clamp(S.t / S.C.endT, 0, 1) * 100 + '%'; $('#dist').hidden = false; $('#dm').textContent = m.toLocaleString('de-DE') + ' m'; $('#gap').className = ''; $('#gap').textContent = X.best && m < X.best ? 'Bestmarke ' + X.best.toLocaleString('de-DE') + ' m' : ''; $('#ka').classList.toggle('on', !!(G.keys.KeyA || G.keys.ArrowLeft)); $('#kd').classList.toggle('on', !!(G.keys.KeyD || G.keys.ArrowRight));
       if (X.best && m >= X.best && !X.beat) { X.beat = true; toast('Neue Bestmarke', 'Ab hier zählt jeder Meter', 1500); A.play('cp'); G.flash = .3; }
       const sb = S.C.sec(S.C.bt(S.t)), k = sb.i; if (k > X.sec && S.C.song) { X.sec = k; const dr = S.C.drops.includes(sb.b0); G.flash = dr ? .55 : .12; G.kick = dr ? 2.2 : .6; if (dr) { X.sh = 8; tunSparks(90, 1.8); } } else if (k > X.sec) { X.sec = k; toast('Abschnitt ' + (k + 1), m.toLocaleString('de-DE') + ' m', 1300); G.flash = .3; G.kick = 1; }
-      const fn = STUFEN[X.fr + 1]; if (fn && !G.auto && !X.cali && S.C.grund(S.t) * METER >= fn.v) { X.fr++; Store.d.frei = Math.max(Store.d.frei || 0, X.fr); Store.save(); toast(fn.n + ' freigeschaltet', `Neuer Schwierigkeitsgrad, Start mit ${fn.v} m/s`, 2400); A.play('best'); G.flash = .4; } }
+      const v = Math.round(Math.max(S.C.grund(S.t), S.top) * METER); let nf = X.fr; while (STUFEN[nf + 1] && v >= STUFEN[nf + 1].v) nf++; if (nf > X.fr && !G.auto && !X.cali) { const fn = STUFEN[X.fr = nf]; Store.d.frei = Math.max(Store.d.frei || 0, X.fr); Store.save(); toast(fn.n + ' freigeschaltet', `Ab jetzt kannst du direkt mit ${fn.v} m/s starten`, 2400); A.play('best'); G.flash = .4; } }
   } else if (G.mode === 'play') { X.dead += dt; if (X.dead > (X.cali ? .35 : 1.15)) { tunOver(); return tunFrame(0, c, o); } }
   else if (G.mode === 'menu' || G.mode === 'result') {
     if (!G.reveal) G.ease = Math.min(1, (G.ease ?? 1) + dt / .9); const e = G.ease ?? 1; go = dt * e * e * (3 - 2 * e);
@@ -3615,7 +3722,7 @@ async function partyStart(weiter = false) {
 function warteText(L, was, N) { $('#pwarte').hidden = false; $('#pwarte').textContent = L.map(i => (N.namen || {})[i] || 'Gast').join(' und ') + ' ' + (L.length > 1 && was === 'lädt noch' ? 'laden noch' : L.length > 1 ? 'müssen noch ins Bild klicken' : was); }
 // Alle Abschnitte einmal zeichnen und warten, bis die Bilder flüssig kommen. So ruckelt der Start auch auf langsamen Rechnern nicht.
 async function warmWerden(X, r) { const t = performance.now(); X.fluss = 0; while (X.r === r && G.py === X && performance.now() - t < 12000 && (X.warm && X.warm.length || X.fluss < 8)) await new Promise(q => setTimeout(q, 30)); if (X.warm) X.warm.length = 0; return X.r === r && G.py === X; }
-const PTIPP = ['Bergab rutschen macht dich viel schneller als laufen.', 'Auf dem hellblauen Eis rutschst du auch bergauf.', 'In der Luft verlierst du kein Tempo.', 'Rutschst du über einen Booster, gibt er mehr Schub.', 'Rutschend landen macht aus der Fallhöhe Tempo.', 'Gelb überspringen, unter Blau durchrutschen, um Rot herum.', 'Rechtsklick rempelt den Nachbarn zur Seite.', 'Dicht hinter jemandem zieht dich der Windschatten mit.', 'Wer hinten liegt, bekommt die stärkeren Kisten.', 'Kommt ein Schuss, fängt ihn eine Schutzblase ab.', 'Die Schlucht ist schneller als der Weg oben herum.', 'Booster, Kantensprung und Landung kurz hintereinander: Das ist der Fluss.'];
+const PTIPP = ['Bergab rutschen macht dich viel schneller als laufen.', 'Auf dem hellblauen Eis rutschst du auch bergauf.', 'In der Luft verlierst du kein Tempo.', 'Rutschst du über einen Booster, gibt er mehr Schub.', 'Rutschend landen macht aus der Fallhöhe Tempo.', 'Gelb überspringen, unter Blau durchrutschen, um Rot herum.', 'Ein Rempler wirft den Nachbarn zur Seite.', 'Dicht hinter jemandem zieht dich der Windschatten mit.', 'Wer hinten liegt, bekommt die stärkeren Kisten.', 'Kommt ein Schuss, fängt ihn eine Schutzblase ab.', 'Die Schlucht ist schneller als der Weg oben herum.', 'Booster, Kantensprung und Landung kurz hintereinander: Das ist der Fluss.'];
 function ladeBild(Z, titel) { $('#plade').hidden = false; $('#plbalken').style.transform = 'scaleX(0)'; $('#plt').textContent = titel || (Z ? `Runde ${Z.nr + 1} von ${Z.von}` : 'Gleich geht es los'); $('#plti').textContent = PTIPP[Math.random() * PTIPP.length | 0]; show(null); $('#hud').hidden = true; }
 function partyHin(L, ich) {
   const X = G.py; aufraeumen(X.dm); aufraeumen(X.r); X.dm = null; X.r = neuRennen(X.C, L, ich); X.lob = null; X.ab = 0; X.cy = X.ch = null; X.nz = X.wack = 0; X.ziel = -1; X.ang = null; X.angN = 0; $('#pfeed').textContent = ''; $('#pnamen').textContent = ''; $('#pzahl').className = ''; $('#ptinte').className = ''; $('#pang').hidden = true; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus();
@@ -3860,15 +3967,16 @@ function ladenMalen() {
 
 // ── Tutorial ── Texte je Bauteil, *Stern* = Taste
 const PTUT = ['Halte *W*, um zu laufen. Schau mit der *Maus* dorthin, wo du hinwillst. *A* und *D* helfen beim Lenken.', 'Sammle die Münzen. Für zehn Stück darfst du dir oben etwas aussuchen: *Q* links, *E* rechts.', 'Gleich geht es bergab. Halte *Umschalt* oder *C*: Bergab ist Rutschen viel schneller als Laufen.', 'Rutschen halten! Auf dem hellblauen Eis wirst du noch schneller.', 'Vorn kommt eine Kuppe mit einer pinken Linie. Drück *Leertaste* genau auf der Linie, das gibt Schub.', 'In der Luft verlierst du kein Tempo. Rutschst du bei der Landung, wird aus der Höhe noch mehr Tempo.', 'Leuchtfelder geben Schub, rutschend noch mehr. Mehrere hintereinander sind ein Fluss und zählen immer stärker.', 'Merk dir die Farben: Gelb überspringen, unter Blau durchrutschen, um Rot herumlaufen.', 'Gelb: *Leertaste*. Blau: *Umschalt* halten.', 'Gleich teilt sich der Weg. Pfeile heißen schnell, Münzen heißen reich, Kisten heißen Fähigkeiten.', 'Deine Wahl. Im Rennen führt jede Spur ans Ziel.', 'Lauf durch eine Kiste. Darin steckt eine Fähigkeit für einen Einsatz.', 'Schau den Gegner an, bis er markiert ist, dann *linke Maustaste*. Ist vorn niemand, geht der Schuss nach hinten.', 'Rempeln mit der *rechten Maustaste*: Wer neben dir läuft, fliegt zur Seite. Danach musst du kurz warten.', 'Dicht hinter jemandem zieht dich der Windschatten. Wer weit hinten liegt, holt leichter auf und bekommt bessere Kisten.', 'Da vorn ist das Ziel!'];
+const PTUTT = { 0: 'Leg den *linken Daumen* auf und lauf los. Zieh ihn zur Seite, um zu lenken. Wisch *rechts*, um dich umzusehen.', 1: 'Sammle die Münzen. Für zehn Stück darfst du dir oben etwas aussuchen: einfach *antippen*.', 2: 'Gleich geht es bergab. Halte *Rutschen*: Bergab ist das viel schneller als Laufen.', 4: 'Vorn kommt eine Kuppe mit einer pinken Linie. Tipp *Springen* genau auf der Linie, das gibt Schub.', 8: 'Gelb: *Springen*. Blau: *Rutschen* halten.', 12: 'Schau den Gegner an, bis er markiert ist, dann tipp rechts auf die *Fähigkeit*. Ist vorn niemand, geht der Schuss nach hinten.', 13: 'Tipp auf *Rempeln*: Wer neben dir läuft, fliegt zur Seite. Danach musst du kurz warten.' };   // dieselben Schritte fürs Handy
 async function partyTutorial() {
   const X = G.py; if (!X || X.startet || partyMehr() || G.mode === 'load') return; X.startet = 1; X.serie = null; X.rest = 0; X.kauf = []; const p = pset();
   try { ladeBild(null, 'Tutorial'); if (!await partyBau(4, 1, 'tut')) return; X.tut = { i: -1 }; partyHin([{ id: 0, name: Store.d.name || 'Du', look: p.look, hier: 1 }, { id: 100, name: 'Otter', bot: 1, typ: 5, look: PBLOOK[5], hier: 1, vb: -3 }], 0); const r = X.r; r.P.get(100).treu = 1; r.P.get(0).S.vmx = -5; if (!await warmWerden(X, r)) return; r.t0 = performance.now() + 3300; } finally { X.startet = 0; $('#plade').hidden = true; }
 }
-function tutBild(r, p) { const X = G.py, i = Math.min(PTUT.length - 1, r.C.teil(p.d + 14).n), E = $('#ptut'); if (p.fertig) { E.hidden = true; return; } if (X.tut.i === i) return; X.tut.i = i; E.hidden = false; E.replaceChildren(...PTUT[i].split('*').map((t, j) => j % 2 ? el('kbd', '', t) : document.createTextNode(t))); blink('#ptut'); if (i) A.play('ui'); }
+function tutBild(r, p) { const X = G.py, i = Math.min(PTUT.length - 1, r.C.teil(p.d + 14).n), E = $('#ptut'); if (p.fertig) { E.hidden = true; return; } if (X.tut.i === i) return; X.tut.i = i; E.hidden = false; E.replaceChildren(...(TOUCH && PTUTT[i] || PTUT[i]).split('*').map((t, j) => j % 2 ? el('kbd', '', t) : document.createTextNode(t))); blink('#ptut'); if (i) A.play('ui'); }
 
 // ── Einladen und beitreten ──
 const halbZu = () => { if (G.pn.art === 'gast' && !G.pn.n) G.pn.zu(true); };   // eine angefangene, noch unbeantwortete Anmeldung verwerfen
-async function kopieren(feld, knopf) { let ok = false; try { await navigator.clipboard.writeText(feld.value); ok = true; } catch { feld.focus(); feld.select(); try { ok = document.execCommand('copy'); } catch { } } knopf.textContent = ok ? 'Kopiert ✓' : 'Mit Strg+C kopieren'; clearTimeout(knopf.uhr); knopf.uhr = setTimeout(() => knopf.textContent = 'Kopieren', 2600); return ok; }
+async function kopieren(feld, knopf) { let ok = false; try { await navigator.clipboard.writeText(feld.value); ok = true; } catch { feld.focus(); feld.select(); try { ok = document.execCommand('copy'); } catch { } } knopf.textContent = ok ? 'Kopiert ✓' : ttext('Mit Strg+C kopieren', 'Bitte selbst kopieren'); clearTimeout(knopf.uhr); knopf.uhr = setTimeout(() => knopf.textContent = 'Kopieren', 2600); return ok; }
 const pdSag = (t, bad) => { $('#pderr').textContent = t; $('#pderr').className = bad ? 'bad' : ''; };
 // Die Verbindung steht: Dialog weiterführen oder schließen
 function dialogDa(N, id) { if ($('#pdlg').hidden) return; if (N.art === 'gast') { show('menu'); drawMenu(); return; } if ($('#pd1').hidden) return; const nm = N.namen[id]; pdSag((nm === 'Gast' ? 'Jemand' : nm) + ' ist dabei!'); $('#pcode').value = $('#pantw').value = ''; $('#pd1').className = 'fertig'; $('#pnoch').hidden = N.n + 1 >= PMAX; }
@@ -3882,7 +3990,7 @@ function partyUI() {
   const ganz = t => /K\d[\w.-]{70,}/.test(t.replace(/\s+/g, '')); let laeuft = '';
   const verbinden = async () => { const v = $('#pantw').value; if (!v.trim() || laeuft === v) return; laeuft = v; try { pdSag('Verbinde'); const q = await G.pn.antwort(v); setTimeout(() => { if (!q.auf && !D.hidden && $('#pantw').value === v) pdSag('Keine Verbindung. Manche Netze (Firma, Uni, Mobilfunk) lassen das nicht zu. Versucht es mit einer neuen Einladung.', 1); }, 20000); } catch (e) { err(e); } finally { laeuft = ''; } };
   const beitreten = async () => { const v = $('#pein').value; if (!v.trim() || laeuft === v) return; laeuft = v; const F = $('#praus'); try { pdSag('Antwort wird erstellt'); F.value = await G.pn.beitreten(v, true); $('#pg2').hidden = false; pdSag(await kopieren(F, $('#pkop2')) ? 'Deine Antwort ist schon kopiert. Schick sie zurück, dann bist du drin.' : ''); } catch (e) { err(e); } finally { laeuft = ''; } };
-  for (const [q, f] of [['#pantw', verbinden], ['#pein', beitreten]]) { $(q).oninput = () => { if (ganz($(q).value)) f(); }; $(q).onkeydown = e => { if (e.code === 'Enter') f(); }; const K = $(q + 'k'); K.hidden = !(navigator.clipboard && navigator.clipboard.readText); K.onclick = async () => { try { $(q).value = await navigator.clipboard.readText(); f(); } catch { pdSag('Das hat der Browser nicht erlaubt. Klick ins Feld und drück Strg+V.', 1); } }; }
+  for (const [q, f] of [['#pantw', verbinden], ['#pein', beitreten]]) { $(q).oninput = () => { if (ganz($(q).value)) f(); }; $(q).onkeydown = e => { if (e.code === 'Enter') f(); }; const K = $(q + 'k'); K.hidden = !(navigator.clipboard && navigator.clipboard.readText); K.onclick = async () => { try { $(q).value = await navigator.clipboard.readText(); f(); } catch { pdSag(ttext('Das hat der Browser nicht erlaubt. Klick ins Feld und drück Strg+V.', 'Das hat der Browser nicht erlaubt. Halte den Finger auf das Feld und wähle Einfügen.'), 1); } }; }
   kl('#pbei', () => { zeig(0, 'Raum beitreten'); const alt = G.pn.gast && G.pn.gast.code || ''; $('#praus').value = alt; $('#pein').value = ''; $('#pg2').hidden = !alt; if (alt) pdSag('Deine Antwort von eben gilt noch.'); setTimeout(() => $('#pein').focus(), 50); }); kl('#pkop2', () => kopieren($('#praus'), $('#pkop2'))); kl('#pdzu', () => { show('menu'); drawMenu(); });
   $('#pklick').onclick = () => { window.focus(); lock(); fokusPruefen(); }; addEventListener('focus', () => { if (G.py) fokusPruefen(); }); addEventListener('blur', () => { if (G.py && G.py.r && G.mode === 'play') setTimeout(fokusPruefen, 50); });
   $('#view').addEventListener('mousedown', e => { if (G.mode !== 'play' || !G.py || !G.py.r || !document.pointerLockElement) return; const r = G.py.r, p = r.P.get(r.ich); if (!p || !p.S) return; if (e.button === 2) rempeln(r, p, p.S.t, seiteJetzt()); else if (e.button === 0) nutzen(r, p, p.S.t, !!(G.keys.KeyS || G.keys.ArrowDown)); });
@@ -3898,7 +4006,7 @@ const METER = .01905, LOCAL = ['localhost', '127.0.0.1'].includes(location.hostn
 // ── Speicher ──
 const Store = {
   d: { name: '', set: {}, maps: {} }, key: 'kante.v1',
-  load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && j.maps) this.d = { ...this.d, ...j }; } catch { } this.d.set = { sens: 2, steuer: 'ad', tsens: 1, fx: 1, fov: 104, quality: 'hoch', res: 'auto', blur: .7, music: .45, sfx: .8, wind: .5, keys: true, trail: true, hand: true, tilt: true, assist: false, fps: false, invert: false, ...this.d.set }; },
+  load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && j.maps) this.d = { ...this.d, ...j }; } catch { } this.d.set = { sens: 2, steuer: 'ad', tsens: 1, tlook: 1, fx: 1, fov: 104, quality: 'hoch', res: 'auto', blur: .7, music: .45, sfx: .8, wind: .5, keys: true, trail: true, hand: true, tilt: true, assist: false, fps: false, invert: false, ...this.d.set }; },
   save() { for (let i = 0; i < 12; i++) { try { localStorage.setItem(this.key, JSON.stringify(this.d)); return true; } catch { let big = null; for (const k in this.d.maps) for (const r of this.d.maps[k]) if (r.g && (!big || this.d.maps[k].indexOf(r) > big.i)) big = { r, i: this.d.maps[k].indexOf(r) }; if (!big) return false; delete big.r.g; } } return false; },
   runs(id) { return this.d.maps[id] || (this.d.maps[id] = []); },
   add(id, run, endless) { const L = this.runs(id); L.push(run); L.sort(endless ? (a, b) => b.m - a.m || (b.near || 0) - (a.near || 0) : (a, b) => a.t - b.t); L.length = Math.min(L.length, 10); this.save(); return L.indexOf(run); }
@@ -4019,7 +4127,7 @@ let last = 0, hzS = [];
 function onFrame(now) {
   requestAnimationFrame(onFrame); let dt = Math.min(.1, (now - last) / 1000); if (dt <= 0) return; last = now; G.fps = lerp(G.fps, 1 / dt, .05); if (!R) return;
   hzS.push(dt); if (hzS.length > 240) { const avg = hzS.reduce((a, b) => a + b) / hzS.length; hzS.sort((a, b) => a - b); G.hz = Math.round(1 / hzS[60]); hzS = []; dynRes(avg); }
-  const set = Store.d.set, c = G.cam, o = { blur: set.blur, ghosts: [], speed: 0 };
+  touchTick(dt); const set = Store.d.set, c = G.cam, o = { blur: set.blur, ghosts: [], speed: 0 };
   if (G.mode === 'play' && S) {
     G.acc += dt; let n = 0; while (G.acc >= TICK && n++ < 20) { G.acc -= TICK; if (G.dead) { G.dead += TICK; if (G.dead > 1.32) { respawn(); if (!S || G.mode !== 'play') break; } } else step(); if (G.mode !== 'play' || !S) break; }
     if (S && G.mode === 'play') { playCam(dt, c, o, set); if (T.endless) { T.endless.update(S.idx, .8); R.syncEndless(S.idx); if (S.tick > 200) { if (!G.spare) G.spare = buildMap({ ...mapDef(), seed: G.seed, lazy: true }); else if (G.spare.endless.it || G.spare.route.length < 3800) G.spare.endless.update(0, .4); } } hud(dt); if (G.endT > 0) { G.endT -= dt; if (G.endT <= 0) results(); } }
@@ -4083,11 +4191,14 @@ function attract(dt, c, o) {
   c.x = q.x; c.y = q.y; c.z = q.z; c.yaw = Math.atan2(lx, -lz) - .16; c.pitch = Math.atan2(ly, Math.hypot(lx, lz)); c.roll = Math.sin(G.attT * .5) * .02; c.fov = 84; c.vx = g.st.vx; c.vy = g.st.vy; c.vz = g.st.vz;
   g.a = 1; o.ghosts = [g]; o.blur = Math.min(o.blur, .22); A.update(0, false, false);
 }
-function resize() { const d = devicePixelRatio || 1, w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (R.cv.width !== w || R.cv.height !== h) { R.cv.width = w; R.cv.height = h; } }
+// Handys haben mehr Bildpunkte, als man sieht: bei 720 Zeilen ist Schluss, das spart Akku und Hitze
+function resize() { const d = TOUCH ? Math.min(devicePixelRatio || 1, 720 / Math.min(innerWidth, innerHeight)) : devicePixelRatio || 1, w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (R.cv.width !== w || R.cv.height !== h) { R.cv.width = w; R.cv.height = h; } }
 // Dynamische Auflösung: greift nur, wenn wirklich Bilder fehlen. Die GPU-Zeit allein täuscht, weil Karten im Leerlauf heruntertakten.
 function dynRes(avg) {
-  const s = Store.d.set; if (s.res !== 'auto') { R.scale = +s.res; return; } if (document.hidden || !R.gpuMs || G.mode === 'load') return;
+  const s = Store.d.set; if (s.res !== 'auto') { R.scale = +s.res; return; } if (document.hidden || G.mode === 'load' || !R.gpuMs && !TOUCH) return;
   G.hzMax = Math.max(G.hzMax || 60, Math.min(G.hz, 360)); const bud = 1000 / G.hzMax, fps = 1 / avg, st = [.5, .6, .7, .8, .9, 1], now = performance.now(); let i = st.findIndex(v => v >= R.scale - .01); if (i < 0) i = 5;
+  // Handys verraten die GPU-Zeit nicht. Dort zählt nur, ob ein kleineres Bild wirklich geholfen hat (Stromsparmodus: 30 Bilder, egal wie klein).
+  if (!R.gpuMs) { const q = G.dr || (G.dr = { f: 0, i: 5, w: 0 }); if (fps < G.hzMax * .85 && i > 1 && now > q.w) { if (q.f && fps < q.f * 1.06 && q.i - i >= 2) { i = q.i; q.f = 0; q.w = now + 90000; } else { if (!q.f) { q.f = fps; q.i = i; } i--; } } else if (fps > G.hzMax * .98 && i < 5 && now > (G.upWait || 0)) { i++; q.f = 0; G.upWait = now + 20000; } R.scale = st[i]; return; }
   if (fps < G.hzMax * .93 && R.gpuMs > bud * .72 && i > 0) { i--; G.upWait = now + (now - (G.upAt || 0) < 8000 ? 60000 : 6000); } else if (i < 5 && fps > G.hzMax * .98 && now > (G.upWait || 0)) { i++; G.upAt = now; } R.scale = st[i];
 }
 
@@ -4125,7 +4236,7 @@ function drawMenu() {
   if (!d.endless) row('dev', '◆', 'Entwickler', fmtT(devTime(d)), '', 'platin');
   runs.forEach((r, i) => row(i, String(i + 1), (r.n || 'Du') + (r.h ? ' (mit Hilfe)' : ''), d.quiz ? r.m + ' von ' + r.von : d.endless ? r.m.toLocaleString('de-DE') + ' m' : fmtT(r.t), d.quiz ? new Date(r.d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : tunAlt(d, r) ? 'alte Strecke' : r.win ? 'Geschafft' : d.endless && r.seed ? 'Seed ' + r.seed : r.g ? new Date(r.d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : 'ohne Ghost', medal(d, r.t)));
   if (!runs.length) E.append(el('p', 'empty', d.quiz ? 'Dieses Quiz hat noch niemand gespielt.' : d.endless ? 'Noch kein Lauf. Wie weit kommst du?' : 'Noch keine Zeit gefahren. Dein bester Lauf wird hier dein Gegner.'));
-  $('#noghost').classList.toggle('sel', G.rival === 'none'); $('#seedrow').hidden = !d.endless || !!d.quiz; $('#noghost').hidden = !!d.quiz; $('#quizrow').hidden = !d.quiz; if (d.endless) { $('#seed').value = G.seed; $('#dayseed').hidden = G.seed === daySeed(); $('#seedtxt').textContent = G.seed === daySeed() ? 'von heute' : ''; } $('#songrow').hidden = $('#mcal').hidden = !d.tunnel || !!d.quiz; stufMalen(d); if (d.quiz) quizMenu(); else if (d.tunnel) songMalen(); $('#mx').hidden = d.endless; if (!d.endless) { const b = devTime(d); $('#mx').textContent = ''; for (const [n, k] of [['bronze', 1.75], ['silber', 1.35], ['gold', 1.12], ['platin', 1]]) { const s = el('span', ''); s.append(el('i', n), document.createTextNode(fmtT(b * k))); $('#mx').append(s); } }
+  $('#noghost').classList.toggle('sel', G.rival === 'none'); $('#seedrow').hidden = !d.endless || !!d.quiz; $('#noghost').hidden = !!d.quiz; $('#quizrow').hidden = !d.quiz; if (d.endless) { $('#seed').value = G.seed; $('#dayseed').hidden = G.seed === daySeed(); $('#seedtxt').textContent = G.seed === daySeed() ? 'von heute' : ''; } $('#songrow').hidden = $('#mcal').hidden = !d.tunnel || !!d.quiz; if (TOUCH) $('#mcal').hidden = true; stufMalen(d); if (d.quiz) quizMenu(); else if (d.tunnel) songMalen(); $('#mx').hidden = d.endless; if (!d.endless) { const b = devTime(d); $('#mx').textContent = ''; for (const [n, k] of [['bronze', 1.75], ['silber', 1.35], ['gold', 1.12], ['platin', 1]]) { const s = el('span', ''); s.append(el('i', n), document.createTextNode(fmtT(b * k))); $('#mx').append(s); } }
 }
 function autoRival() { const d = mapDef(), L = Store.runs(recId(d)), i = L.findIndex(r => r.g && (!d.endless || r.seed === G.seed) && !tunAlt(d, r)); return i >= 0 ? i : 'dev'; }
 function pause() { if (G.mode !== 'play') return; if (G.py) return partyPause(); G.mode = 'pause'; if (G.tn) A.hold = true; G.keys = {}; show('pause'); $('#pn').textContent = mapDef().name; A.update(0, false, false); }
@@ -4138,7 +4249,7 @@ function results() {
 }
 function chart(L) { const c = $('#rc'), g = c.getContext('2d'), k = devicePixelRatio || 1, W = c.width = c.clientWidth * k, H = c.height = c.clientHeight * k, V = L.speeds, mx = Math.max(1000, ...V) * 1.08, acc = THEMES[mapDef().id].ui; g.clearRect(0, 0, W, H); g.font = `${12 * k}px Bahnschrift, sans-serif`; for (let v = 1000; v < mx; v += 1000) { const y = H - v / mx * H; g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(0, y, W, k); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(v + ' u/s', 2 * k, y - 4 * k); } if (V.length < 2) return; const P = () => { g.beginPath(); V.forEach((v, i) => g.lineTo(i / (V.length - 1) * W, H - v / mx * H)); }; P(); g.lineTo(W, H); g.lineTo(0, H); g.fillStyle = acc + '38'; g.fill(); P(); g.strokeStyle = acc; g.lineWidth = 2 * k; g.stroke(); if (L.run.sp) for (const t of L.run.sp) { const x = t / L.run.t * W; g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x, 0, k, H); } }
 
-function lock() { const c = R.cv; if (document.pointerLockElement === c) return; try { const p = c.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotSupportedError') { const q = c.requestPointerLock(); if (q && q.catch) q.catch(() => { }); } }); } catch { try { c.requestPointerLock(); } catch { } } }
+function lock() { const c = R.cv; if (TOUCH) return; if (document.pointerLockElement === c) return; try { const p = c.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotSupportedError') { const q = c.requestPointerLock(); if (q && q.catch) q.catch(() => { }); } }); } catch { try { c.requestPointerLock(); } catch { } } }
 function bindUI() {
   const s = Store.d.set, on = (q, f) => $(q).onclick = () => { A.start(); A.play('ok'); f(); };
   on('#go', startRun); on('#noghost', () => { G.rival = G.rival === 'none' ? 'auto' : 'none'; drawMenu(); }); on('#again', () => { if (G.tn) tunBegin(); else if (G.py) partyStart(); else if (T.endless) { T.endless.used = true; startRun(); } else begin(); }); on('#next', async () => { if (G.py) { if (G.py.warTut) return partyTutorial(); pset().seed = 1 + Math.random() * 9e5 | 0; Store.save(); raumMelden(); return partyStart(); } G.rival = 'auto'; loadMap((G.map + 1) % ALL.length); }); on('#tomenu', leave); on('#pmenu', leave); on('#cont', resume); on('#prest', () => { if (G.py) { partyWeiter(); return partyNeu(); } resume(); resetRun(); });
@@ -4150,7 +4261,7 @@ function bindUI() {
   for (const e of document.querySelectorAll('#settings [data-k]')) { const k = e.dataset.k, out = e.parentElement.querySelector('output'), up = () => { if (out) out.textContent = e.dataset.f === '%' ? Math.round(e.value * 100) + ' %' : e.dataset.f === '°' ? e.value + '°' : (+e.value).toFixed(2).replace('.', ','); }; if (e.type === 'checkbox') e.checked = !!s[k]; else e.value = s[k]; up(); e.oninput = () => { s[k] = e.type === 'checkbox' ? e.checked : e.type === 'range' ? +e.value : e.value; up(); if (k === 'steuer') steuerSetzen(e.value); if (e.type !== 'range' || k === 'music' || k === 'sfx' || k === 'wind') apply(k); else Store.save(); }; }
   const nm = $('#name'); nm.value = Store.d.name; nm.oninput = () => { Store.d.name = nm.value.trim().slice(0, 16); Store.save(); }; apply();
   $('#stsel').onchange = e => { A.start(); A.play('ui'); Store.d.stufe = +e.target.value; Store.save(); G.rival = 'auto'; e.target.blur(); if (G.song) tunNeu(); else drawMenu(); };
-  songUI(); quizUI(); mausUI(); partyUI(); steuerZeigen(); nameFragen();
+  songUI(); quizUI(); mausUI(); partyUI(); touchUI(); steuerZeigen(); nameFragen();
   // Eingabe
   addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' && e.target.type === 'text') return; const k = e.code; if (k === 'KeyP' && !e.repeat && !e.ctrlKey && G.tn && !G.tn.cali && ['play', 'menu', 'pause'].includes(G.mode)) { steuerSetzen(s.steuer === 'maus' ? 'ad' : 'maus', true); return; } if (G.mode === 'play') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) || (e.ctrlKey && k !== 'KeyR')) e.preventDefault(); if (e.repeat) return; if (k === 'Space') G.press = true; G.keys[k] = true; if (k === 'KeyR') resetRun(); if (G.py) { partyTaste(k); if (k === 'Escape' && !document.pointerLockElement) pause(); return; } if (k === 'KeyE' && S && !S.done) { if (S.cp && !T.endless) respawn(); else resetRun(); } if (k === 'KeyF') G.insp = R.time; if (k === 'KeyH') hint(); if (k === 'Escape' && !document.pointerLockElement) pause(); return; }
@@ -4158,7 +4269,7 @@ function bindUI() {
   });
   addEventListener('keyup', e => { G.keys[e.code] = false; }); addEventListener('blur', () => { G.keys = {}; if (!(G.py && partyMehr())) pause(); });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) G.locked = true; else if (G.locked) { G.locked = false; if (G.mode === 'play' && !G.endT) pause(); } });
-  addEventListener('mousemove', e => { if (G.mode !== 'play' || G.auto || (!document.pointerLockElement && G.locked)) return; const q = s.sens * .022 * DEG; G.yaw += e.movementX * q * (G.py && G.py.um || 1); G.pitch = clamp(G.pitch - e.movementY * q * (s.invert ? -1 : 1), -1.54, 1.54); G.mx = (G.mx || 0) + e.movementX; if (G.tn) G.tn.mx = (G.tn.mx || 0) + e.movementX; G.my = (G.my || 0) + e.movementY; });
+  addEventListener('mousemove', e => { if (TOUCH || G.mode !== 'play' || G.auto || (!document.pointerLockElement && G.locked)) return; const q = s.sens * .022 * DEG; G.yaw += e.movementX * q * (G.py && G.py.um || 1); G.pitch = clamp(G.pitch - e.movementY * q * (s.invert ? -1 : 1), -1.54, 1.54); G.mx = (G.mx || 0) + e.movementX; if (G.tn) G.tn.mx = (G.tn.mx || 0) + e.movementX; G.my = (G.my || 0) + e.movementY; });
   $('#view').addEventListener('mousedown', () => { if (G.mode === 'play') { if (G.tn) tunLock(); else lock(); } }); addEventListener('wheel', e => { if (G.mode === 'play' && !e.ctrlKey) G.press = true; }, { passive: true }); addEventListener('contextmenu', e => { if (G.mode === 'play') e.preventDefault(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!(G.py && partyMehr())) pause(); if (A.ext) { A.ext.stop(); A.ext.want = null; } if (A.on) A.c.suspend(); } else if (A.on) A.c.resume(); }); $('#full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { }); };
 }
@@ -4166,7 +4277,7 @@ function leave() { if (G.tn) return tunLeave(); if (G.py) return partyLeave(); i
 
 async function boot() {
   Store.load(); A = new Sound(); A.vol(Store.d.set.music, Store.d.set.sfx, Store.d.set.wind);
-  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('#touch').hidden = false;
+  touchStart();
   // Vor diesem Start gespeicherte Bestläufe einmal zur Auswertung ablegen (nur lokaler Server)
   if (LOCAL && !Store.d.sent && Object.values(Store.d.maps).some(l => l.length)) sendTel(JSON.stringify({ map: 'gespeichert', runs: Store.d.maps })).then(r => { if (r.ok) { Store.d.sent = 1; Store.save(); } }).catch(() => { });
   // Endlosstrecken werden seit Version 2 anders gebaut: alte Weiten bleiben, die alten Ghosts passen nicht mehr
@@ -4180,7 +4291,7 @@ async function boot() {
   catch (e) { console.error(e); $('#veil').className = 'on'; $('#ltxt').textContent = String(e.message) === 'webgl2' ? 'Dieser Browser bietet kein WebGL 2 mit Gleitkomma-Bildern. Bitte Chrome, Edge oder Firefox mit eingeschalteter Hardwarebeschleunigung nutzen.' : 'Die Grafik konnte nicht starten: ' + String(e.message || e).slice(0, 300); $('#veil').className = 'on err'; return; }
   requestAnimationFrame(onFrame); const w = G.want, p = loadMap(G.map); G.want = w; await p;
 }
-window.KANTE = { PartyNetz, codeLesen, codePacken, partyStart, partyBau, partyDemo, partyFrame, partyNach, partyHud, rennTick, rennZeit, rang, schiessen, nutzen, rempeln, kaufen, pset, mitspieler, garderobe, gardTab, lobbyAuf, partyTutorial, ladenMalen, partyErgebnis, partyHin, laufTreffer, LaufKarte, PARTY, STUFEN, stufe, quizLesen, quizText, QuizCourse, QUIZBSP, tunStep, newTun, quizBot, songAnalyse, songLesen, songWahl, songListe, SONGS, tippTakt, ytAnalyse, taktKern, ALL, tunTick, get A() { return A; }, G, skip(s) { for (let i = 0; i < s * 128 && S && G.mode === 'play'; i++) { if (G.dead) respawn(); if (T.endless) T.endless.update(S.idx, 3); step(); } G.cut = 2; }, get S() { return S; }, get T() { return T; }, get R() { return R; }, get bot() { return bot; }, startRun, loadMap, Store, begin, THEMES, MAPS };
+window.KANTE = { TC, get TOUCH() { return TOUCH; }, stufFrei, tunBegin, PartyNetz, codeLesen, codePacken, partyStart, partyBau, partyDemo, partyFrame, partyNach, partyHud, rennTick, rennZeit, rang, schiessen, nutzen, rempeln, kaufen, pset, mitspieler, garderobe, gardTab, lobbyAuf, partyTutorial, ladenMalen, partyErgebnis, partyHin, laufTreffer, LaufKarte, PARTY, STUFEN, stufe, quizLesen, quizText, QuizCourse, QUIZBSP, tunStep, newTun, quizBot, songAnalyse, songLesen, songWahl, songListe, SONGS, tippTakt, ytAnalyse, taktKern, ALL, tunTick, get A() { return A; }, G, skip(s) { for (let i = 0; i < s * 128 && S && G.mode === 'play'; i++) { if (G.dead) respawn(); if (T.endless) T.endless.update(S.idx, 3); step(); } G.cut = 2; }, get S() { return S; }, get T() { return T; }, get R() { return R; }, get bot() { return bot; }, startRun, loadMap, Store, begin, THEMES, MAPS };
 boot();
 
 })();
