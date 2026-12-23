@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jYwO9aPkRaWc15eNkzN6M9C+mrOr4KHlEiU0hTDPsco='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ugbTkk2/NfEvAuM4efv3B16ZeyZxmxATa6wt8T2ZYGw='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -454,7 +454,7 @@ class Schmiede {
     if (!this.env.demo) { delete Store.d.stand.zahlen; Store.save(); Ton.ende(); }
   }
 
-  taste(code) { if (code in RICHTUNG && !this.over && this.sperre <= 0) { this.wahl = null; this.schieb(RICHTUNG[code]); } }
+  taste(code, unten) { if (unten && code in RICHTUNG && !this.over && this.sperre <= 0) { this.wahl = null; this.schieb(RICHTUNG[code]); } }
   wisch(r) { if (!this.over && this.sperre <= 0) this.schieb(r); }
 
   update(dt) {
@@ -495,6 +495,625 @@ class Schmiede {
     }
     this.fx.draw(g);
     g.restore();
+  }
+}
+
+// ───────────────────────── Schaumschlacht: Seifenblasen in der Waschküche abschießen ─────────────────────────
+// Raster: 14 Spalten, jede zweite Reihe um eine halbe Blase versetzt. Zelle = null oder { f: Farbe (-1 = Kalkstein), e: Extra }
+const BLASE = { r: 20, d: 40, zeile: 34.64, sp: 14, links: 10, rechts: 590, oben: 26, max: 16, x: 300, y: 648, schritt: 6, tempo: 1050 };
+const BLASENFARBEN = ['#2f7bff', '#ef3b3b', '#ffd21f', '#2fc45a', '#b455f5', '#ff8fd0'];
+const blasenBilder = new Map();
+
+// Zeichen je Farbe, damit man sie auch ohne Farbe auseinanderhält
+function blasenZeichen(g, f, x, y, r) {
+  g.beginPath();
+  if (f === 0) g.arc(x, y, r * .8, 0, 6.283);
+  else if (f === 1) { g.moveTo(x, y - r); g.lineTo(x + r * .95, y + r * .7); g.lineTo(x - r * .95, y + r * .7); }
+  else if (f === 2) for (let i = 0; i < 10; i++) { const a = i * .6283 - 1.571, q = i % 2 ? r * .48 : r * 1.1; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  else if (f === 3) g.rect(x - r * .72, y - r * .72, r * 1.44, r * 1.44);
+  else if (f === 4) { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * .8, y); g.lineTo(x, y + r * 1.1); g.lineTo(x - r * .8, y); }
+  else { const q = r * .36; g.rect(x - q, y - r, q * 2, r * 2); g.rect(x - r, y - q, r * 2, q * 2); }
+  g.closePath(); g.fill();
+}
+// Fertiges Blasenbild (80 × 80): Farbe 0–5, -1 Kalkstein oder Extra b (Bombe), r (Regenbogen), s (Strahl)
+function blasenBild(art) {
+  const skin = Store.d.skin, key = skin + '|' + art;
+  let cv = blasenBilder.get(key);
+  if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = cv.height = 80;
+  const g = cv.getContext('2d'), farbe = art === -1 ? '#8b929c' : art === 'b' ? '#2b2f3a' : art === 's' ? '#d8f6ff' : art === 'r' ? '#ffffff' : BLASENFARBEN[art];
+  g.save(); g.beginPath(); g.arc(40, 40, 38, 0, 6.283); g.clip();
+  g.fillStyle = farbe; g.fillRect(0, 0, 80, 80);
+  if (art === 'r') BLASENFARBEN.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(40, 40); g.arc(40, 40, 40, i * 1.0472, (i + 1) * 1.0472 + .02); g.fill(); });
+  // Skin nur als Muster, die Blasenfarbe bleibt vorherrschend
+  if (typeof art === 'number' && art >= 0 && skin !== 'klassisch') { g.globalAlpha = .34; g.drawImage(skinBild(skin, art), 0, 0, 80, 80); g.globalAlpha = 1; }
+  const v = g.createRadialGradient(30, 24, 4, 40, 40, 40);
+  v.addColorStop(0, 'rgba(255,255,255,.55)'); v.addColorStop(.45, 'rgba(255,255,255,.05)'); v.addColorStop(.8, 'rgba(0,0,0,.08)'); v.addColorStop(1, 'rgba(0,0,0,.42)');
+  g.fillStyle = v; g.fillRect(0, 0, 80, 80);
+  g.restore();
+  g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(40, 40, 36.5, 0, 6.283); g.stroke();
+  if (art === -1) { g.fillStyle = 'rgba(40,45,55,.5)'; for (const [x, y, r] of [[28, 34, 7], [50, 28, 5], [46, 52, 8], [28, 56, 4]]) { g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); } }
+  else if (art === 'b') {
+    g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(40, 44, 14, 0, 6.283); g.fill();
+    g.strokeStyle = '#ffe066'; g.lineWidth = 4; g.beginPath(); g.moveTo(46, 31); g.quadraticCurveTo(50, 18, 60, 22); g.stroke();
+  } else if (art === 's') { g.fillStyle = '#1689d8'; g.beginPath(); g.moveTo(40, 16); g.quadraticCurveTo(62, 46, 40, 60); g.quadraticCurveTo(18, 46, 40, 16); g.fill(); }
+  else if (art === 'r') { g.fillStyle = '#fff'; g.beginPath(); g.arc(40, 40, 11, 0, 6.283); g.fill(); }
+  else { g.fillStyle = 'rgba(0,0,0,.3)'; blasenZeichen(g, art, 41, 43, 14); g.fillStyle = 'rgba(255,255,255,.92)'; blasenZeichen(g, art, 40, 41, 13); }
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(26, 19, 9, 5, -.6, 0, 6.283); g.fill();
+  blasenBilder.set(key, cv);
+  return cv;
+}
+
+class Schaumschlacht {
+  constructor(env) {
+    this.env = env; this.W = 600; this.H = 720; this.neu();
+    if (!env.demo) env.hinweis('Tippe unten auf die Wanne, um die Blase zu tauschen');
+  }
+  neu() {
+    this.fx = new Effekte(); this.score = 0; this.over = false; this.t = 0;
+    this.winkel = 0; this.l = this.r = 0; this.flug = null; this.lade = 0; this.serie = 0; this.fehler = 0; this.geplatzt = 0; this.stufe = 1; this.frost = 0;
+    this.reihen = []; this.versatz = 0; this.schub = 0; this.fallend = []; this.platzt = []; this.extras = []; this.plan = null; this.denk = .6;
+    for (let i = 0; i < 7; i++) this.reiheDazu();
+    this.schub = 0; this.zeit = this.reihenZeit();
+    this.jetzt = this.munition(); this.dann = this.munition();
+  }
+  ton(f) { if (!this.env.demo) f(); }
+  farbzahl() { return Math.min(6, 4 + (this.stufe >= 3) + (this.stufe >= 6)); }
+  reihenZeit() { return Math.max(3.5, 27 - this.stufe * 1.2); }
+  erlaubt() { return this.stufe < 4 ? 5 : this.stufe < 8 ? 4 : 3; }
+
+  // ── Raster ──
+  par(r) { return (this.versatz + r) % 2; }
+  zx(r, c) { return BLASE.links + BLASE.r + c * BLASE.d + this.par(r) * BLASE.r; }
+  zy(r) { return BLASE.oben + BLASE.r + r * BLASE.zeile + this.schub; }
+  zelle(r, c) { return this.reihen[r]?.[c] || null; }
+  nachbarn(r, c) {
+    const p = this.par(r);
+    return [[r, c - 1], [r, c + 1], [r - 1, c - 1 + p], [r - 1, c + p], [r + 1, c - 1 + p], [r + 1, c + p]].filter(([a, b]) => a >= 0 && b >= 0 && b < BLASE.sp);
+  }
+  reiheDazu() {
+    const n = this.farbzahl(), reihe = [];
+    this.versatz ^= 1; this.reihen.unshift(reihe); this.schub -= BLASE.zeile;
+    for (let c = 0; c < BLASE.sp; c++) {
+      if (this.stufe >= 4 && Math.random() < Math.min(.1, .02 + this.stufe * .004)) { reihe.push({ f: -1 }); continue; }
+      const vorbild = Math.random() < .5 ? reihe[c - 1] : this.zelle(1, c);
+      const z = { f: vorbild && vorbild.f >= 0 && Math.random() < Math.max(.2, .58 - this.stufe * .015) ? vorbild.f : rnd(n) };
+      if (Math.random() < .03) z.e = 'brsz'[rnd(4)];
+      reihe.push(z);
+    }
+  }
+  kuerzen() { while (this.reihen.length && !this.reihen[this.reihen.length - 1].some(Boolean)) this.reihen.pop(); }
+  // Zusammenhängende Blasen einer Farbe ab (r, c)
+  gruppe(r, c, f) {
+    const da = new Set([r * 100 + c]), liste = [[r, c]];
+    for (let i = 0; i < liste.length; i++) for (const [a, b] of this.nachbarn(...liste[i])) {
+      const k = a * 100 + b, z = this.zelle(a, b);
+      if (z && z.f === f && !da.has(k)) { da.add(k); liste.push([a, b]); }
+    }
+    return liste;
+  }
+  // Alles, was nicht mehr an der Decke hängt; "ohne" gilt schon als entfernt
+  lose(ohne = []) {
+    const da = new Set(ohne.map(([r, c]) => r * 100 + c)), fest = [], lose = [];
+    const nimm = (r, c) => { const k = r * 100 + c; if (this.zelle(r, c) && !da.has(k)) { da.add(k); fest.push([r, c]); } };
+    for (let c = 0; c < BLASE.sp; c++) nimm(0, c);
+    for (let i = 0; i < fest.length; i++) for (const [a, b] of this.nachbarn(...fest[i])) nimm(a, b);
+    this.reihen.forEach((reihe, r) => reihe.forEach((z, c) => { if (z && !da.has(r * 100 + c)) lose.push([r, c]); }));
+    return lose;
+  }
+
+  // ── Flug ──
+  beruehrt(x, y, weit = BLASE.d * .87) {
+    const m = Math.round((y - this.zy(0)) / BLASE.zeile), treffer = [];
+    for (let r = Math.max(0, m - 1); r <= m + 1 && r < this.reihen.length; r++) for (let c = 0; c < BLASE.sp; c++)
+      if (this.reihen[r][c] && Math.hypot(this.zx(r, c) - x, this.zy(r) - y) < weit) treffer.push([r, c]);
+    return treffer;
+  }
+  // Einen festen Schritt fliegen, an den Wänden abprallen
+  schritt(b) {
+    b.x += b.vx * BLASE.schritt; b.y += b.vy * BLASE.schritt;
+    const l = BLASE.links + BLASE.r, r = BLASE.rechts - BLASE.r;
+    if (b.x < l) { b.x = 2 * l - b.x; b.vx = -b.vx; b.prall = true; } else if (b.x > r) { b.x = 2 * r - b.x; b.vx = -b.vx; b.prall = true; }
+  }
+  platz(x, y) {
+    let best = null, weit = 1e9;
+    for (let r = 0; r <= this.reihen.length; r++) {
+      if (Math.abs(this.zy(r) - y) > BLASE.d * 1.6) continue;
+      for (let c = 0; c < BLASE.sp; c++) {
+        if (this.zelle(r, c) || (r && !this.nachbarn(r, c).some(([a, b]) => this.zelle(a, b)))) continue;
+        const d = Math.hypot(this.zx(r, c) - x, this.zy(r) - y);
+        if (d < weit) { weit = d; best = [r, c]; }
+      }
+    }
+    return best;
+  }
+  bahn(winkel, art) {
+    const b = { x: BLASE.x, y: BLASE.y, vx: Math.sin(winkel), vy: -Math.cos(winkel) }, punkte = [[b.x, b.y]], decke = Math.max(this.zy(0), BLASE.oben + BLASE.r);
+    for (let i = 0; i < 900; i++) {
+      this.schritt(b); punkte.push([b.x, b.y]);
+      if (b.y <= decke || (art !== 's' && this.beruehrt(b.x, b.y).length)) break;
+    }
+    return { punkte, ziel: art === 's' ? null : this.platz(b.x, b.y) };
+  }
+
+  // ── Munition ──
+  farbenDa() { const s = new Set(); for (const r of this.reihen) for (const z of r) if (z && z.f >= 0) s.add(z.f); return [...s]; }
+  munition() {
+    if (this.extras.length) return this.extras.shift();
+    if (Math.random() < .025) return 'brs'[rnd(3)];
+    const f = this.farbenDa(); return f.length ? f[rnd(f.length)] : rnd(this.farbzahl());
+  }
+  tauschen() { if (this.over) return; [this.jetzt, this.dann] = [this.dann, this.jetzt]; this.plan = null; this.ton(() => Ton.klick()); }
+  schuss() {
+    if (this.over || this.flug || this.lade > 0) return;
+    this.flug = { x: BLASE.x, y: BLASE.y, vx: Math.sin(this.winkel), vy: -Math.cos(this.winkel), art: this.jetzt, rest: 0, n: 0 };
+    this.jetzt = this.dann; this.dann = this.munition(); this.lade = .16; this.plan = null;
+    this.ton(() => Ton.ton(300, .1, 'sine', .12, 0, 620));
+  }
+
+  // ── Treffer ──
+  entfernen(liste, faellt, x, y) {
+    for (const [r, c] of liste) {
+      const z = this.reihen[r][c], px = this.zx(r, c), py = this.zy(r);
+      this.reihen[r][c] = null; this.geplatzt++;
+      if (z.e === 'z') { this.frost = Math.max(this.frost, 12); this.fx.text(px, py, 'ZEIT STEHT', '#9be7ff', 22); }
+      else if (z.e) { this.extras.push(z.e); this.fx.text(px, py, { b: 'BOMBE', r: 'REGENBOGEN', s: 'WASSERSTRAHL' }[z.e], '#ffe066', 22); }
+      if (faellt) this.fallend.push({ x: px, y: py, f: z.f, vx: rnd(160) - 80, vy: -rnd(120) });
+      else this.platzt.push({ x: px, y: py, f: z.f, t: Math.hypot(px - x, py - y) / 900 });
+    }
+  }
+  landen(b) {
+    let weg = [], ort = null;
+    if (b.art === 's') { if (b.n) this.abrechnen(b.n, b.x, b.y); else this.daneben(); return; }
+    ort = this.platz(b.x, b.y);
+    if (!ort) { this.daneben(); return; }
+    const [r, c] = ort; if (!this.reihen[r]) this.reihen[r] = Array(BLASE.sp).fill(null);
+    const x = this.zx(r, c), y = this.zy(r);
+    if (b.art === 'b') {
+      this.reihen.forEach((reihe, a) => reihe.forEach((z, s) => { if (z && Math.hypot(this.zx(a, s) - x, this.zy(a) - y) < BLASE.d * 2.2) weg.push([a, s]); }));
+      this.fx.ring(x, y, '#ffb347', 40); this.fx.ring(x, y, '#fff', 15); this.fx.funken(x, y, '#ff8a3d', 40, 320); this.fx.ruettel = .8; this.ton(() => Ton.weg());
+    } else if (b.art === 'r') {
+      const nah = [...new Set(this.nachbarn(r, c).map(([a, s]) => this.zelle(a, s)).filter(z => z && z.f >= 0).map(z => z.f))], da = new Map();
+      this.reihen[r][c] = { f: nah.length ? nah[0] : rnd(this.farbzahl()) };
+      for (const f of nah) { const g = this.gruppe(r, c, f); if (g.length > 2) for (const p of g) da.set(p[0] * 100 + p[1], p); }
+      weg = [...da.values()];
+    } else {
+      this.reihen[r][c] = { f: b.art, neu: .15 };
+      weg = this.gruppe(r, c, b.art); if (weg.length < 3) weg = [];
+    }
+    if (weg.length) { this.entfernen(weg, false, x, y); this.abrechnen(weg.length, x, y); }
+    else this.daneben();
+  }
+  abrechnen(n, x, y) {
+    const lose = this.lose(); this.entfernen(lose, true, x, y); this.kuerzen();
+    this.serie++;
+    const mal = 1 + Math.min(this.serie - 1, 10) * .1, p = Math.round((n * 10 + Math.max(0, n - 3) * 5 + lose.length * 20) * mal / 5) * 5;
+    this.score += p; this.fx.text(clamp(x, 60, 540), clamp(y, 60, 560), '+' + p, '#fff', lose.length > 5 ? 38 : 26);
+    if (this.serie > 2) this.fx.text(clamp(x, 80, 520), clamp(y, 60, 560) + 30, `Serie ×${this.serie}`, '#ffe066', 20);
+    if (lose.length > 7) { this.fx.ruettel = Math.max(this.fx.ruettel, .5); this.extras.push('brs'[rnd(3)]); this.fx.text(300, 300, 'SCHAUMLAWINE! +1 EXTRA', '#ffe066', 34); }
+    this.ton(() => { Ton.merge(Math.min(2 + n + Math.min(this.serie, 6), 16)); if (lose.length > 4) Ton.bonus(); });
+    const s = 1 + Math.floor(this.geplatzt / 60);
+    if (s > this.stufe) { this.stufe = s; this.fx.text(300, 350, `STUFE ${s}`, '#9be7ff', 44); }
+    if (!this.reihen.length) { this.score += 1000; this.fx.text(300, 250, 'BLITZBLANK! +1000', '#ffe066', 42); this.ton(() => Ton.bonus()); }
+    while (this.reihen.length < 5) this.reiheDazu();
+    this.pruefen();
+  }
+  daneben() {
+    this.serie = 0; this.kuerzen(); this.ton(() => Ton.klick());
+    if (++this.fehler >= this.erlaubt()) this.nachschub();
+    this.pruefen();
+  }
+  nachschub() { this.fehler = 0; this.zeit = this.reihenZeit(); this.reiheDazu(); this.ton(() => Ton.ton(140, .18, 'triangle', .12, 0, 90)); }
+  // Vorrat an vorhandene Farben anpassen und die Grenze prüfen
+  pruefen() {
+    const da = this.farbenDa(), gut = m => typeof m !== 'number' || !da.length || da.includes(m) ? m : da[rnd(da.length)];
+    this.jetzt = gut(this.jetzt); this.dann = gut(this.dann); this.plan = null;
+    if (this.reihen.length <= BLASE.max || this.over) return;
+    if (this.env.demo) { this.neu(); return; }
+    this.over = true; this.fx.ruettel = 1; this.ton(() => Ton.ende());
+    this.entfernen(this.lose([]).concat(this.reihen.flatMap((reihe, r) => reihe.map((z, c) => z && r > 11 ? [r, c] : null).filter(Boolean)).filter(([r, c]) => this.zelle(r, c))), true, 300, 600);
+  }
+
+  // ── Eingaben ──
+  zeig(x, y) { if (y === undefined || y < BLASE.y - 34) this.winkel = clamp(Math.atan2(x - BLASE.x, BLASE.y - (y ?? 200)), -1.38, 1.38); }
+  klick(x, y) { if (y >= BLASE.y - 34) return this.tauschen(); this.zeig(x, y); this.schuss(); }
+  taste(code, unten) {
+    const v = unten ? 1 : 0;
+    if (code === 'ArrowLeft' || code === 'KeyA') this.l = v; else if (code === 'ArrowRight' || code === 'KeyD') this.r = v;
+    else if (!unten) return;
+    else if (code === 'Space') this.schuss();
+    else if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(code)) this.tauschen();
+  }
+
+  // ── Vorschau spielt selbst ──
+  wert(winkel, art) {
+    const { punkte, ziel } = this.bahn(winkel, art);
+    if (art === 's') return punkte.length / 4;
+    if (!ziel) return -1e3;
+    const [r, c] = ziel;
+    if (art === 'b' || art === 'r') return this.nachbarn(r, c).filter(([a, b]) => this.zelle(a, b)).length * 6 + (BLASE.max - r);
+    const g = this.gruppe(r, c, art);
+    if (g.length > 2) return 60 + g.length * 5 + this.lose(g).length * 12 + r;
+    return g.length * 14 - r * 2;
+  }
+  planen() {
+    let best = { w: -1e9, a: 0, tausch: false };
+    for (const tausch of [false, true]) {
+      for (let a = -1.32; a <= 1.32; a += .04) { const w = this.wert(a, tausch ? this.dann : this.jetzt) - (tausch ? 8 : 0); if (w > best.w) best = { w, a, tausch }; }
+      if (best.w > 60) break;
+    }
+    if (best.tausch) this.tauschen();
+    this.plan = best;
+  }
+
+  update(dt) {
+    dt = Math.min(dt, .05); this.t += dt; this.fx.step(dt);
+    for (const p of this.platzt) if ((p.t -= dt) <= 0) { const f = BLASENFARBEN[p.f] || '#c5cad2'; this.fx.ring(p.x, p.y, f, 12); this.fx.funken(p.x, p.y, f, 6, 150); }
+    this.platzt = this.platzt.filter(p => p.t > 0);
+    for (const p of this.fallend) {
+      p.vy += 1100 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.x < 30 || p.x > 570) { p.x = clamp(p.x, 30, 570); p.vx = -p.vx; }
+      if (p.y > 690) this.fx.funken(p.x, 690, '#e8fbff', 4, 170);
+    }
+    this.fallend = this.fallend.filter(p => p.y <= 690);
+    if (this.schub < 0) this.schub = Math.min(0, this.schub + Math.max(110, -this.schub * 5) * dt);
+    if (this.over) return;
+    this.lade = Math.max(0, this.lade - dt); this.frost = Math.max(0, this.frost - dt);
+    this.winkel = clamp(this.winkel + (this.r - this.l) * 1.5 * dt, -1.38, 1.38);
+    if (this.flug) {
+      const b = this.flug; b.rest += BLASE.tempo * dt;
+      while (b.rest >= BLASE.schritt) {
+        b.rest -= BLASE.schritt; b.prall = false; this.schritt(b);
+        if (b.prall) this.fx.ring(b.x, b.y, '#bfefff', 8);
+        if (b.art === 's') { const w = this.beruehrt(b.x, b.y, BLASE.d); if (w.length) { b.n += w.length; this.entfernen(w, false, b.x, b.y); } }
+        if (b.y <= Math.max(this.zy(0), BLASE.oben + BLASE.r) || (b.art !== 's' && this.beruehrt(b.x, b.y).length)) { this.flug = null; this.landen(b); break; }
+      }
+    } else {
+      if (!this.frost && (this.zeit -= dt) <= 0) { this.nachschub(); this.pruefen(); }
+      if (this.env.demo && !this.schub && (this.denk -= dt) <= 0) {
+        if (!this.plan) this.planen();
+        const w = this.plan.a - this.winkel; this.winkel += clamp(w, -2.6 * dt, 2.6 * dt);
+        if (Math.abs(w) < .003) { this.schuss(); this.denk = .3; }
+      }
+    }
+  }
+
+  // ── Zeichnen ──
+  blase(g, art, x, y, r = BLASE.r) { g.drawImage(blasenBild(art), x - r, y - r, r * 2, r * 2); }
+  hintergrund() {
+    if (this.wand) return this.wand;
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 720;
+    const g = cv.getContext('2d'), v = g.createLinearGradient(0, 0, 0, 720);
+    v.addColorStop(0, '#12333f'); v.addColorStop(1, '#0a1d29'); g.fillStyle = v; g.fillRect(0, 0, 600, 720);
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) { g.fillStyle = `rgba(150,230,240,${.03 + ((x * 7 + y * 13) % 5) * .008})`; g.beginPath(); g.roundRect(x * 60 + 2, y * 60 + 2, 56, 56, 6); g.fill(); }
+    return this.wand = cv;
+  }
+  draw(g) {
+    g.save(); g.beginPath(); g.roundRect(0, 0, 600, 720, 18); g.clip();
+    g.drawImage(this.hintergrund(), 0, 0);
+    if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 12, (Math.random() - .5) * this.fx.ruettel * 12);
+    // Grenze: ab hier läuft der Schaum über
+    const gy = BLASE.oben + BLASE.r * 2 + (BLASE.max - 1) * BLASE.zeile + 3, eng = this.reihen.length > BLASE.max - 4;
+    g.strokeStyle = eng ? `rgba(255,90,90,${.6 + Math.sin(this.t * 8) * .3})` : 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.setLineDash([10, 9]); g.beginPath(); g.moveTo(10, gy); g.lineTo(590, gy); g.stroke(); g.setLineDash([]);
+    // Zielhilfe
+    if (!this.over && !this.flug) {
+      const { punkte, ziel } = this.bahn(this.winkel, this.jetzt);
+      g.fillStyle = typeof this.jetzt === 'number' ? BLASENFARBEN[this.jetzt] : '#fff'; g.globalAlpha = .75;
+      for (let i = 6 + Math.floor(this.t * 12) % 4; i < punkte.length; i += 4) { g.beginPath(); g.arc(punkte[i][0], punkte[i][1], 3, 0, 6.283); g.fill(); }
+      if (ziel) { g.globalAlpha = .35; this.blase(g, this.jetzt, this.zx(...ziel), this.zy(ziel[0])); }
+      g.globalAlpha = 1;
+    }
+    for (let r = 0; r < this.reihen.length; r++) for (let c = 0; c < BLASE.sp; c++) {
+      const z = this.reihen[r][c]; if (!z) continue;
+      const x = this.zx(r, c), y = this.zy(r) + (eng && !this.over ? Math.sin(this.t * 22 + c) * .8 : 0);
+      this.blase(g, z.f, x, y);
+      if (z.e) {
+        g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.globalAlpha = .6 + Math.sin(this.t * 5) * .4; g.beginPath(); g.arc(x, y, 18, 0, 6.283); g.stroke(); g.globalAlpha = 1;
+        if (z.e !== 'z') this.blase(g, z.e, x + 9, y + 9, 10);
+        else { g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 9, y + 9, 9, 0, 6.283); g.fill(); g.strokeStyle = '#17323d'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 9, y + 3); g.lineTo(x + 9, y + 9); g.lineTo(x + 13, y + 9); g.stroke(); }
+      }
+    }
+    // Deckenrohr
+    g.fillStyle = '#b9c7ce'; g.fillRect(0, 0, 600, 18); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 3, 600, 4); g.fillStyle = '#7f929b'; g.fillRect(0, 18, 600, 5);
+    for (let x = 60; x < 600; x += 120) { g.fillStyle = '#8fa3ac'; g.fillRect(x - 9, 0, 18, 24); }
+    for (const p of this.platzt) this.blase(g, p.f, p.x, p.y);
+    for (const p of this.fallend) this.blase(g, p.f, p.x, p.y);
+    if (this.flug) this.blase(g, this.flug.art, this.flug.x, this.flug.y);
+    // Wanne mit Schaum und Blasrohr
+    g.fillStyle = '#e9f3f6'; g.beginPath(); g.moveTo(150, 676); g.lineTo(450, 676); g.quadraticCurveTo(440, 730, 410, 740); g.lineTo(190, 740); g.quadraticCurveTo(160, 730, 150, 676); g.fill();
+    g.fillStyle = '#ffffff'; for (let i = 0; i < 13; i++) { g.globalAlpha = .9; g.beginPath(); g.arc(162 + i * 23, 676 + Math.sin(this.t * 1.6 + i * 1.7) * 3, 13 + (i * 5) % 7, 0, 6.283); g.fill(); } g.globalAlpha = 1;
+    g.save(); g.translate(BLASE.x, BLASE.y); g.rotate(this.winkel);
+    g.fillStyle = '#d89a3a'; g.beginPath(); g.moveTo(-9, 62); g.lineTo(9, 62); g.lineTo(15, 22); g.lineTo(-15, 22); g.fill();
+    g.strokeStyle = '#ffc861'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 25, 0, 6.283); g.stroke();
+    g.fillStyle = '#ffc861'; g.beginPath(); g.moveTo(-8, -28); g.lineTo(8, -28); g.lineTo(0, -40); g.fill();
+    g.restore();
+    if (!this.over) { this.blase(g, this.jetzt, BLASE.x, BLASE.y, BLASE.r * (1 - this.lade * 3)); this.blase(g, this.dann, 380, 672, 15); }
+    for (let i = 0; i < Math.min(3, this.extras.length); i++) this.blase(g, this.extras[i], 412 + i * 22, 676, 9);
+    // Anzeigen: Stufe, Fehlschüsse, Zeit bis zur nächsten Reihe
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 18px Bahnschrift, "Segoe UI", sans-serif'; g.fillText(`Stufe ${this.stufe}`, 14, 640);
+    for (let i = 0; i < this.erlaubt(); i++) { g.fillStyle = i < this.erlaubt() - this.fehler ? '#7fdcff' : 'rgba(255,255,255,.15)'; g.beginPath(); g.arc(22 + i * 20, 666, 7, 0, 6.283); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(14, 688, 110, 8); g.fillStyle = this.frost ? '#9be7ff' : this.zeit < 4 ? '#ff7a6b' : '#ffd666'; g.fillRect(14, 688, 110 * clamp(this.frost ? this.frost / 12 : this.zeit / this.reihenZeit(), 0, 1), 8);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 14px Bahnschrift, "Segoe UI", sans-serif'; g.fillText('Tauschen: Wanne', 588, 640);
+    this.fx.draw(g);
+    g.restore();
+  }
+}
+
+// ───────────────────────── Schluckloch: ein hungriges Loch räumt die Hafeninsel leer ─────────────────────────
+const LOCH_KIPP = .74, LOCH_RASTER = 300, LOCH_STRASSE = 84, LOCH_BLOECKE = 6, LOCH_WELT = LOCH_RASTER * LOCH_BLOECKE + LOCH_STRASSE, LOCH_ZEIT = 120, LOCH_START = 21;
+// r = Radius am Boden (muss ins Loch passen), v = Punkte und Wachstum
+const LOCH_DINGE = {
+  poller: { r: 5, v: 1, name: 'Poller' }, mensch: { r: 7, v: 2, name: 'Spaziergänger' }, laterne: { r: 9, v: 3, name: 'Laternen' }, kiste: { r: 11, v: 3, name: 'Kisten' },
+  bank: { r: 14, v: 4, name: 'Bänke' }, busch: { r: 17, v: 5, name: 'Büsche' }, baum: { r: 22, v: 8, name: 'Bäume' }, auto: { r: 27, v: 12, name: 'Autos' },
+  stand: { r: 32, v: 18, name: 'Marktstände' }, haus: { r: 44, v: 40, name: 'Häuser' }, turm: { r: 62, v: 110, name: 'Hochhäuser' }
+};
+const LOCH_ARTEN = Object.keys(LOCH_DINGE);
+const LOCH_GEGNER = [['Gullinchen', '#fb7185'], ['Kellergeist', '#a78bfa'], ['Baugrube', '#fbbf24'], ['Mampfred', '#4ade80'], ['Tiefgarage', '#38bdf8'], ['Schlundine', '#f472b6']];
+const lochBilder = new Map();
+// Fertige Bilder in doppelter Auflösung; Fußpunkt liegt bei (80, 170) in einem Feld von 160 × 210
+function lochBild(art, v) {
+  const key = art + v; let cv = lochBilder.get(key); if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = 320; cv.height = 420;
+  const g = cv.getContext('2d'); g.scale(2, 2); g.translate(80, 170);
+  const oval = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 6.283); g.fill(); };
+  const eck = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const kasten = (w, t, h, vorn, dach) => {
+    const d = t * LOCH_KIPP; g.fillStyle = 'rgba(10,14,40,.28)'; g.beginPath(); g.moveTo(w / 2, -d / 2); g.lineTo(w / 2 + 9, -d / 2 + 6); g.lineTo(w / 2 + 9, d / 2 + 3); g.lineTo(-w / 2 + 6, d / 2 + 3); g.lineTo(-w / 2, d / 2); g.fill();
+    eck(-w / 2, d / 2 - h, w, h, vorn); eck(-w / 2, -d / 2 - h, w, d, dach); return d / 2;
+  };
+  if (art === 'poller') { oval(2, 1, 6, 4, 'rgba(10,14,40,.3)'); eck(-3, -10, 6, 10, '#e2e8f0'); eck(-3, -7, 6, 3, '#ef4444'); oval(0, -10, 3, 2, '#fff'); }
+  else if (art === 'mensch') { oval(2, 1, 7, 4, 'rgba(10,14,40,.3)'); eck(-3, -6, 6, 6, '#28304f'); g.fillStyle = ['#f97316', '#22d3ee', '#facc15', '#f472b6'][v % 4]; g.beginPath(); g.roundRect(-5, -15, 10, 11, 4); g.fill(); oval(0, -18, 4, 4, ['#f2c9a0', '#8d5a3a'][v % 2]); }
+  else if (art === 'laterne') { oval(0, 3, 24, 12, 'rgba(255,224,130,.2)'); oval(0, 0, 5, 3, '#1f2747'); eck(-1.5, -40, 3, 40, '#333e68'); oval(0, -42, 7, 7, 'rgba(255,224,130,.45)'); oval(0, -42, 4.5, 4.5, '#fff3c4'); }
+  else if (art === 'kiste') { const u = kasten(18, 16, 13, '#a8683a', '#d39a5f'); g.strokeStyle = '#7a4522'; g.lineWidth = 1.5; g.strokeRect(-8, u - 12, 16, 11); g.beginPath(); g.moveTo(-8, u - 1); g.lineTo(8, u - 12); g.stroke(); }
+  else if (art === 'bank') { eck(-12, -4, 2, 7, '#28304f'); eck(10, -4, 2, 7, '#28304f'); eck(-14, -13, 28, 4, '#c07b45'); eck(-14, -7, 28, 5, '#dd9a5c'); }
+  else if (art === 'busch') { oval(3, 3, 18, 10, 'rgba(10,14,40,.3)'); oval(-7, -5, 10, 9, '#2f8f6b'); oval(7, -5, 10, 9, '#2f8f6b'); oval(0, -10, 11, 10, '#46b083'); if (v % 2) for (const [x, y] of [[-6, -8], [4, -14], [8, -5]]) oval(x, y, 2, 2, '#ffd1e3'); }
+  else if (art === 'baum') { oval(5, 3, 20, 11, 'rgba(10,14,40,.3)'); eck(-3, -20, 6, 21, '#74482f'); const c = [['#247a63', '#36a37e'], ['#c2571f', '#f08a3c'], ['#a83a6e', '#e36a9f']][v % 3]; oval(0, -30, 20, 17, c[0]); oval(-3, -37, 15, 13, c[1]); }
+  else if (art === 'auto') {
+    const c = ['#ef4444', '#f8fafc', '#22c1c3', '#facc15'][v % 4], quer = v < 4; g.fillStyle = 'rgba(10,14,40,.3)';
+    if (quer) { g.beginPath(); g.roundRect(-26, -10, 56, 23, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-27, -15, 54, 23, 6); g.fill(); eck(-27, 1, 54, 2, 'rgba(0,0,0,.25)'); g.fillStyle = '#1e2a4d'; g.beginPath(); g.roundRect(-15, -23, 29, 18, 5); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-13, -25, 25, 11, 4); g.fill(); oval(-15, 8, 5, 5, '#141a30'); oval(15, 8, 5, 5, '#141a30'); }
+    else { g.beginPath(); g.roundRect(-11, -20, 28, 45, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-14, -26, 28, 46, 7); g.fill(); g.fillStyle = '#1e2a4d'; g.beginPath(); g.roundRect(-11, -20, 22, 29, 5); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-10, -18, 20, 17, 4); g.fill(); eck(-11, 15, 6, 3, '#fff3c4'); eck(5, 15, 6, 3, '#fff3c4'); }
+  } else if (art === 'stand') {
+    const c = ['#f43f5e', '#0ea5e9', '#22c55e'][v % 3], u = kasten(50, 36, 24, '#4a3350', '#fff'); eck(-22, u - 13, 44, 4, '#f59e0b');
+    for (let i = 0; i < 5; i++) { eck(-27 + i * 10.8, -u - 28, 10.8, u * 2 + 8, i % 2 ? '#fff7ed' : c); oval(-21.6 + i * 10.8, u - 20, 5.4, 4, i % 2 ? '#fff7ed' : c); }
+  } else {
+    const turm = art === 'turm', w = turm ? 88 : 64, t = turm ? 76 : 54, h = turm ? 118 : 36;
+    const f = turm ? [['#46558f', '#6b7dbd'], ['#7a4a78', '#a86fa2'], ['#2f6f86', '#4f9fb5']][v % 3] : [['#f0d9b5', '#d9584a'], ['#e8b7a4', '#7a5ea8'], ['#cfe3e0', '#e08a3c'], ['#f6e3a1', '#3f86a8']][v % 4];
+    const u = kasten(w, t, h, f[0], f[1]);
+    if (turm) {
+      let s = v * 71 + 5; for (let y = 0; y < 7; y++) for (let x = 0; x < 6; x++) { s = (s * 73 + 29) % 257; eck(-38 + x * 13.2, u - h + 8 + y * 15, 9, 9, s % 3 ? '#ffe08a' : 'rgba(12,16,44,.55)'); }
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.strokeRect(-w / 2 + 4, -u - h + 4, w - 8, u * 2 - 8); eck(-20, -h - 14, 18, 14, '#d5dcf2'); oval(18, -h, 11, 8, 'rgba(255,255,255,.45)');
+    } else {
+      eck(-w / 2, -h - 1, w, 3, 'rgba(255,255,255,.4)'); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(-w / 2, -h + 2, w, u - 2); eck(14, -h - 22, 9, 15, '#8a4b3c'); eck(14, -h - 24, 9, 4, '#c98370');
+      eck(-6, u - 19, 12, 19, '#5a3b34'); for (const x of [-25, 13]) { eck(x, u - 25, 12, 12, '#fff'); eck(x + 1.5, u - 23.5, 9, 9, '#ffd977'); }
+    }
+  }
+  lochBilder.set(key, cv); return cv;
+}
+
+class Schluckloch {
+  constructor(env) {
+    this.env = env; this.W = 600; this.H = 700; this.over = false; this.score = 0; this.endeText = '';
+    this.tasten = { l: 0, r: 0, o: 0, u: 0 }; this.beginn();
+  }
+  beginn() {
+    this.fx = new Effekte(); this.zeit = LOCH_ZEIT; this.t = 0; this.score = 0; this.maus = null; this.lustArt = null; this.lustZeit = 12; this.tonSperre = 0; this.zoom = 1.5; this.stadt();
+    const platz = [[1, 1], [3, 1], [5, 2], [5, 5], [2, 5], [1, 3]], namen = LOCH_GEGNER.slice().sort(() => Math.random() - .5);
+    this.loecher = platz.map(([a, b], i) => ({
+      x: a * LOCH_RASTER + 42, y: b * LOCH_RASTER + 42, vx: 0, vy: 0, masse: 0, R: LOCH_START, punkte: 0, tot: 0, schutz: 3, denk: 0, zx: 0, zy: 0,
+      name: i ? namen[i - 1][0] : 'Du', farbe: i ? namen[i - 1][1] : '#7dfce0', tempo: i ? .74 + i * .025 : 1, ich: !i
+    }));
+    this.ich = this.loecher[0]; this.rang = this.loecher.slice(); this.kamX = this.ich.x; this.kamY = this.ich.y; this.stufe = this.passt(this.ich);
+    this.fx.text(300, 250, 'FUTTERZEIT!', '#ffe066', 42);
+  }
+  stadt() {
+    this.dinge = []; this.bloecke = [];
+    const setz = (art, x, y, v = rnd(12), mehr) => { const d = { art, x, y, v, r: LOCH_DINGE[art].r, fall: 0, weg: 0, ...mehr }; d.sx = x; d.sy = y; this.dinge.push(d); };
+    for (let by = 0; by < LOCH_BLOECKE; by++) for (let bx = 0; bx < LOCH_BLOECKE; bx++) {
+      const x = bx * LOCH_RASTER + LOCH_STRASSE + 108, y = by * LOCH_RASTER + LOCH_STRASSE + 108, art = ['wohnen', 'park', 'markt', 'turm', 'wohnen', 'park'][(bx + by * 2 + (by > 2 ? 1 : 0)) % 6];
+      this.bloecke.push({ x, y, art });
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        setz('laterne', x + a * 98, y + b * 98, 0);
+        if (art === 'wohnen') setz('haus', x + a * 46, y + b * 46, rnd(4));
+        if (art === 'park') { setz('baum', x + a * 62, y + b * 58, rnd(3)); setz('busch', x + a * 28, y + b * 66, rnd(2)); setz('bank', x + a * 24, y + b * 24, 0); }
+        if (art === 'markt') { setz('stand', x + a * 48, y + b * 46, rnd(3)); setz('kiste', x + a * 14, y + b * 78, 0); setz('kiste', x + a * 84, y + b * 14, 0); }
+        if (art === 'turm') { setz('busch', x + a * 78, y + b * 72, rnd(2)); setz('kiste', x + a * 78, y + b * 40, 0); }
+      }
+      if (art === 'turm') setz('turm', x, y, rnd(3));
+      if (art === 'markt') setz('baum', x, y, rnd(3));
+      for (let i = -2; i <= 2; i++) { setz('poller', x + i * 34, y + 102, 0); if (i) setz('poller', x - 102, y + i * 34, 0); }
+      for (let i = 0; i < 3; i++) { const quer = rnd(2); setz('mensch', x + (quer ? rnd(160) - 80 : 94), y + (quer ? 92 : rnd(160) - 80), rnd(4), { quer, tempo: (rnd(2) ? 1 : -1) * (12 + rnd(14)), von: (quer ? x : y) - 90, bis: (quer ? x : y) + 90 }); }
+    }
+    for (let i = 0; i <= LOCH_BLOECKE; i++) for (let k = 0; k < 5; k++) {
+      const s = k % 2 ? 1 : -1, m = i * LOCH_RASTER + 42, o = 100 + k * 370 + rnd(120), f = 45 + rnd(40);
+      setz('auto', o, m + s * 19, rnd(4), { quer: 1, tempo: s * f, von: 30, bis: LOCH_WELT - 30, ring: 1 });
+      if (k % 2 === 0 || i % 2) setz('auto', m - s * 19, o, 4 + rnd(4), { quer: 0, tempo: s * f, von: 30, bis: LOCH_WELT - 30, ring: 1 });
+    }
+  }
+  passt(l) { let n = 0; while (n < LOCH_ARTEN.length && LOCH_DINGE[LOCH_ARTEN[n]].r < l.R * .92) n++; return n; }
+  bild(x, y) { return [300 + (x - this.kamX) * this.zoom, 375 + (y - this.kamY) * LOCH_KIPP * this.zoom]; }
+  zeig(x, y) { if (Number.isFinite(x) && Number.isFinite(y)) this.maus = [x, y]; }
+  klick(x, y) { this.zeig(x, y); }
+  taste(code, unten) {
+    const k = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'o', KeyW: 'o', ArrowDown: 'u', KeyS: 'u' }[code];
+    if (k) { this.tasten[k] = unten ? 1 : 0; if (unten) this.maus = null; }
+  }
+  wachse(l, v) { l.masse += v; l.R = LOCH_START * Math.sqrt(1 + l.masse / 85); if (l.R > 105) l.R = 105 + (l.R - 105) * .3; }
+  denke(l) {
+    l.denk = .35 + Math.random() * .3; let best = 0;
+    for (const o of this.loecher) {
+      if (o === l || o.tot) continue; const e = Math.hypot(o.x - l.x, o.y - l.y);
+      if (o.R > l.R * 1.1 && !l.schutz && e < o.R + l.R + 90) { l.zx = clamp(l.x + (l.x - o.x) * 3, 30, LOCH_WELT - 30); l.zy = clamp(l.y + (l.y - o.y) * 3, 30, LOCH_WELT - 30); return; }
+      if (l.R > o.R * 1.15 && !o.schutz && e < 260) { const w = (15 + o.masse * .15) / (e + 60); if (w > best) { best = w; l.zx = o.x; l.zy = o.y; } }
+    }
+    for (const d of this.dinge) {
+      if (d.weg || d.fall || d.r > l.R * .92) continue;
+      const w = LOCH_DINGE[d.art].v * (d.art === this.lustArt ? 3 : 1) / (Math.hypot(d.x - l.x, d.y - l.y) + 45) * (.75 + Math.random() * .5);
+      if (w > best) { best = w; l.zx = d.x; l.zy = d.y; }
+    }
+    if (!best) { l.zx = rnd(LOCH_WELT); l.zy = rnd(LOCH_WELT); }
+  }
+  friss(l, d) {
+    const a = LOCH_DINGE[d.art], p = a.v * (d.art === this.lustArt ? 3 : 1);
+    d.fall = .001; d.loch = l; l.punkte += p; this.wachse(l, a.v);
+    if (!l.ich) return;
+    const [x, y] = this.bild(l.x, l.y);
+    if (p > 2) this.fx.text(x + rnd(40) - 20, y - 20 - l.R * this.zoom * .6, '+' + p, p > a.v ? '#ffe066' : '#fff', clamp(15 + p * .3, 16, 38));
+    if (a.v >= 40) { this.fx.ruettel = Math.min(1, a.v / 110); this.fx.funken(x, y, '#e8d5b5', 22); }
+    if (!this.env.demo && this.tonSperre <= 0) { this.tonSperre = .06; const f = 620 / Math.sqrt(a.r / 5); Ton.ton(f, .14, 'sine', .13, 0, f * .45); }
+    const s = this.passt(l);
+    if (s > this.stufe) { this.stufe = s; this.fx.text(300, 210, `Jetzt passen ${LOCH_DINGE[LOCH_ARTEN[s - 1]].name}!`, l.farbe, 28); this.fx.ring(x, y, l.farbe, l.R * this.zoom); if (!this.env.demo) Ton.bonus(); }
+  }
+  schluckLoch(g, k) {
+    const p = 30 + Math.round(k.masse * .25); g.punkte += p; this.wachse(g, 10 + k.masse * .2);
+    k.tot = 3; k.vx = k.vy = 0; const [x, y] = this.bild(k.x, k.y);
+    if (g.ich || k.ich) { this.fx.funken(x, y, k.farbe, 40, 260); this.fx.ruettel = 1; if (!this.env.demo) g.ich ? Ton.bonus() : Ton.weg(); }
+    if (g.ich) this.fx.text(x, y - 40, `${k.name} verschluckt! +${p}`, '#ffe066', 24);
+    if (k.ich) this.fx.text(300, 300, `${g.name} hat dich verschluckt`, '#ff8f8f', 26);
+  }
+  zurueck(l) {
+    let best = -1;
+    for (let i = 0; i < 12; i++) {
+      const x = rnd(LOCH_BLOECKE + 1) * LOCH_RASTER + 42, y = rnd(LOCH_BLOECKE + 1) * LOCH_RASTER + 42;
+      const e = Math.min(...this.loecher.map(o => o === l || o.tot ? 9999 : Math.hypot(o.x - x, o.y - y) - o.R)); if (e > best) { best = e; l.x = x; l.y = y; }
+    }
+    l.tot = 0; l.schutz = 3; l.denk = 0; l.masse *= .65; this.wachse(l, 0); if (l.ich) this.stufe = this.passt(l);
+  }
+  schluss() {
+    this.ordne(); const platz = this.rang.indexOf(this.ich) + 1;
+    if (this.env.demo) return this.beginn();
+    this.over = true; this.endeText = platz === 1 ? 'Platz 1: Die Insel ist dein!' : `Platz ${platz} von ${this.loecher.length}`;
+    platz === 1 ? Ton.bonus() : Ton.ende();
+  }
+  ordne() { this.rang.sort((a, b) => b.punkte - a.punkte); this.score = this.ich.punkte; }
+  update(dt) {
+    dt = Math.min(dt, 1 / 30); this.fx.step(dt); if (this.over) return;
+    this.t += dt; this.zeit -= dt; this.tonSperre -= dt;
+    if (this.zeit <= 0) { this.zeit = 0; return this.schluss(); }
+    if (!this.env.demo && this.zeit < 10 && Math.ceil(this.zeit) !== Math.ceil(this.zeit + dt)) Ton.klick();
+    // Heißhunger: eine Sorte zählt zeitweise dreifach
+    if ((this.lustZeit -= dt) <= 0) {
+      if (this.lustArt) { this.lustArt = null; this.lustZeit = 10; }
+      else { const n = clamp(this.passt(this.ich), 3, LOCH_ARTEN.length); this.lustArt = LOCH_ARTEN[n - 1 - rnd(3)]; this.lustZeit = 12; this.fx.text(300, 170, `Heißhunger: ${LOCH_DINGE[this.lustArt].name} ×3`, '#ffe066', 28); if (!this.env.demo) Ton.ton(740, .2, 'sine', .12); }
+    }
+    for (const l of this.loecher) {
+      if (l.tot) { if ((l.tot -= dt) <= 0) this.zurueck(l); continue; }
+      l.schutz = Math.max(0, l.schutz - dt);
+      let ax = 0, ay = 0;
+      if (l.ich && !this.env.demo) {
+        const k = this.tasten; ax = k.r - k.l; ay = k.u - k.o;
+        if (!ax && !ay && this.maus) { const [x, y] = this.bild(l.x, l.y); ax = (this.maus[0] - x) / 55; ay = (this.maus[1] - y) / 55 / LOCH_KIPP; if (Math.hypot(ax, ay) < .15) ax = ay = 0; }
+      } else { if ((l.denk -= dt) <= 0) this.denke(l); ax = (l.zx - l.x) / 25; ay = (l.zy - l.y) / 25; }
+      const n = Math.max(1, Math.hypot(ax, ay)), v = (135 + l.R * 1.1) * l.tempo, f = Math.min(1, dt * 9);
+      l.vx += (ax / n * v - l.vx) * f; l.vy += (ay / n * v - l.vy) * f;
+      l.x = clamp(l.x + l.vx * dt, 10, LOCH_WELT - 10); l.y = clamp(l.y + l.vy * dt, 10, LOCH_WELT - 10);
+    }
+    for (const d of this.dinge) {
+      if (d.weg) {
+        if ((d.weg -= dt) <= 0) { d.weg = 0; if (this.loecher.some(l => Math.hypot(l.x - d.sx, l.y - d.sy) < l.R + d.r + 60)) d.weg = 2; else { d.x = d.sx; d.y = d.sy; d.neu = .4; } }
+        continue;
+      }
+      if (d.fall) {
+        d.fall += dt * (d.r > 30 ? 1.7 : 2.6); const l = d.loch, z = Math.min(1, dt * 9); d.x += (l.x - d.x) * z; d.y += (l.y - d.y) * z;
+        if (d.fall >= 1 || l.tot) { d.fall = 0; d.loch = null; d.weg = 28 + rnd(15); }
+        continue;
+      }
+      if (d.neu) d.neu = Math.max(0, d.neu - dt);
+      if (d.tempo) {
+        const a = d.quer ? 'x' : 'y'; d[a] += d.tempo * dt;
+        if (d.tempo > 0 ? d[a] > d.bis : d[a] < d.von) { if (d.ring) { d[a] = d.tempo > 0 ? d.von : d.bis; d.neu = .4; } else d.tempo = -d.tempo; }
+      }
+      for (const l of this.loecher) {
+        if (l.tot || d.r > l.R * .92) continue;
+        const dx = d.x - l.x, dy = d.y - l.y, w = l.R - d.r * .35; if (dx * dx + dy * dy < w * w) { this.friss(l, d); break; }
+      }
+    }
+    for (const a of this.loecher) for (const b of this.loecher)
+      if (a !== b && !a.tot && !b.tot && !b.schutz && a.R > b.R * 1.1 && Math.hypot(a.x - b.x, a.y - b.y) < a.R - b.R * .25) this.schluckLoch(a, b);
+    this.ordne();
+    const i = this.ich, z = Math.min(1, dt * 6); this.zoom += (clamp(1.55 * Math.pow(LOCH_START / i.R, .55), .62, 1.55) - this.zoom) * Math.min(1, dt * 2);
+    this.kamX += (i.x - this.kamX) * z; this.kamY += (i.y - this.kamY) * z;
+  }
+  ding(g, d) {
+    const y = d.y * LOCH_KIPP, b = lochBild(d.art, d.v % 12);
+    if (!d.fall && !d.neu) { g.drawImage(b, d.x - 80, y - 170, 160, 210); return; }
+    const s = d.fall ? 1 - d.fall * .35 : 1 - d.neu * 2.5;
+    g.save(); g.translate(d.x, y + (d.fall ? d.fall * d.fall * (d.r * 2.4 + 30) : 0)); if (d.fall) g.rotate((d.v % 2 ? 1 : -1) * d.fall * .5); g.scale(s, s); g.drawImage(b, -80, -170, 160, 210); g.restore();
+  }
+  draw(g) {
+    const K = LOCH_KIPP, Z = this.zoom, W = LOCH_WELT, sch = 'Bahnschrift, "Segoe UI", sans-serif';
+    g.save(); g.beginPath(); g.roundRect(0, 0, 600, 700, 18); g.clip();
+    g.fillStyle = '#1b4a70'; g.fillRect(0, 0, 600, 700);
+    g.save();
+    if (this.fx.ruettel && !this.over) g.translate((Math.random() - .5) * this.fx.ruettel * 10, (Math.random() - .5) * this.fx.ruettel * 10);
+    g.translate(300, 375); g.scale(Z, Z); g.translate(-this.kamX, -this.kamY * K);
+    const x0 = this.kamX - 300 / Z, x1 = this.kamX + 300 / Z, y0 = this.kamY - 375 / Z / K, y1 = this.kamY + 325 / Z / K;
+    // Insel, Straßen, Blöcke
+    g.fillStyle = '#123451'; g.beginPath(); g.roundRect(-34, -34 * K + 20, W + 68, (W + 68) * K, 40); g.fill();
+    g.fillStyle = '#d8bd8a'; g.beginPath(); g.roundRect(-34, -34 * K, W + 68, (W + 68) * K, 40); g.fill();
+    g.fillStyle = '#4a527a'; g.fillRect(0, 0, W, W * K);
+    g.strokeStyle = 'rgba(255,236,170,.5)'; g.lineWidth = 2.5; g.setLineDash([16, 18]); g.beginPath();
+    for (let i = 0; i <= LOCH_BLOECKE; i++) { const m = i * LOCH_RASTER + 42; if (m > x0 && m < x1) { g.moveTo(m, 0); g.lineTo(m, W * K); } if (m > y0 && m < y1) { g.moveTo(0, m * K); g.lineTo(W, m * K); } }
+    g.stroke(); g.setLineDash([]);
+    for (const b of this.bloecke) {
+      if (b.x + 110 < x0 || b.x - 110 > x1 || b.y + 110 < y0 || b.y - 110 > y1) continue;
+      g.fillStyle = '#343b60'; g.beginPath(); g.roundRect(b.x - 108, (b.y - 108) * K + 4, 216, 216 * K, 12); g.fill();
+      g.fillStyle = '#a9afd0'; g.beginPath(); g.roundRect(b.x - 108, (b.y - 108) * K, 216, 216 * K, 12); g.fill();
+      g.fillStyle = { park: '#5fa57a', wohnen: '#86b27c', markt: '#cda98c', turm: '#8e95bd' }[b.art]; g.beginPath(); g.roundRect(b.x - 86, (b.y - 86) * K, 172, 172 * K, 8); g.fill();
+      if (b.art === 'park') { g.fillStyle = '#4bb3d4'; g.beginPath(); g.ellipse(b.x, b.y * K, 17, 12, 0, 0, 6.283); g.fill(); }
+    }
+    // Löcher: Schacht, dann was gerade hineinfällt, bis zum vorderen Rand abgeschnitten
+    const da = this.loecher.filter(l => !l.tot && l.x + l.R > x0 - 20 && l.x - l.R < x1 + 20 && l.y + l.R > y0 - 20 && l.y - l.R < y1 + 20).sort((a, b) => a.R - b.R);
+    for (const l of da) {
+      const y = l.y * K, R = l.R;
+      g.globalAlpha = l.schutz ? .55 + Math.sin(this.t * 14) * .25 : 1;
+      g.fillStyle = l.farbe; g.beginPath(); g.ellipse(l.x, y, R + 4, (R + 4) * K, 0, 0, 6.283); g.fill();
+      g.globalAlpha = 1; g.fillStyle = '#4b3550'; g.beginPath(); g.ellipse(l.x, y, R, R * K, 0, 0, 6.283); g.fill();
+      g.save(); g.clip(); g.fillStyle = '#2a1c38'; g.beginPath(); g.ellipse(l.x, y + R * .16, R, R * K, 0, 0, 6.283); g.fill(); g.fillStyle = '#0a0714'; g.beginPath(); g.ellipse(l.x, y + R * .34, R, R * K, 0, 0, 6.283); g.fill(); g.restore();
+    }
+    for (const l of da) {
+      let offen = false;
+      for (const d of this.dinge) if (d.fall && d.loch === l) {
+        if (!offen) { offen = true; const y = l.y * K, R = l.R; g.save(); g.beginPath(); g.moveTo(l.x + R, y); g.ellipse(l.x, y, R, R * K, 0, 0, Math.PI); g.lineTo(l.x - R - 60, y - 260); g.lineTo(l.x + R + 60, y - 260); g.closePath(); g.clip(); }
+        this.ding(g, d);
+      }
+      if (offen) g.restore();
+    }
+    const sicht = this.dinge.filter(d => !d.weg && !d.fall && d.x > x0 - 70 && d.x < x1 + 70 && d.y > y0 - 50 && d.y < y1 + 200).sort((a, b) => a.y - b.y);
+    for (const d of sicht) this.ding(g, d);
+    if (this.lustArt) {
+      g.fillStyle = '#ffe066'; g.beginPath(); const h = { turm: 160, haus: 75, baum: 60, laterne: 58, stand: 56 }[this.lustArt] || 36, w = Math.sin(this.t * 7) * 4;
+      for (const d of sicht) if (d.art === this.lustArt) { const y = d.y * K - h + w; g.moveTo(d.x - 7, y - 10); g.lineTo(d.x + 7, y - 10); g.lineTo(d.x, y); }
+      g.fill();
+    }
+    // Umriss und Name liegen über den Häusern, damit man jedes Loch findet
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    for (const l of da) {
+      const gefahr = !l.ich && l.R > this.ich.R * 1.1;
+      g.globalAlpha = .75; g.strokeStyle = l.farbe; g.lineWidth = 2.5 / Z; g.beginPath(); g.ellipse(l.x, l.y * K, l.R + 3, (l.R + 3) * K, 0, 0, 6.283); g.stroke(); g.globalAlpha = 1;
+      g.font = `700 ${15 / Z}px ${sch}`; g.lineWidth = 4 / Z; g.strokeStyle = 'rgba(8,10,30,.75)'; const s = (gefahr ? '⚠ ' : '') + l.name, y = (l.y + l.R) * K + 15 / Z; g.strokeText(s, l.x, y); g.fillStyle = gefahr ? '#ffb4a8' : '#fff'; g.fillText(s, l.x, y);
+    }
+    g.restore();
+    this.fx.draw(g); this.anzeige(g, sch); g.restore();
+  }
+  anzeige(g, sch) {
+    const feldchen = (x, y, w, h) => { g.fillStyle = 'rgba(10,13,38,.68)'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); };
+    const s = Math.ceil(this.zeit), knapp = s <= 10; g.textBaseline = 'middle';
+    feldchen(250, 10, 100, 40); g.textAlign = 'center'; g.font = `800 26px ${sch}`; g.fillStyle = knapp ? '#ff8f8f' : '#fff'; g.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 300, 31);
+    if (this.lustArt) { feldchen(195, 56, 210, 26); g.font = `700 14px ${sch}`; g.fillStyle = '#ffe066'; g.fillText(`${LOCH_DINGE[this.lustArt].name} ×3  (${Math.ceil(this.lustZeit)} s)`, 300, 70); }
+    feldchen(424, 10, 166, 132);
+    this.rang.forEach((l, i) => {
+      const y = 25 + i * 20.5; g.font = `${l.ich ? 800 : 600} 14px ${sch}`; g.fillStyle = l.farbe; g.globalAlpha = l.tot ? .45 : 1;
+      g.textAlign = 'left'; g.fillText(`${i + 1}. ${l.name}`, 434, y); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(zahlText(l.punkte), 580, y);
+    }); g.globalAlpha = 1;
+    // Fortschritt bis zur nächsten Sorte
+    const n = this.passt(this.ich), naechst = LOCH_DINGE[LOCH_ARTEN[n]];
+    feldchen(10, 10, 176, 44); g.textAlign = 'left'; g.font = `700 13px ${sch}`; g.fillStyle = '#fff'; g.fillText(naechst ? `Bald: ${naechst.name}` : 'Alles passt hinein!', 20, 25);
+    const von = n ? LOCH_DINGE[LOCH_ARTEN[n - 1]].r : 0, q = naechst ? clamp((this.ich.R * .92 - von) / (naechst.r - von), 0, 1) : 1;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(20, 38, 156, 7); g.fillStyle = this.ich.farbe; g.fillRect(20, 38, 156 * q, 7);
+    // Kleine Inselkarte
+    feldchen(10, 606, 84, 84); const f = 76 / LOCH_WELT;
+    for (const l of this.loecher) if (!l.tot) { g.fillStyle = l.farbe; g.beginPath(); g.arc(14 + l.x * f, 610 + l.y * f, Math.max(2.5, l.R * f * 1.4), 0, 6.283); g.fill(); if (l.ich) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); } }
+    if (this.ich.tot && !this.over) { g.textAlign = 'center'; g.font = `800 22px ${sch}`; g.fillStyle = '#fff'; g.fillText(`Weiter in ${Math.ceil(this.ich.tot)} …`, 300, 420); }
   }
 }
 
@@ -875,7 +1494,7 @@ class Lagerrobbi {
     const z = this.zuege.pop(); if (!z) return;
     this.r = this.vr = z.r; this.stapel = z.stapel; this.flug = null; this.bruch = -1;
   }
-  taste(code) { if (code in RICHTUNG) this.schieb(RICHTUNG[code]); else if (code === 'KeyZ' || code === 'Backspace') this.bonus('zurueck'); else if (code === 'KeyR') this.bonus('neu'); }
+  taste(code, unten) { if (!unten) return; if (code in RICHTUNG) this.schieb(RICHTUNG[code]); else if (code === 'KeyZ' || code === 'Backspace') this.bonus('zurueck'); else if (code === 'KeyR') this.bonus('neu'); }
   wisch(d) { this.schieb(d); }
   speichern() { if (!this.env.demo && !this.over) { Store.d.stand.robbi = { level: this.level, score: this.score }; Store.save(); } }
   update(dt) {
@@ -966,6 +1585,573 @@ class Lagerrobbi {
     if (LAGER[this.level].tipp) { g.fillStyle = '#ffe066'; g.fillText(LAGER[this.level].tipp, 14, 566); }
     this.fx.draw(g);
     g.restore();
+  }
+}
+
+// ───────────────────────── Glimmlinge: leuchtende Raupen in der Mooshöhle ─────────────────────────
+const GLIMM_FARBEN = [['#ffb347', '#b3541e'], ['#7dfcb0', '#1f8a5b'], ['#ff7eb6', '#9c2f6b'], ['#8fd3ff', '#2f5fa8'], ['#d7a6ff', '#6a3fb0'], ['#f4f06a', '#8f8a1a'], ['#ff8a70', '#a12f3a'], ['#8ff0e6', '#1f7480']];
+const GLIMM_NAMEN = ['Brummel', 'Fussel', 'Knorpel', 'Zwirbel', 'Mooshilde', 'Krümel', 'Nudelbert', 'Schlurf', 'Tapsi', 'Wackelpeter', 'Pilzgeist', 'Funzel', 'Raupert', 'Lumina', 'Kringel', 'Borstel'];
+const GLIMM_ABSTAND = 8, GLIMM_TAU = Math.PI * 2;
+const glimmWinkel = a => { a = (a + Math.PI) % GLIMM_TAU; return (a < 0 ? a + GLIMM_TAU : a) - Math.PI; };
+const glimmBilder = {};
+// Leuchtpunkt einmal malen, danach nur noch als Bild kopieren
+function glimmPunkt(farbe) {
+  if (glimmBilder[farbe]) return glimmBilder[farbe];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const g = cv.getContext('2d');
+  const v = g.createRadialGradient(24, 24, 1, 24, 24, 23); v.addColorStop(0, '#fff'); v.addColorStop(.22, farbe); v.addColorStop(.45, farbe + '66'); v.addColorStop(1, farbe + '00');
+  g.fillStyle = v; g.fillRect(0, 0, 48, 48);
+  return glimmBilder[farbe] = cv;
+}
+// Moosboden als nahtlose Kachel
+function glimmBoden() {
+  if (glimmBilder.boden) return glimmBilder.boden;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+  g.fillStyle = '#12241f'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 26; i++) {
+    const r = 6 + rnd(24), x = r + rnd(256 - 2 * r), y = r + rnd(256 - 2 * r);
+    g.fillStyle = i % 3 ? 'rgba(48,92,70,.28)' : 'rgba(6,14,14,.4)'; g.beginPath(); g.ellipse(x, y, r, r * .7, 0, 0, GLIMM_TAU); g.fill();
+  }
+  g.strokeStyle = 'rgba(120,190,140,.22)'; g.lineWidth = 2;
+  for (let i = 0; i < 22; i++) { const x = 10 + rnd(236), y = 12 + rnd(236); g.beginPath(); g.moveTo(x - 4, y - 7); g.lineTo(x, y); g.lineTo(x + 5, y - 8); g.stroke(); }
+  return glimmBilder.boden = cv;
+}
+
+class Glimmlinge {
+  constructor(env) { this.env = env; this.W = 600; this.H = 700; this.over = false; this.start(); if (!env.demo) env.hinweis('Antippen oder Leertaste: Sprint (kostet Länge)'); }
+  start() {
+    this.fx = new Effekte(); this.score = 0; this.t = 0; this.zoom = 1; this.radius = this.env.demo ? 1000 : 1500; this.punkteSoll = this.env.demo ? 260 : 520;
+    this.links = this.rechts = this.lauf = 0; this.tippT = 0; this.zeigWeg = 0; this.mausX = this.mausY = null; this.totT = 0; this.opfer = 0; this.rangT = 0; this.tonT = 0;
+    this.futter = []; this.wuermer = [];
+    for (let i = 0; i < this.punkteSoll; i++) this.streue();
+    for (let i = 0; i < 4; i++) this.goldfliege();
+    this.ich = this.neuerWurm('Du', 0, 40, 0, 0); this.ich.ki = this.env.demo;
+    const n = this.env.demo ? 8 : 15;
+    for (let i = 0; i < n; i++) this.neuerBot(i);
+    this.cx = this.ich.x; this.cy = this.ich.y; this.rangliste();
+  }
+  ort(rand = 60) { const a = Math.random() * GLIMM_TAU, r = Math.sqrt(Math.random()) * (this.radius - rand); return [Math.cos(a) * r, Math.sin(a) * r]; }
+  streue() { const [x, y] = this.ort(30); this.futter.push({ x, y, w: 1, f: GLIMM_FARBEN[rnd(8)][0], ph: Math.random() * 6 }); }
+  goldfliege() { const [x, y] = this.ort(150); this.futter.push({ x, y, w: 15, f: '#ffd23f', ph: Math.random() * 6, gold: true, a: Math.random() * 6 }); }
+  neuerWurm(name, farbe, masse, x, y) {
+    const w = { name, farbe: GLIMM_FARBEN[farbe % 8], m: masse, x, y, a: Math.random() * GLIMM_TAU, p: [{ x, y }], schutz: 2.5, sprint: false, ki: true, kiT: Math.random() * .1, mut: Math.random(), zielA: 0, kost: 0, r: 10, lang: 0 };
+    w.zielA = w.a; this.masse(w); this.rahmen(w); this.wuermer.push(w); return w;
+  }
+  neuerBot(i) {
+    // Der freieste von einigen Zufallsorten, damit niemand direkt vor einem Kopf auftaucht
+    let ort = null, frei = -1;
+    for (let k = 0; k < 8; k++) {
+      const o = this.ort(200); let d = 1e9;
+      for (const w of this.wuermer) for (let j = 0; j < w.p.length; j += 4) d = Math.min(d, Math.hypot(w.p[j].x - o[0], w.p[j].y - o[1]));
+      if (d > frei) { frei = d; ort = o; }
+    }
+    this.neuerWurm(GLIMM_NAMEN[i % GLIMM_NAMEN.length], 1 + i % 7, 25 + Math.random() ** 2 * 260, ort[0], ort[1]).nr = i;
+  }
+  masse(w) { w.r = 9 + Math.min(15, Math.sqrt(w.m) * .5); w.lang = Math.min(6000, 14 * Math.pow(w.m, .75)); }
+  rahmen(w) {
+    let a = w.x, b = w.x, c = w.y, d = w.y;
+    for (const p of w.p) { if (p.x < a) a = p.x; else if (p.x > b) b = p.x; if (p.y < c) c = p.y; else if (p.y > d) d = p.y; }
+    w.x0 = a; w.x1 = b; w.y0 = c; w.y1 = d;
+  }
+  zeig(x, y) {
+    if (y === undefined) return;
+    const weg = this.mausX === null ? 99 : Math.hypot(x - this.mausX, y - this.mausY);
+    if (weg < 2) return;
+    this.zeigWeg += Math.min(weg, 8); this.mausX = x; this.mausY = y; this.tasten = false;
+  }
+  // Loslassen nach dem Ziehen ist nur Lenken, ein kurzer Tipp ist Sprint
+  klick(x, y) { this.zeig(x, y); if (this.zeigWeg < 45) this.tippT = Math.min(3, this.tippT + 1.1); }
+  taste(code, unten) {
+    const v = unten ? 1 : 0;
+    if (code === 'ArrowLeft' || code === 'KeyA') { this.links = v; this.tasten = true; } else if (code === 'ArrowRight' || code === 'KeyD') { this.rechts = v; this.tasten = true; }
+    else if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') this.lauf = v;
+  }
+  denke(w) {
+    const sicht = 130 + w.r * 5, nah = [];
+    for (const o of this.wuermer) {
+      if (o === w || o.x1 < w.x - sicht || o.x0 > w.x + sicht || o.y1 < w.y - sicht || o.y0 > w.y + sicht) continue;
+      for (let i = o.p.length - 1; i >= 0; i -= 2) { const dx = o.p[i].x - w.x, dy = o.p[i].y - w.y; if (dx * dx + dy * dy < sicht * sicht) nah.push(dx, dy, o.r); }
+      for (const s of [30, 65, 100]) nah.push(o.x + Math.cos(o.a) * s - w.x, o.y + Math.sin(o.a) * s - w.y, o.r);
+    }
+    const frei = a => {
+      const c = Math.cos(a), s = Math.sin(a); let f = sicht;
+      for (let i = 0; i < nah.length; i += 3) { const l = nah[i] * c + nah[i + 1] * s; if (l > 0 && l < f && Math.abs(nah[i] * s - nah[i + 1] * c) < w.r + nah[i + 2] + 12) f = l; }
+      for (let l = 40; l < f; l += 30) if (Math.hypot(w.x + c * l, w.y + s * l) > this.radius - w.r - 15) f = l;
+      return f;
+    };
+    // Wunschrichtung: Futter, oder einem schwächeren Kopf den Weg abschneiden
+    let wunsch = w.a, best = 0; w.sprint = false;
+    for (const f of this.futter) {
+      const dx = f.x - w.x, dy = f.y - w.y, d = Math.hypot(dx, dy); if (d > 420) continue;
+      const a = Math.atan2(dy, dx), wert = (f.w + .5) / (d + 30 + Math.abs(glimmWinkel(a - w.a)) * 70);
+      if (wert > best) { best = wert; wunsch = a; w.sprint = f.w > 4 && d > 90 && w.m > 60; }
+    }
+    if (!best) wunsch = Math.atan2(-w.y, -w.x);
+    if (w.mut > .55 && w.m > 60) for (const o of this.wuermer) {
+      if (o === w || o.schutz > 0) continue;
+      const d = Math.hypot(o.x - w.x, o.y - w.y);
+      if (d < 300 && o.m < w.m * 1.5) { wunsch = Math.atan2(o.y + Math.sin(o.a) * 140 - w.y, o.x + Math.cos(o.a) * 140 - w.x); w.sprint = w.mut > .75 && d > 70; break; }
+    }
+    if (frei(wunsch) < sicht * .75 || frei(w.a) < sicht * .4) {
+      let gut = -1e9; w.sprint = false;
+      for (let k = -5; k <= 5; k++) { const a = w.a + k * .45, n = frei(a) - Math.abs(k) * 5 - Math.abs(glimmWinkel(a - wunsch)) * 8; if (n > gut) { gut = n; wunsch = a; } }
+    }
+    w.zielA = wunsch;
+  }
+  bewege(w, dt) {
+    w.schutz = Math.max(0, w.schutz - dt);
+    if (w.ki) { if ((w.kiT -= dt) <= 0) { w.kiT = .09 + Math.random() * .04; this.denke(w); } }
+    else {
+      if (this.tasten) w.zielA = w.a + (this.rechts - this.links) * 1.2;
+      else if (this.mausX !== null) { const dx = this.mausX - this.W / 2, dy = this.mausY - this.H / 2; if (Math.hypot(dx, dy) > 12) w.zielA = Math.atan2(dy, dx); }
+      this.tippT = Math.max(0, this.tippT - dt); w.sprint = this.lauf > 0 || this.tippT > 0;
+    }
+    w.rennt = w.sprint && w.m > 22;
+    if (w.rennt) {
+      const k = (7 + w.m * .025) * dt; w.m -= k; w.kost += k;
+      if (w.kost > 2.5) { w.kost = 0; const e = w.p[0]; this.futter.push({ x: e.x, y: e.y, w: 1.4, f: w.farbe[0], ph: 0 }); }
+    }
+    this.masse(w);
+    const dreh = 4.6 / (1 + (w.r - 9) / 22) * dt; w.a = glimmWinkel(w.a + clamp(glimmWinkel(w.zielA - w.a), -dreh, dreh));
+    const v = (w.rennt ? 290 : 155) * dt; w.x += Math.cos(w.a) * v; w.y += Math.sin(w.a) * v;
+    let l = w.p[w.p.length - 1], d = Math.hypot(w.x - l.x, w.y - l.y);
+    while (d >= GLIMM_ABSTAND) { l = { x: l.x + (w.x - l.x) / d * GLIMM_ABSTAND, y: l.y + (w.y - l.y) / d * GLIMM_ABSTAND }; w.p.push(l); d -= GLIMM_ABSTAND; }
+    const zuViel = w.p.length - Math.max(4, Math.round(w.lang / GLIMM_ABSTAND)); if (zuViel > 0) w.p.splice(0, Math.min(zuViel, 4));
+    this.rahmen(w);
+  }
+  friss(w, dt) {
+    const weit = w.r + 34, nah = w.r + 6;
+    for (const f of this.futter) {
+      const dx = w.x - f.x, dy = w.y - f.y; if (f.weg || dx > weit || dx < -weit || dy > weit || dy < -weit) continue;
+      const d = Math.hypot(dx, dy); if (d > weit) continue;
+      if (d > nah) { const z = Math.min(1, 380 * dt / d); f.x += dx * z; f.y += dy * z; continue; }
+      f.weg = true; w.m += f.w;
+      if (w !== this.ich) continue;
+      this.score += f.gold ? 50 : Math.ceil(f.w);
+      if (f.gold) { this.fx.text(f.x, f.y - 20, '+50', '#ffd23f', 26); this.fx.funken(f.x, f.y, '#ffd23f', 18); if (!this.env.demo) Ton.bonus(); }
+      else if (!this.env.demo && this.tonT <= 0) { this.tonT = .08; Ton.ton(480 + Math.random() * 260, .06, 'sine', .05); }
+    }
+  }
+  // Wen trifft der Kopf? Liefert den anderen Wurm, 'rand' oder null
+  stoss(w) {
+    if (Math.hypot(w.x, w.y) > this.radius - w.r * .6) return 'rand';
+    if (w.schutz) return null;
+    for (const o of this.wuermer) {
+      const n = w.r * .55 + o.r * .9;
+      if (o === w || o.schutz || o.x1 < w.x - n || o.x0 > w.x + n || o.y1 < w.y - n || o.y0 > w.y + n) continue;
+      for (const p of o.p) { const dx = p.x - w.x, dy = p.y - w.y; if (dx * dx + dy * dy < n * n) return o; }
+    }
+    return null;
+  }
+  zerfalle(w, durch) {
+    w.tot = true;
+    const n = clamp(Math.floor(w.p.length / 2), 6, 60), wert = Math.max(1, w.m * .7 / n);
+    for (let i = 0; i < n; i++) { const p = w.p[Math.floor(i / n * w.p.length)]; this.futter.push({ x: p.x + (Math.random() - .5) * w.r * 1.6, y: p.y + (Math.random() - .5) * w.r * 1.6, w: wert, f: w.farbe[i % 5 ? 0 : 1], ph: Math.random() * 6 }); }
+    const sichtbar = Math.hypot(w.x - this.cx, w.y - this.cy) < 500 / this.zoom;
+    if (sichtbar) { for (let i = 0; i < 5; i++) { const p = w.p[Math.floor(i / 5 * w.p.length)]; this.fx.funken(p.x, p.y, w.farbe[0], 9); } this.fx.ring(w.x, w.y, w.farbe[0], w.r * 2); }
+    if (w === this.ich) {
+      this.totT = 1.3; this.fx.ruettel = 1; const platz = this.rang.indexOf(w) + 1;
+      this.endeText = durch === 'rand' ? 'In die Dornen gekrochen!' : `Zerfallen an ${durch.name}!`; if (platz) this.endeText += ` Platz ${platz}, Länge ${Math.round(w.m)}`;
+      if (!this.env.demo) Ton.weg();
+    } else if (durch === this.ich && !this.ich.tot) {
+      this.opfer++; const p = 50 + Math.round(w.m / 2); this.score += p;
+      this.fx.text(this.ich.x, this.ich.y - 50, `${w.name} erwischt! +${p}`, '#ffe066', 26); if (!this.env.demo) Ton.merge(8 + this.opfer % 6);
+    }
+  }
+  rangliste() { this.rang = this.wuermer.slice().sort((a, b) => b.m - a.m); }
+  update(dt) {
+    dt = clamp(dt, 0, 1 / 30); this.fx.step(dt);
+    if (this.over) return;
+    this.t += dt; this.tonT -= dt; this.zeigWeg *= Math.exp(-7 * dt);
+    for (const w of this.wuermer) this.bewege(w, dt);
+    for (const f of this.futter) if (f.gold) {
+      // Goldfliegen schwirren umher und bleiben in der Arena
+      f.a += (Math.random() - .5) * 5 * dt; if (Math.hypot(f.x, f.y) > this.radius - 120) f.a = Math.atan2(-f.y, -f.x);
+      f.x += Math.cos(f.a) * 70 * dt; f.y += Math.sin(f.a) * 70 * dt;
+    }
+    for (const w of this.wuermer) this.friss(w, dt);
+    // Erst alle Stöße sammeln, damit die Reihenfolge niemanden bevorzugt
+    const tote = []; for (const w of this.wuermer) { const o = this.stoss(w); if (o) tote.push([w, o]); }
+    for (const [w, o] of tote) this.zerfalle(w, o);
+    if (tote.length) { this.wuermer = this.wuermer.filter(w => !w.tot); for (const [w] of tote) if (w !== this.ich) this.neuerBot(w.nr); this.rangliste(); }
+    let gold = 0, n = 0; for (const f of this.futter) if (!f.weg) { this.futter[n++] = f; if (f.gold) gold++; } this.futter.length = n;
+    if (gold < 4) this.goldfliege();
+    for (let i = 0; i < 4 && this.futter.length < this.punkteSoll; i++) this.streue();
+    if (this.futter.length > this.punkteSoll + 450) this.futter.splice(0, this.futter.length - this.punkteSoll - 450);
+    if ((this.rangT -= dt) <= 0) { this.rangT = .5; this.rangliste(); }
+    this.cx = this.ich.x; this.cy = this.ich.y; this.zoom += (clamp(1.2 - this.ich.r * .022, .66, 1) - this.zoom) * Math.min(1, dt * 2);
+    if (this.ich.tot && (this.totT -= dt) <= 0) { if (this.env.demo) this.start(); else { this.over = true; Ton.ende(); } }
+  }
+  wurm(g, w) {
+    const p = w.p, n = p.length, r = w.r, spitz = Math.min(7, n - 1), schritt = n > 90 ? 2 : 1;
+    if (w.schutz) g.globalAlpha = .55 + Math.sin(this.t * 14) * .2;
+    const schwanz = plus => { g.beginPath(); for (let i = 0; i < spitz; i++) { const q = r * (.35 + .65 * i / 7) + plus; g.moveTo(p[i].x + q, p[i].y); g.arc(p[i].x, p[i].y, q, 0, GLIMM_TAU); } g.fill(); };
+    // Der Pfad beginnt am Kopf, so wandern die Ringe mit dem Körper mit
+    g.beginPath(); g.moveTo(w.x, w.y); for (let i = n - 1; i > spitz; i -= schritt) g.lineTo(p[i].x, p[i].y); g.lineTo(p[spitz].x, p[spitz].y);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    if (w.rennt) { const alt = g.globalAlpha; g.globalAlpha = .25; g.strokeStyle = w.farbe[0]; g.lineWidth = r * 3.4; g.stroke(); g.globalAlpha = alt; }
+    g.strokeStyle = '#07110f'; g.lineWidth = r * 2 + 5; g.stroke();
+    g.strokeStyle = w.farbe[0]; g.lineWidth = r * 2; g.stroke();
+    g.lineCap = 'butt'; g.strokeStyle = w.farbe[1]; g.lineWidth = r * 1.8; g.setLineDash([r * .45, r * 1.15]); g.stroke(); g.setLineDash([]);
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = r * .5; g.stroke();
+    g.fillStyle = '#07110f'; schwanz(2.5); g.fillStyle = w.farbe[0]; schwanz(0);
+    // Kopf mit Fühlern
+    g.save(); g.translate(w.x, w.y); g.rotate(w.a);
+    const wipp = Math.sin(this.t * 7 + w.mut * 9) * r * .2;
+    g.strokeStyle = w.farbe[1]; g.lineWidth = Math.max(2, r * .18); const glut = glimmPunkt(w.farbe[0]);
+    for (const s of [-1, 1]) { const y = s * (r * 1.05 + wipp * s); g.beginPath(); g.moveTo(r * .6, s * r * .45); g.quadraticCurveTo(r * 1.5, s * r * .4, r * 1.9, y); g.stroke(); g.drawImage(glut, r * 1.9 - r * .6, y - r * .6, r * 1.2, r * 1.2); }
+    g.fillStyle = w.farbe[0]; g.beginPath(); g.arc(0, 0, r * 1.15, 0, GLIMM_TAU); g.fill();
+    for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(r * .4, s * r * .5, r * .38, 0, GLIMM_TAU); g.fill(); g.fillStyle = '#10151f'; g.beginPath(); g.arc(r * .53, s * r * .5, r * .2, 0, GLIMM_TAU); g.fill(); }
+    g.restore(); g.globalAlpha = 1;
+    if (w !== this.ich) { g.font = '700 15px Bahnschrift, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(w.name, w.x, w.y - r - 20); }
+  }
+  draw(g) {
+    const W = this.W, H = this.H, z = this.zoom, R = this.radius;
+    g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 18); g.clip();
+    g.fillStyle = '#0a0709'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, H / 2);
+    if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 14, (Math.random() - .5) * this.fx.ruettel * 14);
+    g.scale(z, z); g.translate(-this.cx, -this.cy);
+    if (!this.muster) this.muster = g.createPattern(glimmBoden(), 'repeat');
+    g.beginPath(); g.arc(0, 0, R, 0, GLIMM_TAU); g.fillStyle = this.muster || '#12241f'; g.fill();
+    const bx = W / 2 / z + 30, by = H / 2 / z + 30, x0 = this.cx - bx, x1 = this.cx + bx, y0 = this.cy - by, y1 = this.cy + by;
+    // Dornenrand, nur wenn er im Bild ist
+    if (Math.hypot(this.cx, this.cy) + Math.hypot(bx, by) > R) {
+      g.strokeStyle = 'rgba(255,70,90,.22)'; g.lineWidth = 44; g.stroke(); g.strokeStyle = '#c23a50'; g.lineWidth = 7; g.stroke();
+      const n = Math.round(R / 5), mitte = Math.atan2(this.cy, this.cx); g.fillStyle = '#c23a50'; g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = i / n * GLIMM_TAU; if (Math.abs(glimmWinkel(a - mitte)) > 1) continue;
+        const b = 9 / R; g.moveTo(Math.cos(a - b) * R, Math.sin(a - b) * R); g.lineTo(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22)); g.lineTo(Math.cos(a + b) * R, Math.sin(a + b) * R);
+      }
+      g.fill();
+    }
+    for (const f of this.futter) {
+      if (f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue;
+      const q = (f.gold ? 26 : 9 + Math.min(12, Math.sqrt(f.w) * 3)) * (1 + Math.sin(this.t * 4 + f.ph) * .13);
+      g.drawImage(glimmPunkt(f.f), f.x - q, f.y - q, q * 2, q * 2);
+      if (f.gold) { const s = 5 + Math.abs(Math.sin(this.t * 22 + f.ph)) * 7; g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(f.x - 7, f.y - 6, s, 4, .6, 0, GLIMM_TAU); g.ellipse(f.x + 7, f.y - 6, s, 4, -.6, 0, GLIMM_TAU); g.fill(); }
+    }
+    for (const w of this.wuermer) if (w.x1 > x0 && w.x0 < x1 && w.y1 > y0 && w.y0 < y1) this.wurm(g, w);
+    this.fx.draw(g);
+    g.restore();
+    // Rangliste
+    const zeilen = this.rang.slice(0, 5), platz = this.rang.indexOf(this.ich); if (platz > 4) zeilen.push(this.ich);
+    g.fillStyle = 'rgba(5,12,12,.6)'; g.beginPath(); g.roundRect(W - 192, 12, 180, 14 + zeilen.length * 21, 10); g.fill();
+    g.textBaseline = 'middle';
+    zeilen.forEach((w, i) => {
+      const y = 30 + i * 21, ich = w === this.ich; g.font = `${ich ? 800 : 600} 15px Bahnschrift, "Segoe UI", sans-serif`; g.fillStyle = ich ? '#ffe066' : w.farbe[0];
+      g.textAlign = 'left'; g.fillText(`${(i === 5 ? platz : i) + 1}. ${w.name}`, W - 182, y); g.textAlign = 'right'; g.fillText(String(Math.round(w.m)), W - 22, y);
+    });
+    g.textAlign = 'left'; g.font = '800 20px Bahnschrift, "Segoe UI", sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(`Länge ${Math.round(this.ich.m)}`, 16, H - 24);
+    if (this.opfer) g.fillText(`Erwischt ${this.opfer}`, 16, H - 50);
+    // Übersichtskarte
+    const k = 46 / R, mx = W - 62, my = H - 62; g.fillStyle = 'rgba(5,12,12,.6)'; g.strokeStyle = '#c23a50'; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 48, 0, GLIMM_TAU); g.fill(); g.stroke();
+    for (const w of this.wuermer) { const ich = w === this.ich; g.fillStyle = ich ? '#fff' : w.farbe[0]; g.beginPath(); g.arc(mx + w.x * k, my + w.y * k, ich ? 4 : 2.5, 0, GLIMM_TAU); g.fill(); }
+    g.restore();
+  }
+}
+
+// ───────────────────────── Kleckskönig: Tintenkleckse auf Rechenpapier ─────────────────────────
+const KLECKS_WELT = 3000, KLECKS_KRUEMEL = 520, KLECKS_DISTELN = 16, KLECKS_TEILE = 8;
+const KLECKS_FARBEN = ['#d9483b', '#e08a1e', '#3f9a4f', '#8b4fc0', '#c23f86', '#1f8f93', '#8a5a34', '#5d6b7d', '#b3a01c', '#4d57c9', '#d2694f', '#2f7a63'];
+const KLECKS_NAMEN = ['Tintus', 'Patzer', 'Sudelheini', 'Löschblatt', 'Krakel', 'Schmierfink', 'Tuschelo', 'Kritzelkarl', 'Farbklops', 'Spritzer', 'Federkiel', 'Pinselina'];
+const KLECKS_STREU = ['#e2574c', '#f0a030', '#49a862', '#4a8fd6', '#a566cf'];
+const klecksRadius = m => 4.5 * Math.sqrt(m);
+class Klecksspiel {
+  constructor(env) {
+    this.env = env; this.W = 600; this.H = 700; this.over = false; this.score = 0; this.neu();
+  }
+  neu() {
+    const W = KLECKS_WELT;
+    this.fx = new Effekte(); this.flecken = []; this.t = 0; this.punkte = 0; this.gross = 20; this.platz = 99; this.erster = false; this.gewarnt = false;
+    this.zx = 300; this.zy = 200; this.l = this.r = this.o = this.u = 0; this.tasten = false; this.listeT = 0;
+    this.krumen = Array.from({ length: KLECKS_KRUEMEL }, () => this.krume({}));
+    this.alle = [];
+    this.ich = { name: this.env.demo ? 'Blaubart' : 'Du', farbe: '#2456a8', ki: this.env.demo, zellen: [], zielX: W / 2, zielY: W / 2, denk: 0 };
+    this.alle.push(this.ich); this.setze(this.ich, this.env.demo ? 60 : 32, W / 2, W / 2);
+    this.disteln = [];
+    for (let i = 0; i < KLECKS_DISTELN; i++) this.disteln.push(this.distel({}));
+    KLECKS_NAMEN.forEach((name, i) => {
+      const b = { name, farbe: KLECKS_FARBEN[i], ki: true, zellen: [], zielX: 0, zielY: 0, denk: i * .02, warte: 0 };
+      this.alle.push(b); this.setze(b, i === 0 ? 170 : i < 4 ? 60 + rnd(40) : 14 + rnd(22));
+    });
+    this.kx = this.ky = W / 2; this.zoom = 1.4; this.liste = []; this.rangliste();
+  }
+  krume(k) { k.x = 15 + Math.random() * (KLECKS_WELT - 30); k.y = 15 + Math.random() * (KLECKS_WELT - 30); k.f = rnd(KLECKS_STREU.length); return k; }
+  // Möglichst freie Stelle suchen
+  frei() {
+    let best = null, weit = -1;
+    for (let i = 0; i < 14; i++) {
+      const x = 120 + Math.random() * (KLECKS_WELT - 240), y = 120 + Math.random() * (KLECKS_WELT - 240); let d = 1e9;
+      for (const s of this.alle) for (const c of s.zellen) d = Math.min(d, Math.hypot(c.x - x, c.y - y) - c.r);
+      if (d > weit) { weit = d; best = [x, y]; }
+    }
+    return best;
+  }
+  distel(d) { [d.x, d.y] = this.frei(); d.r = 38; d.ph = Math.random() * 6; return d; }
+  zelle(x, y, m) { return { x, y, m, r: klecksRadius(m), vx: 0, vy: 0, warte: 0, schutz: 0, ph: Math.random() * 6 }; }
+  setze(s, m, x, y) { if (x === undefined) [x, y] = this.frei(); const c = this.zelle(x, y, m); c.schutz = s === this.ich ? 5 : 2; s.zellen = [c]; s.zielX = x; s.zielY = y; }
+  masse(s) { let m = 0; for (const c of s.zellen) m += c.m; return m; }
+
+  aufKnopf(x, y) { return Math.hypot(x - 535, y - 635) < 48; }
+  zeig(x, y) { if (y === undefined || this.aufKnopf(x, y)) return; this.zx = x; this.zy = y; this.tasten = false; }
+  klick(x, y) { if (this.aufKnopf(x, y)) this.teilen(this.ich); else this.zeig(x, y); }
+  taste(code, unten) {
+    const v = unten ? 1 : 0;
+    if (code === 'Space') { if (unten) this.teilen(this.ich); return; }
+    if (code === 'ArrowLeft' || code === 'KeyA') this.l = v; else if (code === 'ArrowRight' || code === 'KeyD') this.r = v;
+    else if (code === 'ArrowUp' || code === 'KeyW') this.o = v; else if (code === 'ArrowDown' || code === 'KeyS') this.u = v; else return;
+    if (unten) this.tasten = true;
+  }
+  laut(s) { return s === this.ich && !this.env.demo; }
+  teilen(s) {
+    if (this.over) return;
+    let ja = false;
+    for (const c of s.zellen.slice().sort((a, b) => b.m - a.m)) {
+      if (c.m < 36 || s.zellen.length >= KLECKS_TEILE) continue;
+      let dx = s.zielX - c.x, dy = s.zielY - c.y; const d = Math.hypot(dx, dy);
+      if (d < 1) { dx = 0; dy = -1; } else { dx /= d; dy /= d; }
+      c.m /= 2; c.r = klecksRadius(c.m); c.warte = 11 + c.m * .015;
+      const n = this.zelle(c.x + dx * c.r * .5, c.y + dy * c.r * .5, c.m), v = 520 + c.r * 3;
+      n.vx = dx * v; n.vy = dy * v; n.warte = c.warte; s.zellen.push(n); ja = true;
+    }
+    if (ja && this.laut(s)) Ton.ton(300, .16, 'triangle', .13, 0, 620);
+  }
+  // Eine Distel zersprengt den Klecks in mehrere Stücke
+  platzen(s, c) {
+    const n = Math.min(KLECKS_TEILE - s.zellen.length, 6);
+    this.fleck(c.x, c.y, c.r * 1.3, s.farbe); this.fx.funken(c.x, c.y, s.farbe, 22, 260);
+    if (n > 0) {
+      const teil = c.m * .55 / n, a0 = Math.random() * 6.283;
+      c.m *= .45; c.r = klecksRadius(c.m); c.warte = 13;
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, k = this.zelle(c.x + Math.cos(a) * c.r * .6, c.y + Math.sin(a) * c.r * .6, teil); k.vx = Math.cos(a) * 480; k.vy = Math.sin(a) * 480; k.warte = 13; s.zellen.push(k); }
+    } else c.m += 20;
+    if (s === this.ich) { this.schrift(c.x, c.y, n > 0 ? 'ZERPLATZT!' : '+20', '#ffb0a0', 30); this.fx.ruettel = .7; }
+    if (this.laut(s)) Ton.weg();
+  }
+  fleck(x, y, r, farbe) { this.flecken.push({ x, y, r, farbe, t: 7, ph: Math.random() * 6 }); if (this.flecken.length > 24) this.flecken.shift(); }
+  schrift(x, y, s, farbe, gr) { this.fx.text(x, y, s, farbe, Math.round(gr / this.zoom)); }
+
+  denke(s) {
+    let ich = s.zellen[0], klein = ich;
+    for (const c of s.zellen) { if (c.m > ich.m) ich = c; if (c.m < klein.m) klein = c; }
+    let fx = 0, fy = 0, gefahr = false, beute = null, wert = 0;
+    for (const o of this.alle) {
+      if (o === s) continue;
+      for (const c of o.zellen) {
+        const dx = c.x - ich.x, dy = c.y - ich.y, d = Math.hypot(dx, dy) || 1;
+        if (c.schutz > 0) continue;
+        if (c.m > klein.m * 1.2) { const rand = d - c.r - ich.r * .5; if (rand < 190) { const k = (200 - rand) / 200 / d; fx -= dx * k; fy -= dy * k; gefahr = true; } }
+        else if (ich.m > c.m * 1.3 && d < 480 + ich.r) { const w = c.m / (d + 60); if (w > wert) { wert = w; beute = c; } }
+      }
+    }
+    if (ich.m > 90) for (const q of this.disteln) { const dx = q.x - ich.x, dy = q.y - ich.y, d = Math.hypot(dx, dy) || 1, rand = d - ich.r - q.r; if (rand < 40) { fx -= dx / d * .7; fy -= dy / d * .7; gefahr = true; } }
+    if (gefahr) {
+      // Vom Blattrand weg, sonst sitzt der Klecks in der Ecke fest
+      const W = KLECKS_WELT, R = 260;
+      if (ich.x < R) fx += 1 - ich.x / R; if (ich.x > W - R) fx -= 1 - (W - ich.x) / R;
+      if (ich.y < R) fy += 1 - ich.y / R; if (ich.y > W - R) fy -= 1 - (W - ich.y) / R;
+      const l = Math.hypot(fx, fy) || 1; s.zielX = ich.x + fx / l * 400; s.zielY = ich.y + fy / l * 400; return;
+    }
+    if (beute && wert > .05) {
+      s.zielX = beute.x; s.zielY = beute.y;
+      const d = Math.hypot(beute.x - ich.x, beute.y - ich.y);
+      if (s.zellen.length < 3 && ich.m > 70 && ich.m > beute.m * 2.8 && d < ich.r + 170 && Math.random() < .25) this.teilen(s);
+      return;
+    }
+    let nah = null, nd = 1e12;
+    for (const k of this.krumen) { const dx = k.x - ich.x, dy = k.y - ich.y, d = dx * dx + dy * dy; if (d < nd) { nd = d; nah = k; } }
+    // Über den Krümel hinaus zielen, damit das Tempo bleibt
+    const l = Math.sqrt(nd) || 1; s.zielX = ich.x + (nah.x - ich.x) / l * 200; s.zielY = ich.y + (nah.y - ich.y) / l * 200;
+  }
+  bewege(s, dt) {
+    const W = KLECKS_WELT, z = s.zellen;
+    for (const c of z) {
+      const dx = s.zielX - c.x, dy = s.zielY - c.y, d = Math.hypot(dx, dy), v = 330 * Math.pow(c.m, -.22) * Math.min(1, d / (20 + c.r * .5));
+      if (d > .5) { c.x += dx / d * v * dt; c.y += dy / d * v * dt; }
+      c.x += c.vx * dt; c.y += c.vy * dt; const br = Math.exp(-3.2 * dt); c.vx *= br; c.vy *= br;
+      c.warte = Math.max(0, c.warte - dt); c.schutz = Math.max(0, c.schutz - dt);
+      if (c.m > 60) c.m -= c.m * (.001 + c.m * 2e-6) * dt;
+      c.r += (klecksRadius(c.m) - c.r) * Math.min(1, dt * 12);
+    }
+    // Eigene Stücke stoßen sich ab, bis sie wieder verschmelzen dürfen
+    for (let i = 0; i < z.length; i++) for (let j = i + 1; j < z.length; j++) {
+      const a = z[i], b = z[j]; if (a.weg || b.weg) continue;
+      let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (!a.warte && !b.warte) { if (d < Math.max(a.r, b.r) * .8) { const g = a.m >= b.m ? a : b, k = g === a ? b : a; g.m += k.m; k.weg = true; } continue; }
+      const nah = a.r + b.r - d;
+      if (nah > 0 && Math.hypot(a.vx, a.vy) < 140 && Math.hypot(b.vx, b.vy) < 140) {
+        if (d < .01) { dx = 1; dy = 0; d = 1; }
+        const p = nah * Math.min(1, dt * 9) / d, q = b.m / (a.m + b.m); a.x -= dx * p * q; a.y -= dy * p * q; b.x += dx * p * (1 - q); b.y += dy * p * (1 - q);
+      }
+    }
+    for (const c of z) { const r = Math.min(c.r * .7, W / 3); c.x = clamp(c.x, r, W - r); c.y = clamp(c.y, r, W - r); }
+    if (z.some(c => c.weg)) s.zellen = z.filter(c => !c.weg);
+  }
+  fressen() {
+    const liste = [];
+    for (const s of this.alle) for (const c of s.zellen) { c.s = s; liste.push(c); }
+    liste.sort((a, b) => b.m - a.m);
+    for (const c of liste) {
+      const r2 = c.r * c.r;
+      for (const k of this.krumen) {
+        const dx = k.x - c.x; if (dx > c.r || dx < -c.r) continue;
+        const dy = k.y - c.y; if (dx * dx + dy * dy > r2) continue;
+        c.m += 2.5; if (c.s === this.ich) { this.punkte += 2; if (this.laut(c.s) && this.t - (this.tick || 0) > .07) { this.tick = this.t; Ton.ton(520 + rnd(5) * 60, .05, 'sine', .05); } }
+        this.krume(k);
+      }
+    }
+    for (let i = 0; i < liste.length; i++) {
+      const a = liste[i]; if (a.weg || a.schutz > 0) continue;
+      for (let j = i + 1; j < liste.length; j++) {
+        const b = liste[j]; if (b.weg || b.schutz > 0 || a.s === b.s || a.m < b.m * 1.25) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) > a.r - b.r * .35) continue;
+        b.weg = true; a.m += b.m; this.fleck(b.x, b.y, b.r * 1.2, b.s.farbe);
+        const letzte = !b.s.zellen.some(c => !c.weg);
+        if (a.s === this.ich) {
+          const p = Math.round(b.m) + (letzte ? 50 : 0); this.punkte += p; this.fx.funken(b.x, b.y, b.s.farbe, 14); this.fx.ring(a.x, a.y, b.s.farbe, a.r);
+          this.schrift(b.x, b.y, letzte ? `${b.s.name} +${p}` : '+' + p, '#fff', 22); if (this.laut(a.s)) Ton.merge(4 + Math.log2(b.m));
+        } else if (b.s === this.ich) {
+          this.fx.funken(b.x, b.y, this.ich.farbe, 24); this.fx.ruettel = .8; if (this.laut(b.s)) Ton.weg();
+          this.ich.fresser = a.s.name;
+        }
+      }
+      for (const d of this.disteln) {
+        if (a.weg || a.m < 90 || Math.hypot(a.x - d.x, a.y - d.y) > a.r - d.r * .3) continue;
+        this.distel(d); this.platzen(a.s, a);
+      }
+    }
+    for (const s of this.alle) if (s.zellen.some(c => c.weg)) s.zellen = s.zellen.filter(c => !c.weg);
+  }
+  rangliste() {
+    this.liste = this.alle.filter(s => s.zellen.length).map(s => ({ s, m: this.masse(s) })).sort((a, b) => b.m - a.m);
+    this.platz = this.liste.findIndex(e => e.s === this.ich) + 1;
+    if (this.platz === 1 && !this.erster && this.t > 5) {
+      this.erster = true; this.punkte += 200; const c = this.ich.zellen[0]; this.schrift(c.x, c.y - c.r, 'KLECKSKÖNIG! +200', '#ffe066', 34); if (!this.env.demo) Ton.bonus();
+    }
+  }
+  kamera(dt) {
+    const z = this.ich.zellen; if (!z.length) return;
+    let m = 0, x = 0, y = 0, r = 0; for (const c of z) { m += c.m; x += c.x * c.m; y += c.y * c.m; r += c.r; }
+    x /= m; y /= m; let weit = 0; for (const c of z) weit = Math.max(weit, Math.hypot(c.x - x, c.y - y) + c.r);
+    const ziel = clamp(Math.min(1.4 * Math.pow(20 / Math.max(20, r), .45), 270 / weit), .3, 1.4), k = 1 - Math.exp(-6 * dt);
+    this.kx += (x - this.kx) * k; this.ky += (y - this.ky) * k; this.zoom += (ziel - this.zoom) * (1 - Math.exp(-2 * dt));
+  }
+  update(dt) {
+    dt = Math.min(dt, .05); this.fx.step(dt); this.t += dt;
+    for (const f of this.flecken) f.t -= dt; if (this.flecken.length && this.flecken[0].t <= 0) this.flecken.shift();
+    const ich = this.ich;
+    if (!ich.ki && ich.zellen.length) {
+      if (this.tasten) {
+        const dx = this.r - this.l, dy = this.u - this.o, l = Math.hypot(dx, dy);
+        ich.zielX = this.kx + (l ? dx / l * 900 : 0); ich.zielY = this.ky + (l ? dy / l * 900 : 0);
+      } else { ich.zielX = this.kx + (this.zx - 300) / this.zoom; ich.zielY = this.ky + (this.zy - 350) / this.zoom; }
+    }
+    for (const s of this.alle) {
+      if (!s.zellen.length) { if (s !== ich && (s.warte -= dt) <= 0) this.setze(s, 14 + rnd(20 + Math.min(100, this.t * .5))); continue; }
+      if (s.ki && (s.denk -= dt) <= 0) { s.denk = .2 + Math.random() * .12; this.denke(s); }
+      this.bewege(s, dt);
+    }
+    this.fressen();
+    for (const s of this.alle) if (!s.zellen.length && !(s.warte > 0)) s.warte = 3;
+    if (!this.over && !ich.zellen.length) {
+      if (this.env.demo) { this.score = 0; this.neu(); return; }
+      this.over = true; this.endeText = `${ich.fresser || 'Jemand'} hat dich aufgesogen!`; Ton.ende();
+    }
+    if (!this.over) {
+      this.gross = Math.max(this.gross, this.masse(ich));
+      if (!this.gewarnt && this.gross > 85) { this.gewarnt = true; if (!this.env.demo && this.env.hinweis) this.env.hinweis('Achtung: Ab jetzt lassen dich Disteln zerplatzen!'); }
+    }
+    if ((this.listeT -= dt) <= 0) { this.listeT = .4; this.rangliste(); }
+    if (!this.over) this.score = this.punkte;
+    this.kamera(dt);
+  }
+
+  // Weicher, wabernder Umriss
+  umriss(g, x, y, r, ph, n, stark) {
+    const px = [], py = [];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283185, q = r * (1 + stark * (Math.sin(a * 3 + ph + this.t * 2.1) * .6 + Math.sin(a * 5 - ph * 2 - this.t * 1.6) * .4)); px.push(x + Math.cos(a) * q); py.push(y + Math.sin(a) * q); }
+    g.beginPath(); g.moveTo((px[n - 1] + px[0]) / 2, (py[n - 1] + py[0]) / 2);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quadraticCurveTo(px[i], py[i], (px[i] + px[j]) / 2, (py[i] + py[j]) / 2); }
+    g.closePath();
+  }
+  klecks(g, c, s) {
+    const r = c.r, x = c.x, y = c.y, bild = r * this.zoom;
+    g.globalAlpha = c.schutz > 0 ? .55 + Math.sin(this.t * 12) * .2 : 1;
+    this.umriss(g, x, y, r, c.ph, bild > 40 ? 20 : 12, .05); g.fillStyle = s.farbe; g.fill(); g.strokeStyle = 'rgba(20,20,45,.45)'; g.lineWidth = Math.max(2, r * .07); g.stroke();
+    // Glanzbogen und Augen in Laufrichtung
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineCap = 'round'; g.lineWidth = r * .1; g.beginPath(); g.arc(x, y, r * .74, 3.5, 4.5); g.stroke();
+    const dx = s.zielX - x, dy = s.zielY - y, d = Math.hypot(dx, dy) || 1, bx = dx / d * r * .09, by = dy / d * r * .09;
+    for (const v of [-1, 1]) {
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x + v * r * .27 + bx, y - r * .2 + by, r * .19, 0, 6.283); g.fill();
+      g.fillStyle = '#1a1c30'; g.beginPath(); g.arc(x + v * r * .27 + bx * 1.9, y - r * .2 + by * 1.9, r * .095, 0, 6.283); g.fill();
+    }
+    if (s === this.krone) {
+      g.fillStyle = '#f2b91d'; g.strokeStyle = '#7a5600'; g.lineWidth = r * .04; const k = r * .42, o = y - r * .86; g.beginPath(); g.moveTo(x - k, o); g.lineTo(x - k * 1.15, o - k); g.lineTo(x - k * .5, o - k * .5); g.lineTo(x, o - k * 1.2); g.lineTo(x + k * .5, o - k * .5); g.lineTo(x + k * 1.15, o - k); g.lineTo(x + k, o); g.closePath(); g.fill(); g.stroke();
+    }
+    if (bild > 17) {
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `700 ${Math.max(11 / this.zoom, r * .25)}px Bahnschrift, "Segoe UI", sans-serif`; g.fillText(s.name, x, y + r * .28);
+      if (bild > 32) { g.font = `600 ${r * .19}px Bahnschrift, "Segoe UI", sans-serif`; g.fillText(String(Math.round(c.m)), x, y + r * .55); }
+    }
+    g.globalAlpha = 1;
+  }
+  draw(g) {
+    const W = KLECKS_WELT, z = this.zoom, hw = 300 / z, hh = 350 / z, x0 = this.kx - hw, x1 = this.kx + hw, y0 = this.ky - hh, y1 = this.ky + hh;
+    const da = (x, y, r) => x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1;
+    g.save(); g.beginPath(); g.roundRect(0, 0, 600, 700, 18); g.clip();
+    g.fillStyle = '#6d4a30'; g.fillRect(0, 0, 600, 700);
+    g.save(); g.translate(300, 350);
+    if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 12, (Math.random() - .5) * this.fx.ruettel * 12);
+    g.scale(z, z); g.translate(-this.kx, -this.ky);
+    // Papier mit Kästchen
+    g.fillStyle = '#f6f0df'; g.fillRect(0, 0, W, W);
+    const ax = Math.max(0, x0), bx = Math.min(W, x1), ay = Math.max(0, y0), by = Math.min(W, y1);
+    g.strokeStyle = 'rgba(80,130,190,.24)'; g.lineWidth = 1 / z; g.beginPath();
+    for (let x = Math.ceil(ax / 50) * 50; x <= bx; x += 50) { g.moveTo(x, ay); g.lineTo(x, by); }
+    for (let y = Math.ceil(ay / 50) * 50; y <= by; y += 50) { g.moveTo(ax, y); g.lineTo(bx, y); }
+    g.stroke(); g.strokeStyle = '#c9564a'; g.lineWidth = 6; g.strokeRect(0, 0, W, W);
+    for (const f of this.flecken) if (da(f.x, f.y, f.r)) { g.globalAlpha = clamp(f.t / 7, 0, 1) * .22; g.fillStyle = f.farbe; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); for (let i = 0; i < 7; i++) { const a = f.ph + i * .9, q = f.r * (1.15 + (i % 3) * .16), k = f.r * (.1 + (i % 2) * .08); g.moveTo(f.x + Math.cos(a) * q + k, f.y + Math.sin(a) * q); g.arc(f.x + Math.cos(a) * q, f.y + Math.sin(a) * q, k, 0, 6.283); } g.fill(); }
+    g.globalAlpha = 1;
+    KLECKS_STREU.forEach((farbe, i) => {
+      g.fillStyle = farbe; g.beginPath();
+      for (const k of this.krumen) if (k.f === i && da(k.x, k.y, 7)) { g.moveTo(k.x, k.y - 7); g.lineTo(k.x + 6, k.y + 4); g.lineTo(k.x - 6, k.y + 4); g.closePath(); }
+      g.fill();
+    });
+    this.krone = this.liste.length ? this.liste[0].s : null;
+    const zellen = []; for (const s of this.alle) for (const c of s.zellen) if (da(c.x, c.y, c.r * 1.6)) zellen.push([c, s]);
+    zellen.sort((a, b) => a[0].m - b[0].m);
+    // Kleine Kleckse verstecken sich unter den Disteln
+    let i = 0; for (; i < zellen.length && zellen[i][0].m < 90; i++) this.klecks(g, ...zellen[i]);
+    for (const d of this.disteln) {
+      if (!da(d.x, d.y, 52)) continue;
+      g.beginPath(); for (let k = 0; k < 32; k++) { const a = k / 32 * 6.283 + d.ph + Math.sin(this.t + d.ph) * .1, q = k % 2 ? 31 : 48; g[k ? 'lineTo' : 'moveTo'](d.x + Math.cos(a) * q, d.y + Math.sin(a) * q); }
+      g.closePath(); g.fillStyle = '#5f7f3a'; g.fill(); g.strokeStyle = '#33491c'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#a04fae'; g.beginPath(); g.arc(d.x, d.y, 17, 0, 6.283); g.fill(); g.fillStyle = '#d79be0'; g.beginPath(); g.arc(d.x, d.y, 8, 0, 6.283); g.fill();
+    }
+    for (; i < zellen.length; i++) this.klecks(g, ...zellen[i]);
+    this.fx.draw(g); g.restore();
+    this.anzeige(g); g.restore();
+  }
+  anzeige(g) {
+    const schrift = (gr, dick = 700) => g.font = `${dick} ${gr}px Bahnschrift, "Segoe UI", sans-serif`;
+    const oben = this.liste.slice(0, 5); if (this.platz > 5) oben.push(this.liste[this.platz - 1]);
+    g.fillStyle = 'rgba(30,34,58,.78)'; g.beginPath(); g.roundRect(412, 12, 176, 34 + oben.length * 20, 12); g.fill();
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#ffe066'; schrift(15); g.fillText('Größte Kleckse', 424, 29);
+    schrift(14, 600);
+    oben.forEach((e, i) => {
+      const y = 50 + i * 20, n = i < 5 ? i + 1 : this.platz; g.fillStyle = e.s === this.ich ? '#9cc4ff' : '#eef1fa';
+      g.textAlign = 'left'; g.fillText(`${n}. ${e.s.name}`, 424, y); g.textAlign = 'right'; g.fillText(zahlText(e.m), 578, y);
+    });
+    g.fillStyle = 'rgba(30,34,58,.78)'; g.beginPath(); g.roundRect(12, 12, 132, 32, 12); g.fill();
+    g.fillStyle = '#eef1fa'; g.textAlign = 'left'; schrift(16); g.fillText(`Größe ${zahlText(this.masse(this.ich))}`, 24, 29);
+    // Übersichtskarte
+    g.fillStyle = 'rgba(30,34,58,.6)'; g.beginPath(); g.roundRect(12, 598, 90, 90, 10); g.fill();
+    const k = 82 / KLECKS_WELT;
+    for (const e of this.liste) { const c = e.s.zellen[0]; if (!c || (e.s !== this.ich && e.m < 100)) continue; g.fillStyle = e.s === this.ich ? '#fff' : e.s.farbe; g.beginPath(); g.arc(16 + c.x * k, 602 + c.y * k, e.s === this.ich ? 4 : clamp(Math.sqrt(e.m) * .25, 2.5, 7), 0, 6.283); g.fill(); }
+    if (this.env.demo) return;
+    const kann = this.ich.zellen.length < KLECKS_TEILE && this.ich.zellen.some(c => c.m >= 36);
+    g.globalAlpha = kann ? .92 : .4; g.fillStyle = '#2456a8'; g.beginPath(); g.arc(535, 635, 44, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(522, 624, 11, 0, 6.283); g.fill(); g.beginPath(); g.arc(548, 624, 11, 0, 6.283); g.fill();
+    g.textAlign = 'center'; schrift(16); g.fillText('Teilen', 535, 652); g.globalAlpha = 1;
   }
 }
 
@@ -1158,7 +2344,11 @@ const SPIELE = [
   { id: 'paare', name: 'Paarsuche', kurz: 'Karten aufdecken und Paare finden.', hilfe: 'Zwei Karten anklicken. Jeder Fehlversuch kostet einen Versuch; die Felder werden von Runde zu Runde größer.', klasse: Paarsuche, muenze: 50 },
   { id: 'steine', name: 'Steinbrecher', kurz: 'Ball, Schläger, Mauer. Mit Extras.', hilfe: 'Maus oder A/D zum Bewegen, Klick oder Leertaste zum Abschlagen. Fallende Extras auffangen.', klasse: Steinbrecher, muenze: 30 },
   { id: 'quallen', name: 'Quallenalarm', kurz: 'Wehre die Weltraumquallen ab, Welle für Welle.', hilfe: 'Maus oder WASD / Pfeiltasten zum Steuern (am Handy ziehen), die Kanone feuert selbst. Klick oder Leertaste zündet den Blitz.', klasse: Quallenalarm, muenze: 60 },
-  { id: 'robbi', name: 'Lagerrobbi', kurz: 'Schiebe alle Kisten auf ihre Plätze.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Kisten lassen sich nur schieben, nicht ziehen. Z nimmt einen Schritt zurück, R startet das Lager neu.', klasse: Lagerrobbi, muenze: 50 }
+  { id: 'robbi', name: 'Lagerrobbi', kurz: 'Schiebe alle Kisten auf ihre Plätze.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Kisten lassen sich nur schieben, nicht ziehen. Z nimmt einen Schritt zurück, R startet das Lager neu.', klasse: Lagerrobbi, muenze: 50 },
+  { id: 'blasen', name: 'Schaumschlacht', kurz: 'Seifenblasen abschießen, ab drei gleichen platzen sie.', hilfe: 'Mit Maus oder Finger zielen und tippen (oder A/D und Leertaste). Tippen auf die Wanne tauscht die Blase.', klasse: Schaumschlacht, muenze: 100 },
+  { id: 'glimm', name: 'Glimmlinge', kurz: 'Als Leuchtraupe wachsen und andere austricksen.', hilfe: 'Mit Maus oder Finger die Richtung zeigen (oder A/D). Antippen oder Leertaste zum Sprinten. Fremde Körper und der Dornenrand sind tödlich.', klasse: Glimmlinge, muenze: 20 },
+  { id: 'klecks', name: 'Kleckskönig', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
+  { id: 'loch', name: 'Schluckloch', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 }
 ];
 
 // ───────────────────────── Freunde: direkte Leitung von Browser zu Browser ─────────────────────────
