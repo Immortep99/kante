@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mOAafqqbQq3lcGxkzDcIKSiPHPdlsm7Z0/WX0gSz6xc='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QKcimHliDShB81I5Rd10U9s3zqJXomz/uAj+XRdBRXI='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -697,6 +697,328 @@ class Petrischale {
   }
 }
 
+// ───────────────────────── Quallenalarm: Weltraumquallen abwehren ─────────────────────────
+class Quallenalarm {
+  constructor(env) {
+    this.env = env; this.W = 600; this.H = 720; this.fx = new Effekte(); this.score = 0; this.over = false;
+    this.x = 300; this.y = 640; this.zx = 300; this.zy = 640; this.l = this.r = this.o = this.u = 0; this.feuert = false;
+    this.leben = 3; this.schutz = 2; this.waffe = 1; this.blitze = 1; this.welle = 0; this.t = 0; this.takt = 0;
+    this.sterne = Array.from({ length: 70 }, () => ({ x: rnd(600), y: rnd(720), v: 20 + rnd(90) }));
+    this.schuesse = []; this.tropfen = []; this.gaben = []; this.neueWelle();
+  }
+  neueWelle() {
+    this.welle++; this.q = []; this.boss = this.welle % 4 === 0;
+    if (this.boss) { const lp = 40 + this.welle * 10; this.q.push({ x: 300, y: -120, hx: 300, hy: 160, r: 80, lp, max: lp, f: 320, ph: 0 }); }
+    else {
+      const zeilen = Math.min(2 + Math.floor(this.welle / 2), 5);
+      for (let z = 0; z < zeilen; z++) for (let s = 0; s < 7; s++) this.q.push({ x: 300 + (s - 3) * 70, y: -60 - z * 55, hx: 300 + (s - 3) * 70, hy: 80 + z * 58, r: 24, lp: 1 + (z === 0 && this.welle > 2 ? 1 : 0), f: 180 + (z * 40 + this.welle * 25) % 180, ph: s * .6 + z });
+    }
+    this.fx.text(300, 330, this.boss ? 'QUALLENKÖNIGIN!' : `WELLE ${this.welle}`, this.boss ? '#ff6bd6' : '#ffe066', 44);
+  }
+  zeig(x, y) { this.zx = clamp(x, 25, 575); if (y !== undefined) this.zy = clamp(y - 30, 380, 680); }
+  klick(x, y) { this.zeig(x, y); this.blitz(); }
+  taste(code, unten) {
+    const v = unten ? 1 : 0;
+    if (code === 'ArrowLeft' || code === 'KeyA') this.l = v; else if (code === 'ArrowRight' || code === 'KeyD') this.r = v;
+    else if (code === 'ArrowUp' || code === 'KeyW') this.o = v; else if (code === 'ArrowDown' || code === 'KeyS') this.u = v;
+    else if (code === 'Space' && unten) this.blitz();
+  }
+  blitz() {
+    if (!this.blitze || this.over) return;
+    this.blitze--; this.tropfen = []; this.fx.ruettel = 1; this.fx.ring(this.x, this.y, '#9be7ff', 30); this.fx.ring(this.x, this.y, '#fff', 90);
+    for (const q of this.q.slice()) this.treffer(q, this.boss ? 15 : 3);
+    if (!this.env.demo) Ton.weg();
+  }
+  treffer(q, n) {
+    q.lp -= n; q.blink = .08;
+    if (q.lp > 0 || q.tot) return;
+    q.tot = true; this.q = this.q.filter(o => o !== q);
+    const p = q.max ? 1000 : 20; this.score += p;
+    this.fx.funken(q.x, q.y, `hsl(${q.f},90%,65%)`, q.max ? 80 : 14, q.max ? 340 : 190); this.fx.text(q.x, q.y, '+' + p, '#fff', q.max ? 40 : 18);
+    if (!this.env.demo) Ton.merge(2 + this.welle % 9);
+    if (q.max || Math.random() < .09) this.gaben.push({ x: q.x, y: q.y, art: ['waffe', 'waffe', 'schild', 'blitz', 'leben'][rnd(5)] });
+  }
+  getroffen() {
+    this.leben--; this.schutz = 2; this.waffe = Math.max(1, this.waffe - 1); this.fx.ruettel = 1; this.fx.funken(this.x, this.y, '#ff8a3d', 40);
+    if (!this.env.demo) Ton.weg();
+    if (this.leben > 0) return;
+    if (this.env.demo) { this.leben = 3; return; }
+    this.over = true; Ton.ende();
+  }
+  update(dt) {
+    dt = Math.min(dt, 1 / 30); this.fx.step(dt);
+    for (const s of this.sterne) { s.y += s.v * dt; if (s.y > 720) { s.y = 0; s.x = rnd(600); } }
+    if (this.over) return;
+    this.t += dt; this.schutz = Math.max(0, this.schutz - dt);
+    if (this.env.demo) {
+      const gefahr = this.tropfen.find(t => Math.abs(t.x - this.x) < 30 && t.y > this.y - 180 && t.y < this.y);
+      const ziel = this.q.reduce((a, q) => !a || q.y > a.y ? q : a, null);
+      this.zx = gefahr ? clamp(this.x + (gefahr.x < this.x ? 70 : -70), 25, 575) : ziel ? ziel.x : 300; this.zy = 640;
+    }
+    this.zx = clamp(this.zx + (this.r - this.l) * 430 * dt, 25, 575); this.zy = clamp(this.zy + (this.u - this.o) * 330 * dt, 380, 680);
+    const zug = (von, nach, v) => von + clamp(nach - von, -v * dt, v * dt);
+    this.x = zug(this.x, this.zx, 520); this.y = zug(this.y, this.zy, 420);
+    // Die Kanone feuert von selbst
+    if ((this.takt -= dt) <= 0) {
+      this.takt = .24;
+      const faecher = [[0], [0, 0], [-.14, 0, .14], [-.2, -.07, .07, .2]][this.waffe - 1];
+      faecher.forEach((a, i) => this.schuesse.push({ x: this.x + (this.waffe === 2 ? (i ? 11 : -11) : 0), y: this.y - 26, vx: Math.sin(a) * 640, vy: -Math.cos(a) * 640 }));
+    }
+    for (const s of this.schuesse) {
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      const q = this.q.find(q => Math.hypot(q.x - s.x, q.y - s.y) < q.r + 4);
+      if (q) { s.weg = true; this.treffer(q, 1); }
+    }
+    this.schuesse = this.schuesse.filter(s => !s.weg && s.y > -20);
+    for (const q of this.q) {
+      const zielX = q.max ? 300 + Math.sin(this.t * .8) * 180 : q.hx + Math.sin(this.t * 1.1) * 50, zielY = q.hy + Math.sin(this.t * 2 + q.ph) * 9;
+      q.x += clamp(zielX - q.x, -260 * dt, 260 * dt); q.y += clamp(zielY - q.y, -240 * dt, 240 * dt); q.blink = Math.max(0, (q.blink || 0) - dt);
+      const rate = q.max ? 2.4 : .05 + this.welle * .008;
+      if (q.y > 0 && Math.random() < rate * dt) {
+        if (q.max) for (const a of [-.45, -.15, .15, .45]) this.tropfen.push({ x: q.x, y: q.y + 50, vx: Math.sin(a) * 210, vy: Math.cos(a) * 210 });
+        else this.tropfen.push({ x: q.x, y: q.y + 20, vx: 0, vy: 150 + this.welle * 9 });
+      }
+      if (!this.schutz && Math.hypot(q.x - this.x, q.y - this.y) < q.r + 16) this.getroffen();
+    }
+    for (const t of this.tropfen) {
+      t.x += t.vx * dt; t.y += t.vy * dt;
+      if (!this.schutz && Math.hypot(t.x - this.x, t.y - this.y) < 18) { t.weg = true; this.getroffen(); }
+    }
+    this.tropfen = this.tropfen.filter(t => !t.weg && t.y < 730);
+    for (const g of this.gaben) {
+      g.y += 130 * dt;
+      if (Math.hypot(g.x - this.x, g.y - this.y) < 36) {
+        g.weg = true;
+        if (g.art === 'waffe') this.waffe < 4 ? this.waffe++ : this.score += 200;
+        else if (g.art === 'schild') this.schutz = 8; else if (g.art === 'blitz') this.blitze++; else this.leben++;
+        this.fx.text(g.x, g.y - 20, { waffe: 'STÄRKERE KANONE', schild: 'SCHILD', blitz: '+1 BLITZ', leben: '+1 LEBEN' }[g.art], '#ffe066', 22);
+        if (!this.env.demo) Ton.bonus();
+      }
+    }
+    this.gaben = this.gaben.filter(g => !g.weg && g.y < 740);
+    if (!this.q.length) { this.score += 100 * this.welle; this.neueWelle(); if (!this.env.demo) Ton.bonus(); }
+  }
+  qualle(g, q) {
+    const r = q.r, puls = 1 + Math.sin(this.t * 4 + q.ph) * .07, farbe = q.blink ? '#fff' : `hsl(${q.f},85%,66%)`;
+    g.save(); g.translate(q.x, q.y);
+    g.strokeStyle = farbe; g.lineWidth = Math.max(2, r * .09); g.lineCap = 'round'; g.globalAlpha = .8;
+    for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * r * .32, r * .15); g.quadraticCurveTo(i * r * .32 + Math.sin(this.t * 5 + i + q.ph) * r * .35, r * .65, i * r * .36, r * 1.15); g.stroke(); }
+    g.globalAlpha = 1; g.shadowColor = farbe; g.shadowBlur = 16; g.fillStyle = farbe;
+    g.beginPath(); g.ellipse(0, 0, r * puls, r * .85 / puls, 0, Math.PI, 0); g.quadraticCurveTo(r * .5, r * .42, 0, r * .22); g.quadraticCurveTo(-r * .5, r * .42, -r * puls, 0); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = '#10151f'; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * r * .32, -r * .24, r * .12, 0, 6.283); g.fill(); }
+    g.strokeStyle = '#10151f'; g.lineWidth = Math.max(2, r * .07); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * .5, -r * .48); g.lineTo(s * r * .16, -r * .38); g.stroke(); }
+    if (q.max) { g.fillStyle = '#ffd666'; g.beginPath(); g.moveTo(-34, -62); g.lineTo(-40, -96); g.lineTo(-18, -76); g.lineTo(0, -104); g.lineTo(18, -76); g.lineTo(40, -96); g.lineTo(34, -62); g.fill(); }
+    g.restore();
+    if (q.max) { g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(100, 16, 400, 10); g.fillStyle = '#ff6bd6'; g.fillRect(100, 16, 400 * Math.max(0, q.lp / q.max), 10); }
+  }
+  draw(g) {
+    g.save(); g.beginPath(); g.roundRect(0, 0, 600, 720, 18); g.clip();
+    g.fillStyle = '#080a18'; g.fillRect(0, 0, 600, 720);
+    if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 14, (Math.random() - .5) * this.fx.ruettel * 14);
+    g.fillStyle = '#fff'; for (const s of this.sterne) { g.globalAlpha = s.v / 120; g.fillRect(s.x, s.y, 2, 2); } g.globalAlpha = 1;
+    g.fillStyle = '#7dfce0'; for (const s of this.schuesse) { g.beginPath(); g.roundRect(s.x - 3, s.y - 9, 6, 16, 3); g.fill(); }
+    for (const q of this.q) this.qualle(g, q);
+    g.fillStyle = '#c8ff5a'; g.shadowColor = '#c8ff5a'; g.shadowBlur = 12; for (const t of this.tropfen) { g.beginPath(); g.ellipse(t.x, t.y, 6, 10, 0, 0, 6.283); g.fill(); } g.shadowBlur = 0;
+    for (const p of this.gaben) {
+      g.fillStyle = 'rgba(255,224,102,.22)'; g.beginPath(); g.arc(p.x, p.y, 19, 0, 6.283); g.fill();
+      g.font = '24px "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText({ waffe: '🔫', schild: '🛡', blitz: '⚡', leben: '❤' }[p.art], p.x, p.y);
+    }
+    // Schiff
+    g.save(); g.translate(this.x, this.y);
+    g.fillStyle = '#ff8a3d'; g.beginPath(); g.moveTo(-8, 16); g.lineTo(0, 30 + Math.random() * 14); g.lineTo(8, 16); g.fill();
+    g.fillStyle = '#e9edf6'; g.beginPath(); g.moveTo(0, -28); g.lineTo(11, -4); g.lineTo(28, 16); g.lineTo(9, 12); g.lineTo(0, 20); g.lineTo(-9, 12); g.lineTo(-28, 16); g.lineTo(-11, -4); g.closePath(); g.fill();
+    g.fillStyle = '#5b8def'; g.beginPath(); g.ellipse(0, -5, 5, 10, 0, 0, 6.283); g.fill();
+    if (this.schutz) { g.strokeStyle = `rgba(125,252,224,${.45 + Math.sin(this.t * 14) * .25})`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 36, 0, 6.283); g.stroke(); }
+    g.restore();
+    g.font = '700 18px Bahnschrift, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = 'rgba(255,255,255,.8)';
+    g.fillText(`Welle ${this.welle}  ${'❤'.repeat(Math.max(0, Math.min(this.leben, 8)))}`, 12, 34); g.textAlign = 'right'; g.fillText(`⚡ ${this.blitze}`, 588, 34);
+    this.fx.draw(g);
+    g.restore();
+  }
+}
+
+// ───────────────────────── Lagerrobbi: Kisten schieben und stapeln, schräg von oben ─────────────────────────
+// Karte: # Regal, @ Robbi, $ eine Kiste, = zwei Kisten, . 1 2 3 = Zielfeld für so viele Kisten
+// platten: "x,y" → so viele Kisten hält die Platte; eine mehr, und sie bricht ein. loes: geprüfte Lösung für die Demo
+const LAGER = [
+  { k: ['#######', '#     #', '# @$ .#', '#     #', '#######'], loes: 'rr' },
+  { k: ['#######', '#.   .#', '#  $  #', '# #$# #', '#  @  #', '#######'], loes: 'ooullooorrrullruulloo' },
+  { k: ['#######', '#     #', '# $ $ #', '#  @  #', '#  2  #', '#######'], tipp: 'Schiebe eine Kiste auf die andere', loes: 'llorroruuuurull' },
+  { k: ['#######', '#     #', '# $$$ #', '#  @  #', '#  3  #', '#     #', '#######'], tipp: 'Ein Dreierturm', loes: 'llororrruloluuuuuu' },
+  { k: ['########', '#      #', '# $$$  #', '#  @   #', '# 2  . #', '########'], p: { '3,4': 1, '2,1': 1 }, tipp: 'Brüchige Platten halten wenig', loes: 'rrooluloluuuurroru' },
+  { k: ['#######', '# . . #', '#  =  #', '# $ @ #', '#  .  #', '#######'], p: { '3,1': 1 }, tipp: 'Baue den Stapel ab', loes: 'louloloorruulo' },
+  { k: ['########', '#      #', '# $  $ #', '#  @   #', '# $  $ #', '# 2  2 #', '########'], p: { '3,5': 1, '4,5': 1 }, loes: 'ooluuuuooorrruuuu' },
+  { k: ['#######', '#  2  #', '# $#$ #', '#  @  #', '# = . #', '#  .  #', '#######'], p: { '1,3': 2, '5,3': 1 }, loes: 'llurrrooloruuruororol' },
+  { k: ['  ######', '###    #', '#   $# #', '# #. . #', '#  $#$ #', '##  . @#', ' #######'], loes: 'lorollrroollulurluolluururo' },
+  { k: ['#########', '#.  #   #', '# $   $ #', '#  ##   #', '##  @## #', '# $  .  #', '#.  #   #', '#########'], loes: 'luullorooorrrorrulllloluuuurrlul' }
+];
+const SCHRITT = { l: 0, o: 1, r: 2, u: 3 };
+
+function lagerLesen(nr) {
+  const l = LAGER[nr], b = Math.max(...l.k.map(z => z.length)), h = l.k.length;
+  const s = { b, h, wand: [], ziel: [], halt: [], platte: [], stapel: [], r: 0 };
+  for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) {
+    const c = l.k[y][x] || ' ', i = y * b + x, p = (l.p || {})[x + ',' + y];
+    s.wand[i] = c === '#'; s.ziel[i] = c === '.' ? 1 : '123'.includes(c) ? +c : 0;
+    s.stapel[i] = c === '$' ? 1 : c === '=' ? 2 : 0; s.platte[i] = !!p; s.halt[i] = p || 3;
+    if (c === '@') s.r = i;
+  }
+  return s;
+}
+// Die Regeln an einer Stelle: was passiert, wenn Robbi von r in Richtung d geht?
+function lagerZug(s, stapel, r, d) {
+  const schritt = [-1, -s.b, 1, s.b][d], n = r + schritt;
+  if (s.wand[n]) return null;
+  if (!stapel[n]) return { r: n };
+  const m = n + schritt;
+  if (s.wand[m]) return null;
+  const bruch = stapel[m] + 1 > s.halt[m];
+  if (bruch && !s.platte[m]) return null; // fester Boden: höher als drei geht nicht
+  return { r: stapel[n] > 1 ? r : n, von: n, nach: m, bruch };
+}
+const lagerFertig = (s, stapel) => s.ziel.every((z, i) => !z || stapel[i] === z);
+
+class Lagerrobbi {
+  constructor(env) {
+    this.env = env; this.W = 600; this.H = 600; this.fx = new Effekte(); this.score = 0; this.over = false; this.endeText = 'Alle Lager aufgeräumt!';
+    const alt = !env.demo && Store.d.stand.robbi;
+    this.level = alt && alt.level < LAGER.length ? alt.level : (env.demo ? 2 : 0); this.score = alt ? alt.score : 0;
+    this.lade();
+  }
+  lade() {
+    this.s = lagerLesen(this.level); this.stapel = this.s.stapel.slice(); this.r = this.s.r; this.vr = this.r; this.g = 1; this.blick = 3;
+    this.zuege = []; this.flug = null; this.bruch = -1; this.weiter = 0; this.schau = 0; this.botT = .8;
+  }
+  schieb(d) {
+    if (this.weiter || this.over || this.bruch >= 0) return;
+    this.blick = d;
+    const z = lagerZug(this.s, this.stapel, this.r, d);
+    if (!z) return;
+    this.zuege.push({ r: this.r, stapel: this.stapel.slice() });
+    this.vr = this.r; this.r = z.r; this.g = 0;
+    if (z.nach === undefined) { if (!this.env.demo) Ton.klick(); return; }
+    this.flug = { von: z.von, nach: z.nach, h0: this.stapel[z.von] - 1, h1: this.stapel[z.nach], g: 0 };
+    this.stapel[z.von]--; this.stapel[z.nach]++;
+    const [x, y] = this.feld(z.nach);
+    if (z.bruch) {
+      this.bruch = z.nach; this.stapel[z.nach] = 0; this.flug = null; this.fx.funken(x, y, '#d9a066', 40, 260); this.fx.ruettel = 1;
+      this.fx.text(300, 300, 'PLATTE GEBROCHEN!', '#ff8a8a', 40); if (!this.env.demo) { Ton.weg(); this.env.hinweis('Zurück (Z) oder Level neu (R)'); }
+      return;
+    }
+    if (this.s.ziel[z.nach] === this.stapel[z.nach]) { this.fx.funken(x, y, '#7dfce0', 16); if (!this.env.demo) Ton.merge(6); }
+    else if (!this.env.demo) Ton.ton(150, .1, 'square', .08);
+    if (lagerFertig(this.s, this.stapel)) {
+      const p = Math.max(200, 1000 - this.zuege.length * 5);
+      this.score += p; this.weiter = 1.4; this.fx.text(300, 260, 'AUFGERÄUMT!', '#ffe066', 48); this.fx.text(300, 320, '+' + p, '#fff', 30);
+      if (!this.env.demo) Ton.bonus();
+    }
+  }
+  get bonis() {
+    return [
+      { id: 'zurueck', zeichen: '↶', name: 'Zurück', text: 'Einen Schritt zurück (Taste Z)', n: this.zuege.length ? '∞' : 0 },
+      { id: 'neu', zeichen: '⟲', name: 'Level neu', text: 'Dieses Lager von vorn (Taste R)', n: '∞' }
+    ];
+  }
+  bonus(id) {
+    if (this.weiter || this.over) return;
+    if (id === 'neu') return this.lade();
+    const z = this.zuege.pop(); if (!z) return;
+    this.r = this.vr = z.r; this.stapel = z.stapel; this.flug = null; this.bruch = -1;
+  }
+  taste(code) { if (code in RICHTUNG) this.schieb(RICHTUNG[code]); else if (code === 'KeyZ' || code === 'Backspace') this.bonus('zurueck'); else if (code === 'KeyR') this.bonus('neu'); }
+  wisch(d) { this.schieb(d); }
+  speichern() { if (!this.env.demo && !this.over) { Store.d.stand.robbi = { level: this.level, score: this.score }; Store.save(); } }
+  update(dt) {
+    this.fx.step(dt); this.g = Math.min(1, this.g + dt * 10);
+    if (this.flug && (this.flug.g += dt * 8) >= 1) this.flug = null;
+    if (this.weiter && (this.weiter -= dt) <= 0) {
+      this.weiter = 0;
+      if (this.level + 1 < LAGER.length) { this.level++; this.lade(); this.speichern(); }
+      else if (this.env.demo) { this.level = 2; this.score = 0; this.lade(); }
+      else { this.over = true; delete Store.d.stand.robbi; Store.save(); }
+    }
+    if (this.env.demo && !this.weiter && (this.botT -= dt) <= 0) {
+      this.botT = .3;
+      const c = LAGER[this.level].loes[this.schau++];
+      if (c) this.schieb(SCHRITT[c]); else this.lade();
+    }
+  }
+  // Schrägansicht: Spalten in voller Breite, Reihen gestaucht, Höhe nach oben
+  mass() { const g = Math.floor(Math.min(580 / this.s.b, 500 / (this.s.h * .74 + .9))); return { g, t: g * .74, hoch: g * .46, x0: (600 - g * this.s.b) / 2, y0: 60 + (500 - this.s.h * g * .74) / 2 }; }
+  feld(i) { const m = this.mass(); return [m.x0 + (i % this.s.b + .5) * m.g, m.y0 + (Math.floor(i / this.s.b) + .5) * m.t]; }
+  // Körper mit Vorder-, Seiten- und Deckfläche; die Höhe kippt leicht nach rechts, das ergibt die Schrägansicht
+  quader(g, x, y, br, ti, ho, oben, vorn, seite, rand) {
+    const d = ho * .42, l = x - br / 2, r = x + br / 2, h = y - ti / 2, u = y + ti / 2;
+    const flaeche = (farbe, ...p) => { g.beginPath(); p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](a, b)); g.closePath(); g.fillStyle = farbe; g.fill(); g.strokeStyle = rand; g.lineWidth = 1.5; g.stroke(); };
+    flaeche(seite, [l, h], [l + d, h - ho], [l + d, u - ho], [l, u]);
+    flaeche(vorn, [l, u], [r, u], [r + d, u - ho], [l + d, u - ho]);
+    flaeche(oben, [l + d, h - ho], [r + d, h - ho], [r + d, u - ho], [l + d, u - ho]);
+    return [l + d, h - ho];
+  }
+  kiste(g, x, y, m, passt) {
+    const br = m.g * .66, ti = m.t * .66, rand = passt ? '#7dfce0' : 'rgba(0,0,0,.7)';
+    const [ol, oo] = this.quader(g, x - m.hoch * .2, y, br, ti, m.hoch, '#000', passt ? '#2f7a55' : '#8a5a2b', passt ? '#235c40' : '#66401d', rand);
+    g.drawImage(skinBild(Store.d.skin, passt ? 3 : 5), ol, oo, br, ti);
+    g.strokeStyle = rand; g.lineWidth = 2.5; g.strokeRect(ol, oo, br, ti);
+  }
+  robbi(g, x, y, m) {
+    const s = m.g, dx = [-1, 0, 1, 0][this.blick], dy = [0, -1, 0, 1][this.blick], cy = y - s * .34;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + s * .08, s * .32, s * .16, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#c97f10'; g.beginPath(); g.roundRect(x - s * .3, cy - s * .06, s * .6, s * .48, s * .18); g.fill();
+    g.fillStyle = '#ffb02e'; g.beginPath(); g.roundRect(x - s * .3, cy - s * .24, s * .6, s * .5, s * .2); g.fill();
+    g.strokeStyle = '#ffb02e'; g.lineWidth = s * .05; g.beginPath(); g.moveTo(x, cy - s * .24); g.lineTo(x, cy - s * .4); g.stroke();
+    g.fillStyle = '#ff5c8a'; g.beginPath(); g.arc(x, cy - s * .42, s * .065, 0, 6.283); g.fill();
+    for (const a of [-1, 1]) {
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x + a * s * .13, cy - s * .02, s * .11, 0, 6.283); g.fill();
+      g.fillStyle = '#10151f'; g.beginPath(); g.arc(x + a * s * .13 + dx * s * .05, cy - s * .02 + dy * s * .05, s * .055, 0, 6.283); g.fill();
+    }
+  }
+  draw(g) {
+    const s = this.s, m = this.mass();
+    g.save();
+    if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 12, (Math.random() - .5) * this.fx.ruettel * 12);
+    g.fillStyle = '#141926'; g.beginPath(); g.roundRect(0, 0, 600, 600, 18); g.fill();
+    // Boden nur innerhalb der Regale
+    const innen = new Set([this.r]);
+    for (const i of innen) for (const d of [-1, 1, -s.b, s.b]) { const n = i + d; if (n >= 0 && n < s.wand.length && !s.wand[n]) innen.add(n); }
+    for (const i of innen) {
+      const [x, y] = this.feld(i), l = x - m.g / 2 + 1, o = y - m.t / 2 + 1;
+      if (i === this.bruch) { g.fillStyle = '#04050a'; g.fillRect(l, o, m.g - 2, m.t - 2); continue; }
+      g.fillStyle = s.platte[i] ? '#8a6440' : (Math.floor(i / s.b) + i % s.b) % 2 ? '#2a3347' : '#252e41'; g.fillRect(l, o, m.g - 2, m.t - 2);
+      if (s.platte[i]) {
+        g.strokeStyle = 'rgba(30,18,8,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(l + m.g * .15, o); g.lineTo(l + m.g * .38, o + m.t * .4); g.lineTo(l + m.g * .28, o + m.t * .62); g.moveTo(l + m.g * .38, o + m.t * .4); g.lineTo(l + m.g * .62, o + m.t * .5); g.stroke();
+        g.fillStyle = '#ffe9c9'; g.font = `800 ${m.g * .2}px Bahnschrift, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(`max ${s.halt[i]}`, l + 3, o + m.t - 3);
+      }
+      if (s.ziel[i]) { g.strokeStyle = '#7dfce0'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, m.g * .3, m.t * .3, 0, 0, 6.283); g.stroke(); }
+    }
+    // Von hinten nach vorn, damit sich alles richtig verdeckt
+    const punkt = (a, b, t) => { const [ax, ay] = this.feld(a), [bx, by] = this.feld(b); return [ax + (bx - ax) * t, ay + (by - ay) * t]; };
+    const rReihe = Math.max(Math.floor(this.r / s.b), this.g < 1 ? Math.floor(this.vr / s.b) : 0);
+    const f = this.flug, fReihe = f ? Math.max(Math.floor(f.von / s.b), Math.floor(f.nach / s.b)) : -1;
+    for (let z = 0; z < s.h; z++) {
+      for (let x = 0; x < s.b; x++) {
+        const i = z * s.b + x, [px, py] = this.feld(i);
+        if (s.wand[i]) this.quader(g, px, py, m.g * .96, m.t * .96, m.hoch * (z === s.h - 1 ? .22 : .62), '#66738f', '#3b455c', '#2f374a', 'rgba(0,0,0,.45)');
+        const n = this.stapel[i] - (f && f.nach === i ? 1 : 0);
+        for (let k = 0; k < n; k++) this.kiste(g, px + k * m.hoch * .42, py - k * m.hoch, m, s.ziel[i] === this.stapel[i]);
+      }
+      if (z === rReihe) { const [x, y] = punkt(this.vr, this.r, this.g); this.robbi(g, x, y, m); }
+      if (z === fReihe) { const [x, y] = punkt(f.von, f.nach, f.g); const hh = f.h0 + (f.h1 - f.h0) * f.g; this.kiste(g, x + hh * m.hoch * .42, y - hh * m.hoch - Math.sin(f.g * 3.14) * m.hoch * .4, m, false); }
+    }
+    // Zielschilder: wie hoch der Stapel werden soll
+    for (const i of innen) if (s.ziel[i] > 1 && this.stapel[i] !== s.ziel[i]) {
+      const [x, y] = this.feld(i), oben = y - this.stapel[i] * m.hoch - m.g * .15;
+      g.fillStyle = 'rgba(10,20,30,.85)'; g.beginPath(); g.arc(x, oben, m.g * .19, 0, 6.283); g.fill();
+      g.fillStyle = '#7dfce0'; g.font = `800 ${m.g * .24}px Bahnschrift, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${this.stapel[i]}/${s.ziel[i]}`, x, oben);
+    }
+    g.font = '700 18px Bahnschrift, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = 'rgba(255,255,255,.75)';
+    g.fillText(`Lager ${this.level + 1} von ${LAGER.length} · Schritte ${this.zuege.length}`, 14, 14);
+    if (LAGER[this.level].tipp) { g.fillStyle = '#ffe066'; g.fillText(LAGER[this.level].tipp, 14, 566); }
+    this.fx.draw(g);
+    g.restore();
+  }
+}
+
 // ───────────────────────── Leuchtschlange, Paarsuche, Steinbrecher ─────────────────────────
 const VEK = [[-1, 0], [0, -1], [1, 0], [0, 1]];
 
@@ -872,7 +1194,9 @@ const SPIELE = [
   { id: 'petri', name: 'Petrischale', kurz: 'Kugeln in die Schale werfen, gleiche verschmelzen.', hilfe: 'Maus oder A/D zum Zielen, Klick oder Leertaste zum Werfen. Bleibt etwas über der Linie liegen, ist Schluss.', klasse: Petrischale, muenze: 40 },
   { id: 'schlange', name: 'Leuchtschlange', kurz: 'Fressen, wachsen, nicht anstoßen.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Goldene Punkte zählen fünffach, verschwinden aber wieder.', klasse: Schlange, muenze: 10 },
   { id: 'paare', name: 'Paarsuche', kurz: 'Karten aufdecken und Paare finden.', hilfe: 'Zwei Karten anklicken. Jeder Fehlversuch kostet einen Versuch; die Felder werden von Runde zu Runde größer.', klasse: Paarsuche, muenze: 50 },
-  { id: 'steine', name: 'Steinbrecher', kurz: 'Ball, Schläger, Mauer. Mit Extras.', hilfe: 'Maus oder A/D zum Bewegen, Klick oder Leertaste zum Abschlagen. Fallende Extras auffangen.', klasse: Steinbrecher, muenze: 30 }
+  { id: 'steine', name: 'Steinbrecher', kurz: 'Ball, Schläger, Mauer. Mit Extras.', hilfe: 'Maus oder A/D zum Bewegen, Klick oder Leertaste zum Abschlagen. Fallende Extras auffangen.', klasse: Steinbrecher, muenze: 30 },
+  { id: 'quallen', name: 'Quallenalarm', kurz: 'Wehre die Weltraumquallen ab, Welle für Welle.', hilfe: 'Maus oder WASD / Pfeiltasten zum Steuern (am Handy ziehen), die Kanone feuert selbst. Klick oder Leertaste zündet den Blitz.', klasse: Quallenalarm, muenze: 60 },
+  { id: 'robbi', name: 'Lagerrobbi', kurz: 'Schiebe alle Kisten auf ihre Plätze.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Kisten lassen sich nur schieben, nicht ziehen. Z nimmt einen Schritt zurück, R startet das Lager neu.', klasse: Lagerrobbi, muenze: 50 }
 ];
 
 // ───────────────────────── Freunde: direkte Leitung von Browser zu Browser ─────────────────────────
@@ -1051,6 +1375,7 @@ function stand() {
     box.append(k);
   }
   $('#ende').hidden = !spiel.over;
+  $('#ende h2').textContent = spiel.endeText || 'Vorbei!';
   if (spiel.over) { $('#ende-punkte').textContent = `${zahlText(spiel.score)} Punkte`; Store.save(); }
 }
 function raus() { if (spiel && spiel.speichern) spiel.speichern(); spiel = null; Store.save(); zeige('start'); waehle(gewaehlt); kopf(); }
@@ -1144,8 +1469,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (spiel) spiel.taste(e.code, false); });
 const feld = $('#feld');
 let wischAb = null;
-feld.addEventListener('pointerdown', e => { Ton.an(); wischAb = [e.clientX, e.clientY]; if (spiel?.zeig) spiel.zeig(ort(feld, e)[0]); });
-feld.addEventListener('pointermove', e => { if (spiel?.zeig) spiel.zeig(ort(feld, e)[0]); });
+feld.addEventListener('pointerdown', e => { Ton.an(); wischAb = [e.clientX, e.clientY]; if (spiel?.zeig) spiel.zeig(...ort(feld, e)); });
+feld.addEventListener('pointermove', e => { if (spiel?.zeig) spiel.zeig(...ort(feld, e)); });
 feld.addEventListener('pointerup', e => {
   if (!spiel || !wischAb) return;
   const dx = e.clientX - wischAb[0], dy = e.clientY - wischAb[1]; wischAb = null;
