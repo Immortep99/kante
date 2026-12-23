@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7aMgAonZbsuBGOyAbtuEl6hemVrleJtG3aq2I0QX48s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SNSsTXC3c/xfAOIP/Kklw/hLI40jXjFiiLF3N2YIsos='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STRIKEFORCE · Arena-Shooter</title>
 <style>
@@ -249,6 +249,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .rec{display:grid;grid-template-columns:28px 1fr 50px 50px;padding:4px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}
 .rec span{color:var(--dim)}
 #lo-view{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 60%,#2a3950,#111824 75%);margin-bottom:10px}
+.rk{display:inline-flex;align-items:center;gap:3px;margin-right:6px;vertical-align:middle}
+.rk img{width:18px;height:18px}.rk b{font-size:11px;color:var(--acc);min-width:12px}
+#buyclock{position:absolute;left:50%;top:92px;transform:translateX(-50%);font-weight:800;font-size:22px;letter-spacing:.08em;color:var(--acc);text-shadow:0 2px 6px #000;white-space:nowrap}
+#res-rows{display:flex;flex-direction:column;gap:3px;margin:8px 0}
+.xr{display:flex;justify-content:space-between;background:#19212e;padding:4px 10px;font-size:14px;animation:xrIn .25s ease-out}
+.xr b{color:var(--acc)}
+@keyframes xrIn{from{opacity:0;transform:translateX(-24px)}}
+#res-rank{display:flex;align-items:center;gap:12px;margin-top:8px}
+#res-rank .rk img{width:46px;height:46px}#res-rank .rk b{font-size:18px}
+#res-name{font-size:20px;flex:1}
+#res-total{font-size:22px;font-weight:800;color:var(--acc)}
+#res-xpbar{height:14px;margin:8px 0 4px}
+#res-next{font-size:12px;color:var(--dim);margin-bottom:10px}
+#res-rank.up{animation:up .7s ease-out}
+@keyframes up{30%{transform:scale(1.12);filter:drop-shadow(0 0 14px var(--acc))}}
 @media (max-width:760px){.pm{grid-template-columns:1fr;height:auto;max-height:94vh;overflow:auto}.lo-main{grid-template-columns:1fr}#lo-list{grid-template-columns:repeat(2,1fr)}.grid3,#map-list,.sets{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -277,6 +292,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div id="hitm"></div>
   <div id="reload-ring" hidden></div>
   <div id="low-ammo"></div>
+  <div id="buyclock" hidden></div>
   <div id="medals"></div>
   <div id="ttk" hidden></div>
   <div id="hitzone" hidden></div>
@@ -451,8 +467,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="panel" style="max-width:720px">
     <h2 id="res-title">SIEG</h2>
     <div id="res-stats"></div>
-    <b id="res-xp"></b>
-    <div class="xp" style="margin:8px 0"><i id="res-bar"></i></div>
+    <div id="res-rows"></div>
+    <div id="res-rank"><span id="res-icon"></span><b id="res-name"></b><span id="res-total"></span></div>
+    <div class="xp" id="res-xpbar"><i id="res-bar"></i></div>
+    <div id="res-next"></div>
     <div id="res-unlock"></div>
     <div class="row"><button class="big" id="btn-again">Nochmal</button><button class="lnk" id="btn-result-menu">Hauptmenü</button></div>
   </div>
@@ -462,6 +480,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="panel">
     <div class="row" style="justify-content:space-between;margin:0">
       <h2 style="margin:0">WAFFEN- &amp; AUSRÜSTUNGSMENÜ [B]</h2>
+      <b id="buy-clock" style="font-size:18px"></b>
       <b id="buy-money" style="color:var(--acc);font-size:18px"></b>
     </div>
     <div id="buy-grid"></div>
@@ -2530,6 +2549,8 @@ class SoundFX {
     this.tone(t + .065, .22, 1175 * k, 1175 * k, .2, 'triangle');
     this.tone(t, .14, 120, 50, .35, 'sine');
   }
+  bing(step = 0) { if (!this.on) return; const t = this.c.currentTime, f = 660 * Math.pow(2, step / 12); this.tone(t, .16, f, f, .2, 'triangle'); this.tone(t + .03, .22, f * 2, f * 2, .08); }
+  levelUp() { if (!this.on) return; const t = this.c.currentTime; [523, 659, 784, 1047].forEach((f, i) => this.tone(t + i * .09, .35, f, f, .18, 'triangle')); }
   medal() { if (!this.on) return; const t = this.c.currentTime; [988, 1319, 1976].forEach((f, i) => this.tone(t + i * .05, .2, f, f, .09, 'sine')); }
   pickup() { if (!this.on) return; const t = this.c.currentTime; this.tone(t, .14, 440, 1320, .22, 'square'); this.tone(t + .05, .14, 660, 1760, .14, 'triangle'); }
   pad() { if (!this.on) return; const t = this.c.currentTime; this.tone(t, .35, 160, 900, .3, 'sawtooth'); this.burst(t, .3, 600, 1, .2, 'bandpass', 3000); }
@@ -2752,6 +2773,8 @@ const PERKS = [
   { id: 'lmg', name: 'MG-Lieferung', text: 'MG Hornisse in Slot 1 (voll geladen)', max: 9 }
 ];
 
+const BUY_TIME = 10; // Sekunden vor jeder Taktikrunde
+
 class ShooterSim {
   constructor(map, mode, diff, audio, opts = {}) {
     this.map = map;
@@ -2787,7 +2810,7 @@ class ShooterSim {
     this.hurtDirs = [];
     this.popups = [];
     this.medals = [];
-    this.xp = 0; this.heads = 0; this.shots = 0; this.hits = 0; this.bestStreak = 0;
+    this.xp = 0; this.tally = {}; this.heads = 0; this.shots = 0; this.hits = 0; this.bestStreak = 0;
     this.firstBlood = false; this.lastKillAt = -9; this.multi = 0; this.killedBy = null;
     this.slowmo = 0;
     this.won = false;
@@ -2900,7 +2923,7 @@ class ShooterSim {
       fireT: 0, reloadT: 0, muzzle: 0, muzzleRot: 0, kickZ: 0, recP: 0, recY: 0, recHold: 0, sprayIdx: 0, meleeT: 0, bob: 0, stepT: 0,
       drawT: 0, landDip: 0, spawnT: 0, lastHurt: -99, regenAcc: 0,
       nades: 1, smokes: 1, money: this.mode === 'taktik' ? 800 : 0,
-      kills: 0, deaths: 0, streak: 0, hitFlash: 0, spottedT: 0, gunLvl: 0,
+      kills: 0, deaths: 0, assists: 0, lvl: 0, dmgBy: null, streak: 0, hitFlash: 0, spottedT: 0, gunLvl: 0,
       speedMul: 1, reloadMul: 1, scale: 1, skin: null,
       ttkStart: 0, ttkLast: 0, ttkHits: 0, ttkHeads: 0, ttkZones: {},
       lastKillTtk: null, bestKillTtk: null, lastKillW: '', lastKillHits: 0, lastKillZone: '',
@@ -2933,6 +2956,7 @@ class ShooterSim {
   }
 
   placeActor(a, idx) {
+    a.dmgBy = null;
     const sp = a.spawnPos || (this.isFFA ? this.safeSpawn(a) : this.map.spawns[a.team][idx % 5]);
     a.x = sp[0]; a.y = sp[1] + .02; a.z = sp[2];
     a.vx = a.vy = a.vz = 0;
@@ -2975,6 +2999,7 @@ class ShooterSim {
       for (const [i, r] of this.roster.entries()) {
         const a = this.makeActor(i, r.name, r.team, i === this.me);
         a.remote = !this.guest && !r.bot && i !== this.me;
+        a.lvl = r.lvl || 0;
         this.actors.push(a);
       }
       this.player = this.actors[this.me];
@@ -3016,6 +3041,7 @@ class ShooterSim {
     this.spectate = false;
     this.nades = []; this.rockets = []; this.smokes = [];
     this.fx.clear();
+    if (this.mode === 'taktik' && !this.demo && !this.isTest) { this.roundPhase = 'buy'; this.phaseT = BUY_TIME; }
     if (!first && !this.guest) this.emit({ t: 'round', n: this.round });
     for (const a of this.actors) { a.alive = false; }
     let c0 = 0, c1 = 0;
@@ -3142,6 +3168,9 @@ class ShooterSim {
 
   addXp(n, label) {
     this.xp += n;
+    const kind = !label ? 'Abschüsse' : label === 'KOPFSCHUSS' ? 'Kopfschüsse' : label === 'VORLAGE' ? 'Vorlagen' : label === 'SIEG' ? 'Sieg' : label.startsWith('WELLE ') ? 'Wellen' : 'Auszeichnungen';
+    const t = this.tally[kind] || (this.tally[kind] = { n: 0, xp: 0 });
+    t.n++; t.xp += n;
     if (label) {
       this.medals.push({ text: label, xp: n, t: 2.6 });
       if (this.medals.length > 4) this.medals.shift();
@@ -3400,7 +3429,7 @@ class ShooterSim {
   }
 
   throwNade(a, type = 'frag') {
-    if (!a.alive || this.mode === 'gun') return;
+    if (!a.alive || this.mode === 'gun' || this.roundPhase === 'buy') return;
     const inf = this.isTest && a.isPlayer;
     if (type === 'smoke') { if (!inf && a.smokes <= 0) return; if (!inf) a.smokes--; }
     else { if (!inf && a.nades <= 0) return; if (!inf) a.nades--; }
@@ -3575,7 +3604,7 @@ class ShooterSim {
   }
 
   damageActor(victim, killer, rawDmg, weaponId, hitZone, pos, dist = 0, rMul = 1, zoneMul = 1) {
-    if (!victim.alive || this.roundPhase === 'match') return;
+    if (!victim.alive || this.roundPhase === 'match' || this.roundPhase === 'buy') return;
     // Als Gast nur anzeigen und dem Gastgeber melden, der zieht die Lebenspunkte ab
     if (this.guest) this.hitBatch.push([victim.id, +rawDmg.toFixed(1), hitZone, +pos[0].toFixed(2), +pos[1].toFixed(2), +pos[2].toFixed(2)]);
     if (victim.spawnT > 0 && this.mode !== 'horde') rawDmg *= .35;
@@ -3588,7 +3617,14 @@ class ShooterSim {
       dmg -= abs * .7;
     }
     const dealt = Math.max(1, Math.round(dmg));
-    if (!this.guest) victim.hp -= dealt;
+    if (!this.guest) {
+      victim.hp -= dealt;
+      // Wer hat mitgeschadet? Daraus werden die Vorlagen
+      if (killer !== victim) {
+        const by = victim.dmgBy || (victim.dmgBy = new Map()), e = by.get(killer.id);
+        by.set(killer.id, { d: (e && this.time - e.t < 8 ? e.d : 0) + dealt, t: this.time });
+      }
+    }
     victim.hitFlash = .06;
     victim.lastHurt = this.time;
     this.fx.blood(pos[0], pos[1], pos[2], isHead);
@@ -3631,7 +3667,14 @@ class ShooterSim {
     const victimStreak = victim.streak;
     victim.streak = 0; victim.slideT = 0; victim.crouch = false;
     victim.fallDir = Math.random() < .5 ? -1 : 1;
-    this.emit({ t: 'kill', k: killer.id, v: victim.id, w: weaponId, h: isHead, z: hitZone });
+    const helpers = [];
+    for (const [id, e] of victim.dmgBy || []) {
+      const h = this.actors[id];
+      if (h && h !== killer && h.team !== victim.team && this.time - e.t < 8 && e.d >= 25) helpers.push(id);
+    }
+    victim.dmgBy = null;
+    this.emit({ t: 'kill', k: killer.id, v: victim.id, w: weaponId, h: isHead, z: hitZone, as: helpers });
+    for (const id of helpers) this.assist(this.actors[id]);
     victim.respawnT = this.isTest ? .8 : this.cfg.respawn;
     if (this.mode === 'taktik') { victim.slots[0] = null; victim.armor = 0; }
 
@@ -3670,6 +3713,11 @@ class ShooterSim {
       if (this.mode === 'taktik' || this.mode === 'horde') this.spectate = true;
     }
     this.checkWinCondition(killer);
+  }
+
+  assist(a) {
+    a.assists++;
+    if (a.isPlayer) { this.addXp(40, 'VORLAGE'); this.audio.medal(); }
   }
 
   playerKill(victim, weaponId, isHead, hitZone, victimStreak) {
@@ -4032,6 +4080,8 @@ class ShooterSim {
   }
 
   stepLocal(a, dt, input) {
+    // In der Kaufzeit: umsehen und kaufen, aber nicht laufen und nicht schießen
+    if (this.roundPhase === 'buy') input = { ...input, fwd: 0, right: 0, jump: false, crouch: false, sprint: false, fireHold: false, fireClick: false };
     const w = WEAPONS[a.weapon];
     if (a.recHold > 0) a.recHold = Math.max(0, a.recHold - dt);
     else {
@@ -4065,9 +4115,20 @@ class ShooterSim {
     if (this.roundPhase === 'play' && (a.clickT > 0 || (w.auto && input.fireHold)) && this.fireWeapon(a, 0)) a.clickT = 0;
   }
 
+  // Kaufzeit läuft ab: Gefecht freigeben
+  stepBuyTime(dt) {
+    const before = Math.ceil(this.phaseT);
+    this.phaseT -= dt;
+    if (this.phaseT > 0) { if (Math.ceil(this.phaseT) < before && before <= 4) this.audio.bing(0); return; }
+    this.roundPhase = 'play';
+    this.showBanner('LOS!', 'Eliminiere das gegnerische Team', 1.6);
+    this.audio.banner(true);
+  }
+
   step(dt, input) {
     if (this.roundPhase === 'perk') return;
     this.stepEffects(dt);
+    if (this.roundPhase === 'buy') this.stepBuyTime(dt);
 
     if (this.roundPhase === 'end') {
       this.phaseT -= dt;
@@ -4174,7 +4235,10 @@ class ShooterSim {
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-const RANKS = ['Rekrut', 'Gefreiter', 'Obergefreiter', 'Unteroffizier', 'Feldwebel', 'Leutnant', 'Hauptmann', 'Major', 'Oberst', 'General', 'Legende'];
+// Ein Dienstgrad je Stufe; ab der letzten bleibt es beim General
+const RANKS = ['Rekrut', 'Gefreiter', 'Obergefreiter', 'Hauptgefreiter', 'Stabsgefreiter', 'Oberstabsgefreiter',
+  'Unteroffizier', 'Stabsunteroffizier', 'Feldwebel', 'Oberfeldwebel', 'Hauptfeldwebel', 'Stabsfeldwebel', 'Oberstabsfeldwebel',
+  'Leutnant', 'Oberleutnant', 'Hauptmann', 'Major', 'Oberstleutnant', 'Oberst', 'Brigadegeneral', 'Generalmajor', 'Generalleutnant', 'General'];
 const CAMOS = [
   { id: 'none', name: 'Standard', lvl: 1, col: null },
   { id: 'eis', name: 'Eisblau', lvl: 3, col: [.02, .22, .5] },
@@ -4186,7 +4250,7 @@ const CAMOS = [
 function levelInfo(xp) {
   let lvl = 1, need = 800, rest = xp;
   while (rest >= need) { rest -= need; lvl++; need = 800 + (lvl - 1) * 250; }
-  return { lvl, rest, need, rank: RANKS[Math.min(RANKS.length - 1, (lvl - 1) >> 1)] };
+  return { lvl, rest, need, rank: RANKS[Math.min(RANKS.length - 1, lvl - 1)] };
 }
 
 const Store = {
@@ -4287,7 +4351,9 @@ function drawOverlay(sim, cam, vp) {
       const s = proj(a.x, a.y + 2.15, a.z);
       if (!s || s[2] > 45) continue;
       c.fillStyle = 'rgba(110,200,255,.9)';
-      c.fillText(a.name, s[0], s[1]);
+      const lvl = levelOf(a), text = `${lvl}  ${a.name}`, icon = rankImage(lvl);
+      c.fillText(text, s[0], s[1]);
+      if (icon.complete) c.drawImage(icon, s[0] - c.measureText(text).width / 2 - 21, s[1] - 14, 18, 18);
       c.beginPath(); c.moveTo(s[0] - 4, s[1] + 4); c.lineTo(s[0] + 4, s[1] + 4); c.lineTo(s[0], s[1] + 9); c.fill();
     }
   }
@@ -4339,7 +4405,7 @@ function updateHUD(sim, cam, vp) {
   const rl = $('#reload-ring');
   rl.hidden = !(p.alive && p.reloadT > 0);
   if (!rl.hidden) rl.style.setProperty('--p', (1 - p.reloadT / (w.reload * p.reloadMul)).toFixed(3));
-  setText('#low-ammo', !w.melee && p.alive && p.reloadT <= 0 && p.ammo[w.id] <= w.mag * .25 ? (p.ammo[w.id] + p.res[w.id] <= 0 ? 'KEINE MUNITION' : 'NACHLADEN [R]') : '');
+  setText('#low-ammo', sim.mode === 'taktik' && p.alive && !p.slots[0] ? (p.money >= 1500 ? '[B] PRIMÄRWAFFE KAUFEN' : 'KEINE PRIMÄRWAFFE · AB $1500 MIT [B] KAUFEN') : !w.melee && p.alive && p.reloadT <= 0 && p.ammo[w.id] <= w.mag * .25 ? (p.ammo[w.id] + p.res[w.id] <= 0 ? 'KEINE MUNITION' : 'NACHLADEN [R]') : '');
 
   const ch = $('#cross');
   ch.hidden = !p.alive || cam.scoped || (p.adsAmt > .7 && !w.melee);
@@ -4390,7 +4456,7 @@ function updateHUD(sim, cam, vp) {
     kf.textContent = '';
     for (const f of sim.feed) {
       const row = el('div', 'kf-row' + (f.killer.isPlayer || f.victim.isPlayer ? ' me' : ''));
-      row.append(el('span', f.kTeam === 0 ? 'tb' : 'tr', f.killer.name), el('span', 'kf-w', ` ${f.head ? '◎ ' : ''}${f.w} `), el('span', f.vTeam === 0 ? 'tb' : 'tr', f.victim.name));
+      row.append(rankBadge(levelOf(f.killer)), el('span', f.kTeam === 0 ? 'tb' : 'tr', f.killer.name), el('span', 'kf-w', ` ${f.head ? '◎ ' : ''}${f.w} `), rankBadge(levelOf(f.victim)), el('span', f.vTeam === 0 ? 'tb' : 'tr', f.victim.name));
       kf.append(row);
     }
   }
@@ -4444,7 +4510,9 @@ function scoreRows(box, list, gun) {
   box.textContent = '';
   for (const a of list) {
     const r = el('div', 'sb-row' + (a.isPlayer ? ' me' : '') + (a.alive ? '' : ' dead'));
-    r.append(el('span', '', (gun ? `[${a.gunLvl + 1}] ` : '') + a.name), el('span', '', a.kills), el('span', '', a.deaths));
+    const who = el('span', '', (gun ? `[${a.gunLvl + 1}] ` : '') + a.name);
+    who.prepend(rankBadge(levelOf(a)));
+    r.append(who, el('span', '', a.kills), el('span', '', a.deaths));
     box.append(r);
   }
 }
@@ -4460,7 +4528,7 @@ function renderScoreboard(sim) {
 
 function renderBuyMenu(sim) {
   const p = sim.player, grid = $('#buy-grid');
-  $('#buy-money').textContent = sim.mode === 'taktik' ? `Guthaben: $${p.money}` : 'Freie Waffenwahl';
+  $('#buy-money').textContent = sim.mode === 'taktik' ? `Guthaben: $${p.money} · Rundensieg $3200, Niederlage $1900 · Wer überlebt, behält seine Waffe` : 'Freie Waffenwahl';
   grid.textContent = '';
   const items = [
     ...BUY_LIST.map(id => ({ id, name: WEAPONS[id].name, sub: `${WEAPONS[id].cat} · Schaden ${WEAPONS[id].dmg}`, price: WEAPONS[id].price })),
@@ -4597,19 +4665,18 @@ function renderPerks(sim, pick) {
   $('#perk-title').textContent = `WELLE ${sim.wave} ÜBERSTANDEN`;
 }
 
-function renderResult(sim, gained, before) {
-  const p = sim.player, after = levelInfo(Store.d.xp);
+function renderResult(sim, gained, beforeXp) {
+  const p = sim.player, after = levelInfo(Store.d.xp), before = levelInfo(beforeXp).lvl;
   $('#res-title').textContent = sim.mode === 'horde' ? `${sim.wave - 1} ${sim.wave === 2 ? 'WELLE' : 'WELLEN'} ÜBERSTANDEN` : (sim.won ? 'SIEG' : 'NIEDERLAGE');
   $('#res-title').className = sim.won ? 'win' : 'loss';
   const stats = $('#res-stats');
   stats.textContent = '';
   const add = (k, v) => { const d = el('div'); d.append(el('b', '', v), el('span', '', k)); stats.append(d); };
-  add('Kills', p.kills); add('Tode', p.deaths); add('K/T', (p.kills / Math.max(1, p.deaths)).toFixed(2));
+  add('Kills', p.kills); add('Vorlagen', p.assists); add('Tode', p.deaths); add('K/T', (p.kills / Math.max(1, p.deaths)).toFixed(2));
   add('Genauigkeit', sim.shots ? Math.min(100, Math.round(sim.hits / sim.shots * 100)) + ' %' : '—');
   add('Kopfschüsse', sim.heads); add('Beste Serie', sim.bestStreak);
   if (sim.mode === 'horde') add('Rekord', Store.d.bestWave + ' Wellen');
-  $('#res-xp').textContent = `+${gained} XP · ${after.rank} · Stufe ${after.lvl}${after.lvl > before ? '  — BEFÖRDERT!' : ''}`;
-  $('#res-bar').style.width = (after.rest / after.need * 100) + '%';
+  animateXp(sim, beforeXp, gained);
   const unlocked = CAMOS.filter(k => k.lvl > before && k.lvl <= after.lvl);
   $('#res-unlock').textContent = unlocked.length ? `Neues Tarnmuster: ${unlocked.map(k => k.name).join(', ')}` : '';
 }
@@ -4640,6 +4707,8 @@ function renderRecords(box, mode, map) {
   });
   if (mode === 'horde' && Store.d.bestWave) box.append(el('p', '', `Rekord über alle Karten: ${recordText('horde', Store.d.bestWave)}`));
 }
+
+const TAKTIK_INFO = 'So läuft die Taktikrunde: Du startest mit Pistole, Messer und 800 $. Deine Primärwaffe aus der Klasse zählt hier nicht, du kaufst sie mit [B]. Die günstigste kostet 1500 $, also meist erst ab Runde 2. Geld gibt es für Rundenende und Abschüsse. Wer überlebt, behält seine Waffe. Bis 7 Rundensiege.';
 
 // ── Spielen: Schritt 1 Modus, 2 Karte, 3 Gegner ──
 const STEPS = ['Spielmodus', 'Karte', 'Gegner'];
@@ -4684,6 +4753,7 @@ function renderPlayMenu(step, refresh) {
       if (MODES[d.mode].teams) row('Teamgröße', [1, 2, 3, 4, 5].map(n => [n, `${n} gegen ${n}`]), d.teamSize, v => d.teamSize = v);
       else if (d.mode !== 'horde') row('Anzahl Bots', [1, 3, 5, 7].map(n => [n, `${n}`]), d.botCount, v => d.botCount = v);
     }
+    if (d.mode === 'taktik' && !test) list.append(el('p', 'pm-note', TAKTIK_INFO));
     list.append(el('p', 'pm-note', test ? 'Testfeld: Zielpuppen zum Ausprobieren der Waffen.'
       : d.mode === 'horde' ? 'Im Wellenmodus werden die Gegner von Welle zu Welle mehr. Er ist nur allein spielbar.'
         : d.friends ? 'Du öffnest einen Raum, lädst Freunde ein und wählt dort die Teams. Freie Plätze übernehmen Bots.'
@@ -4750,6 +4820,83 @@ function makeTitleImage(renderer, canvas) {
   canvas.width = 1920; canvas.height = 1080;
   renderer.render(sim, { x: .4, y: 1.25, z: 18, yaw: 0, pitch: .05, fov: 55, scoped: false }, { viewmodel: false });
   return canvas.toDataURL('image/jpeg', .9);
+}
+
+// ===== 53-ranks.js =====
+// ───────────────────────── Dienstgrade: Abzeichen, Namensschilder und XP-Balken ─────────────────────────
+// Abzeichen werden selbst gezeichnet: Winkel für Mannschaften, Unteroffiziere und Feldwebel, Sterne für Offiziere
+const rankCache = [];
+function rankSvg(i) {
+  const gold = '#f5c344', silver = '#dfe6f0';
+  const star = (x, y, r, col) => `<path fill="${col}" d="M${Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? r * .42 : r; return `${(x + Math.cos(a) * q).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}`; }).join('L')}Z"/>`;
+  const chevrons = (n, col, top) => Array.from({ length: n }, (_, k) => `<path fill="none" stroke="${col}" stroke-width="2.6" d="M8 ${top + k * 4.4}l8 4 8-4"/>`).join('');
+  const stars = (n, col, y, r) => Array.from({ length: n }, (_, k) => star(16 + (k - (n - 1) / 2) * r * 1.9, y + (n === 3 && k === 1 ? -3 : 0), r, col)).join('');
+  const wreath = col => `<path fill="none" stroke="${col}" stroke-width="2.2" stroke-dasharray="3 1.4" d="M9 9C3 17 6 25 16 27c10-2 13-10 7-18"/>`;
+  let edge = '#8a97aa', mark;
+  if (i === 0) mark = `<circle cx="16" cy="15" r="3.5" fill="${edge}"/>`;
+  else if (i <= 5) mark = chevrons(i, silver, 15 - i * 2.4);
+  else if (i <= 7) { edge = '#b98d4a'; mark = chevrons(i - 5, gold, i === 6 ? 10 : 8) + `<path stroke="${gold}" stroke-width="2.6" d="M9 22h14"/>`; }
+  else if (i <= 12) { edge = gold; mark = chevrons(i - 7, gold, 17 - (i - 7) * 2.4) + `<path fill="none" stroke="${gold}" stroke-width="2" d="M8 ${22 - (i - 12) * 0}q8 6 16 0"/>`; }
+  else if (i <= 15) { edge = silver; mark = stars(i - 12, silver, 15, i === 15 ? 4.6 : 5.4); }
+  else if (i <= 18) { edge = silver; mark = wreath(silver) + stars(i - 15, silver, 14, i === 16 ? 5 : 4); }
+  else { edge = '#ff6a4d'; mark = wreath(gold) + stars(Math.min(4, i - 18), gold, 14, i === 19 ? 6 : (i === 20 ? 4.4 : 3.4)); }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path fill="#131b28" stroke="${edge}" stroke-width="1.6" d="M3 2h26v17L16 31 3 19Z"/>${mark}</svg>`;
+}
+function rankImage(lvl) {
+  const i = clamp(lvl - 1, 0, RANKS.length - 1);
+  if (!rankCache[i]) { rankCache[i] = new Image(); rankCache[i].src = 'data:image/svg+xml,' + encodeURIComponent(rankSvg(i)); }
+  return rankCache[i];
+}
+function rankBadge(lvl) {
+  const s = el('span', 'rk'), img = el('img');
+  img.src = rankImage(lvl).src; img.alt = ''; s.title = `${RANKS[clamp(lvl - 1, 0, RANKS.length - 1)]} · Stufe ${lvl}`;
+  s.append(img, el('b', '', `${lvl}`));
+  return s;
+}
+const myLevel = () => levelInfo(Store.d.xp).lvl;
+// Bots bekommen eine feste Stufe aus ihrem Namen, damit sie in jeder Runde gleich bleiben
+const botLevel = name => [...String(name)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7) % 16 + 1;
+const levelOf = a => a.isPlayer ? myLevel() : (a.lvl || botLevel(a.name.replace(' (Bot)', '')));
+
+// ── XP nach dem Gefecht: Posten nacheinander, der Balken füllt sich, bei jeder Stufe eine Beförderung ──
+let xpRun = 0;
+function animateXp(sim, beforeXp, gained) {
+  const run = ++xpRun, rows = $('#res-rows'), bar = $('#res-bar'), rank = $('#res-rank');
+  const items = Object.entries(sim.tally).filter(([, t]) => t.xp > 0);
+  let shown = beforeXp, level = 0;
+  rows.textContent = '';
+  const draw = () => {
+    const l = levelInfo(Math.round(shown));
+    if (l.lvl !== level) {
+      $('#res-icon').replaceChildren(rankBadge(l.lvl));
+      if (level) { sim.audio.levelUp(); rank.classList.remove('up'); void rank.offsetWidth; rank.classList.add('up'); }
+      level = l.lvl;
+    }
+    const promoted = l.lvl > levelInfo(beforeXp).lvl;
+    setText('#res-name', `${l.rank} · Stufe ${l.lvl}${promoted ? ' — BEFÖRDERT!' : ''}`);
+    setText('#res-total', `+${Math.round(shown - beforeXp)} XP`);
+    setText('#res-next', `${l.rest} / ${l.need} XP bis ${RANKS[Math.min(RANKS.length - 1, l.lvl)]} (Stufe ${l.lvl + 1})`);
+    bar.style.width = (l.rest / l.need * 100) + '%';
+  };
+  const next = i => {
+    if (run !== xpRun) return;
+    if (i >= items.length) { shown = beforeXp + gained; return draw(); }
+    const [name, t] = items[i], row = el('div', 'xr');
+    row.append(el('span', '', `${name}${name === 'Sieg' ? '' : ` × ${t.n}`}`), el('b', '', `+${t.xp} XP`));
+    rows.append(row);
+    sim.audio.bing(i * 2);
+    const from = shown, to = shown + t.xp, start = performance.now();
+    const tick = () => {
+      if (run !== xpRun) return;
+      const k = Math.min(1, (performance.now() - start) / 600);
+      shown = from + (to - from) * (1 - (1 - k) * (1 - k));
+      draw();
+      if (k < 1) setTimeout(tick, 30); else setTimeout(() => next(i + 1), 220);
+    };
+    tick();
+  };
+  draw();
+  setTimeout(() => next(0), 500);
 }
 
 // ===== 55-net.js =====
@@ -4854,12 +5001,12 @@ function buildRoster(lobby) {
   if (teams) {
     for (let t = 0; t < 2; t++) {
       const humans = lobby.players.filter(p => p.team === t);
-      for (const h of humans) out.push({ name: h.name, team: t, net: h.id });
+      for (const h of humans) out.push({ name: h.name, team: t, net: h.id, lvl: h.lvl });
       const bots = lobby.fill ? Math.max(0, lobby.size - humans.length) : 0;
       for (let i = 0; i < bots; i++) out.push({ name: (t ? BOT_NAMES_RED : BOT_NAMES_BLUE)[i], team: t, bot: true });
     }
   } else {
-    for (const h of lobby.players) out.push({ name: h.name, net: h.id });
+    for (const h of lobby.players) out.push({ name: h.name, net: h.id, lvl: h.lvl });
     const bots = Math.max(0, Math.min(lobby.bots, 8 - lobby.players.length));
     for (let i = 0; i < bots; i++) out.push({ name: BOT_NAMES_RED[i], bot: true });
     out.forEach((r, i) => r.team = i);
@@ -4940,6 +5087,7 @@ function hostGameMessage(sim, a, m, relay) {
 // ══════════ Gast ══════════
 ShooterSim.prototype.stepGuest = function (dt, input) {
   this.stepEffects(dt);
+  if (this.roundPhase === 'buy') this.stepBuyTime(dt);
   if (this.roundPhase === 'play' && this.cfg.time) this.roundT = Math.max(0, this.roundT - dt);
   for (const a of this.actors) {
     this.stepTimers(a, dt);
@@ -5045,6 +5193,7 @@ ShooterSim.prototype.guestEvent = function (m) {
     const k = A(m.k), v = A(m.v), w = WEAPONS[m.w] ? m.w : (m.w === 'Granate' ? 'Granate' : 'knife');
     if (!k || !v) return;
     const streak = v.streak;
+    if (Array.isArray(m.as)) for (const id of m.as.slice(0, 8)) { const h = A(id); if (h) this.assist(h); }
     v.hp = 0; v.alive = false; v.deathT = 0; v.deaths++; v.streak = 0; v.slideT = 0; v.crouch = false;
     v.fallDir = Math.random() < .5 ? -1 : 1; v.respawnT = this.cfg.respawn;
     if (this.mode === 'taktik') { v.slots[0] = null; v.armor = 0; }
@@ -5059,7 +5208,7 @@ ShooterSim.prototype.guestEvent = function (m) {
     } else this.addFeed(v, v, w, false);
     if (v === me) { this.killedBy = k !== v ? k : null; this.multi = 0; if (this.mode === 'taktik') this.spectate = true; }
   } else if (m.t === 'round') {
-    this.round = m.n | 0; this.roundPhase = 'play'; this.roundT = this.cfg.time; this.spectate = false;
+    this.round = m.n | 0; this.roundPhase = 'buy'; this.phaseT = BUY_TIME; this.roundT = this.cfg.time; this.spectate = false;
     this.nades = []; this.rockets = []; this.smokes = []; this.fx.clear();
     this.showBanner(`RUNDE ${this.round}`, 'Eliminiere das gegnerische Team · [B] Kaufmenü', 2.8); this.audio.banner(true);
   } else if (m.t === 'roundend') {
@@ -5111,7 +5260,7 @@ const MP = {
     this.me = 0;
     this.lobby = {
       mode: NET_MODES.includes(d.mode) ? d.mode : 'tdm', map: MAP_IDS.includes(d.map) && d.map !== 'testfeld' ? d.map : 'staubhof',
-      diff: d.diff, size: d.teamSize, fill: true, bots: d.botCount, players: [{ id: 0, name: this.name(), team: 0 }]
+      diff: d.diff, size: d.teamSize, fill: true, bots: d.botCount, players: [{ id: 0, name: this.name(), team: 0, lvl: myLevel() }]
     };
     this.net.aufmachen();
     this.status('Raum ist offen. Lade jetzt jemanden ein.');
@@ -5131,7 +5280,7 @@ const MP = {
 
   onJoin(id) {
     if (this.host) return; // Spielerliste erst, wenn sich der Gast vorgestellt hat
-    this.net.an(0, { t: 'hallo', name: this.name() });
+    this.net.an(0, { t: 'hallo', name: this.name(), lvl: myLevel() });
     this.status('Verbunden.');
     $('#mp-join').hidden = true;
     this.render();
@@ -5165,7 +5314,7 @@ const MP = {
       if (m.t === 'hallo') {
         if (this.lobby.players.some(p => p.id === from)) return;
         const count = t => this.lobby.players.filter(p => p.team === t).length;
-        this.lobby.players.push({ id: from, name: String(m.name || '').slice(0, 16) || 'Gast', team: count(1) <= count(0) ? 1 : 0 });
+        this.lobby.players.push({ id: from, name: String(m.name || '').slice(0, 16) || 'Gast', team: count(1) <= count(0) ? 1 : 0, lvl: clamp(m.lvl | 0, 1, 99) });
         this.status(`${this.lobby.players.at(-1).name} ist dabei!`);
         $('#mp-invite').hidden = true;
         this.broadcastLobby();
@@ -5219,7 +5368,7 @@ const MP = {
     const l = this.lobby, roster = buildRoster(l);
     this.actorOf.clear();
     roster.forEach((r, i) => { if (r.net !== undefined && r.net !== 0) this.actorOf.set(r.net, i); });
-    const plain = roster.map(r => ({ name: r.name, team: r.team, bot: !!r.bot }));
+    const plain = roster.map(r => ({ name: r.name, team: r.team, bot: !!r.bot, lvl: r.lvl }));
     for (const [id, idx] of this.actorOf) this.net.an(id, { t: 'start', mode: l.mode, map: l.map, diff: l.diff, roster: plain, me: idx });
     this.running = true; this.playing = true; this.sendT = 0;
     startNetMatch({ mode: l.mode, map: l.map, diff: l.diff }, {
@@ -5233,7 +5382,7 @@ const MP = {
 
   startGuest(m) {
     if (!NET_MODES.includes(m.mode) || !MAP_IDS.includes(m.map) || !Array.isArray(m.roster) || m.roster.length > 16 || !m.roster[m.me]) return;
-    const roster = m.roster.map(r => ({ name: String(r.name).slice(0, 24), team: r.team | 0, bot: !!r.bot }));
+    const roster = m.roster.map(r => ({ name: String(r.name).slice(0, 24), team: r.team | 0, bot: !!r.bot, lvl: clamp(r.lvl | 0, 0, 99) }));
     this.playing = true; this.sendT = 0;
     startNetMatch({ mode: m.mode, map: m.map, diff: m.diff }, {
       roster, me: m.me, guest: true,
@@ -5309,6 +5458,7 @@ const MP = {
       for (const a of list) {
         const mine = a.net === this.me;
         col.append(el('div', 'mp-pl' + (mine ? ' me' : '') + (a.bot ? ' bot' : ''), a.name + (a.bot ? ' · Bot' : mine ? ' · du' : a.net === 0 ? ' · Gastgeber' : '')));
+        col.lastChild.prepend(rankBadge(a.lvl || botLevel(a.name)));
       }
       const mineTeam = l.players.find(p => p.id === this.me)?.team;
       if (team !== undefined && mineTeam !== team) {
@@ -5500,6 +5650,7 @@ function openOverlay(state, id) {
 function openPause() {
   if (!APP.sim || APP.state === 'menu' || APP.state === 'mp' || APP.state === 'result') return;
   updatePauseLoadoutSummary();
+  $('#pause h2').textContent = MP.playing ? 'MENÜ · DAS SPIEL LÄUFT WEITER' : 'PAUSE · ESCAPE-MENÜ';
   openOverlay('pause', '#pause');
 }
 
@@ -5536,7 +5687,7 @@ function toggleBuy() {
 function saveMatch(sim) {
   if (APP.savedMatch || sim.isTest) return null;
   APP.savedMatch = true;
-  const before = levelInfo(Store.d.xp).lvl;
+  const before = Store.d.xp;
   Store.d.kills += sim.player.kills;
   Store.d.deaths += sim.player.deaths;
   Store.d.xp += sim.xp;
@@ -5573,6 +5724,7 @@ function initMenu() {
   $('#fov').value = Store.d.fov; $('#fov-v').textContent = Store.d.fov + '°';
   const l = levelInfo(Store.d.xp);
   $('#career').textContent = `${l.rank} · Stufe ${l.lvl} · Siege ${Store.d.wins} · Kills ${Store.d.kills}${Store.d.bestWave ? ` · Wellen-Rekord ${Store.d.bestWave}` : ''}`;
+  $('#career').prepend(rankBadge(l.lvl));
   $('#career-bar').style.width = (l.rest / l.need * 100) + '%';
 }
 
@@ -5788,6 +5940,10 @@ function tick(dt, now) {
     dead: p.alive ? 0 : .7
   });
   updateHUD(sim, cam, renderer.vp);
+  const buying = sim.roundPhase === 'buy', secs = Math.ceil(sim.phaseT);
+  $('#buyclock').hidden = !buying;
+  setText('#buyclock', buying ? `KAUFZEIT ${secs} · [B] Kaufmenü` : '');
+  setText('#buy-clock', buying ? `Kaufzeit: noch ${secs} s` : '');
   const near = sim.actors.some(a => !a.isPlayer && a.alive && a.team !== p.team && (a.target === p || Math.hypot(a.x - p.x, a.z - p.z) < 14));
   audio.intensity = APP.state !== 'play' ? 0 : (near || sim.hurtT > 0 ? 1 : .3);
 }
