@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kzwY3OQ7ZvNe6kL28fSEzKfpqpSRXiXi8mpLih/Elp8='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+lxVzFOu8GG0LDJR6XIqiN/c755a97TPAhThgxwW1jk='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -31,6 +31,7 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
 .karte b{font-size:20px}.karte span{color:var(--dim);font-size:14px}.karte i{font-style:normal;font-size:12px;color:var(--akz2)}
 .karte:hover{transform:translateX(4px)}
 .karte.an{border-color:var(--akz);background:linear-gradient(100deg,#2a2350,#171d2e)}
+.kat{flex:none;margin:8px 4px 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--akz2)}
 .karte.leer{border:2px dashed #2b3450;background:none;cursor:default}.karte.leer:hover{transform:none}
 .rechts{min-height:0;display:grid;grid-template-columns:1fr minmax(220px,290px);gap:16px;background:var(--flaeche);border-radius:18px;padding:16px}
 .schau{min-height:0;display:flex;flex-direction:column;gap:8px}
@@ -62,6 +63,8 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
 #ende h2{font-size:52px}
 #hinweis{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:#232b44;border:1px solid var(--akz);border-radius:30px;padding:9px 22px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
 #hinweis.an{opacity:1;transform:translate(-50%,0)}
+#einladung{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;gap:8px;max-width:94vw}
+#einladung div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#232b44;border:1px solid var(--akz);border-radius:14px;padding:10px 16px;box-shadow:0 12px 34px rgba(0,0,0,.5)}#einladung .klein-knopf{padding:9px 16px;font-size:15px}#einladung .haupt{background:linear-gradient(90deg,var(--akz),#6d8bff)}
 .fenster{position:fixed;inset:0;background:rgba(5,7,14,.78);display:flex;align-items:center;justify-content:center;z-index:5;padding:14px}
 .kasten{background:var(--flaeche);border:1px solid #2b3450;border-radius:18px;padding:22px;width:min(720px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
 #skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
@@ -149,6 +152,7 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
   <label>Lautstärke<br><input type="range" id="vol" min="0" max="1" step="0.05" style="width:100%"></label>
 </div></div>
 
+<div id="einladung" role="status" hidden></div>
 <div id="hinweis"></div>
 
 <script>
@@ -2430,6 +2434,532 @@ class Lagerrobbi {
   }
 }
 
+// ───────────────────────── Schach: gegen den Computer, zu zweit am Gerät oder online mit einem Freund ─────────────────────────
+// Aufbau: SchachBrett (Regeln), SchachPartie (Verlauf und Ergebnis), SchachDenker (Computergegner), SchachPost (Online-Partien), Schach (Anzeige)
+// Figuren: 1 Bauer, 2 Springer, 3 Läufer, 4 Turm, 5 Dame, 6 König, Schwarz trägt zusätzlich die 8. Felder im 0x88-Brett: Reihe * 16 + Linie, a8 = 0.
+const SCHACH_DIA = [-17, -15, 15, 17], SCHACH_GER = [-16, -1, 1, 16], SCHACH_ALLE = [...SCHACH_DIA, ...SCHACH_GER], SCHACH_SPR = [-33, -31, -18, -14, 14, 18, 31, 33];
+const SCHACH_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', SCHACH_ZEICHEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', SCHACH_UM = ';,:.';   // Umwandlung in Springer, Läufer, Turm, Dame
+const SCHACH_WERT = [0, 100, 320, 330, 500, 900, 0], SCHACH_MATT = 30000;
+// Züge als Zahl: von | nach << 7 | Umwandlung << 14 | Art << 17 (1 en passant, 2 Rochade, 3 Doppelschritt)
+const schachVon = m => m & 127, schachNach = m => m >> 7 & 127, schachUm = m => m >> 14 & 7;
+const schachFeld = q => 'abcdefgh'[q & 7] + (8 - (q >> 4));
+
+// Zufallszahlen für den Stellungsschlüssel und Feldwerte (Mittelspiel und Endspiel), einmal für alle Bretter
+const SCHACH_TAFEL = (() => {
+  let s = 0x2545f491; const z = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; }, reihe = n => Int32Array.from({ length: n }, z);
+  const P = {
+    1: [0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+    2: [-50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50],
+    3: [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20],
+    4: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0],
+    5: [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20],
+    6: [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20]
+  };
+  const KE = [-50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -10, -20, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -30, 0, 0, 0, 0, -30, -30, -50, -30, -30, -30, -30, -30, -30, -50], BE = [0, 110, 65, 38, 20, 10, 8, 0];
+  const mg = new Int32Array(2048), eg = new Int32Array(2048);
+  for (let f = 1; f <= 6; f++) for (let r = 0; r < 8; r++) for (let l = 0; l < 8; l++) for (const c of [0, 8]) {
+    const i = (c ? 7 - r : r) * 8 + l, v = c ? -1 : 1, k = (f | c) * 128 + r * 16 + l;
+    mg[k] = v * (SCHACH_WERT[f] + P[f][i]); eg[k] = v * (SCHACH_WERT[f] + (f === 6 ? KE[i] : f === 1 ? 10 + BE[c ? 7 - r : r] : P[f][i]));
+  }
+  const ro = new Uint8Array(128).fill(15); ro[112] = 13; ro[119] = 14; ro[116] = 12; ro[0] = 7; ro[7] = 11; ro[4] = 3;   // welches Rochaderecht ein Zug von oder nach diesem Feld löscht
+  return { h1: reihe(2048), h2: reihe(2048), r1: reihe(16), r2: reihe(16), e1: reihe(128), e2: reihe(128), s1: z(), s2: z(), mg, eg, ro };
+})();
+const SCHACH_PHASE = [0, 0, 1, 1, 2, 4, 0];
+
+class SchachBrett {
+  constructor(fen = SCHACH_START) {
+    this.b = new Uint8Array(128); this.k = [0, 0]; this.anz = new Int8Array(16); this.mg = this.eg = this.ph = this.h1 = this.h2 = 0;
+    this.u = new Int32Array(8 * 6600); this.sp = 0;   // Verlauf: Zug, geschlagen, Rochaderecht, en passant, Halbzüge, Schlüssel (2)
+    const [brett, seite, ro, ep, halb] = fen.split(' ');
+    brett.split('/').forEach((z, r) => { let l = 0; for (const c of z) if (+c) l += +c; else { const f = 'pnbrqk'.indexOf(c.toLowerCase()) + 1; this.setz(r * 16 + l++, f | (c === c.toLowerCase() ? 8 : 0)); } });
+    this.seite = seite === 'b' ? 8 : 0; this.ro = [...'KQkq'].reduce((a, c, i) => a | (ro.includes(c) ? 1 << i : 0), 0); this.ep = ep && ep !== '-' ? 'abcdefgh'.indexOf(ep[0]) + (8 - ep[1]) * 16 : -1; this.halb = +halb || 0;
+    const T = SCHACH_TAFEL; this.h1 ^= T.r1[this.ro]; this.h2 ^= T.r2[this.ro]; if (this.seite) { this.h1 ^= T.s1; this.h2 ^= T.s2; } this.epHash();
+  }
+  kopie() { const n = Object.create(SchachBrett.prototype); Object.assign(n, this); n.b = this.b.slice(); n.k = [...this.k]; n.anz = this.anz.slice(); n.u = this.u.slice(); return n; }
+  setz(q, f) { const T = SCHACH_TAFEL, i = f * 128 + q; this.b[q] = f; this.h1 ^= T.h1[i]; this.h2 ^= T.h2[i]; this.mg += T.mg[i]; this.eg += T.eg[i]; this.ph += SCHACH_PHASE[f & 7]; this.anz[f]++; if ((f & 7) === 6) this.k[f >> 3] = q; }
+  weg(q) { const T = SCHACH_TAFEL, f = this.b[q], i = f * 128 + q; this.b[q] = 0; this.h1 ^= T.h1[i]; this.h2 ^= T.h2[i]; this.mg -= T.mg[i]; this.eg -= T.eg[i]; this.ph -= SCHACH_PHASE[f & 7]; this.anz[f]--; return f; }
+  // En passant zählt nur zur Stellung, wenn dort wirklich ein Bauer schlagen könnte
+  epHash() {
+    if (this.ep < 0) return; const r = this.seite ? -16 : 16, f = 1 | this.seite, q = this.ep + r;
+    if (!((q - 1) & 0x88) && this.b[q - 1] === f || !((q + 1) & 0x88) && this.b[q + 1] === f) { this.h1 ^= SCHACH_TAFEL.e1[this.ep]; this.h2 ^= SCHACH_TAFEL.e2[this.ep]; }
+  }
+  zug(m) {
+    const T = SCHACH_TAFEL, U = this.u, o = this.sp++ * 8, von = m & 127, nach = m >> 7 & 127, um = m >> 14 & 7, art = m >> 17, s = this.seite;
+    U[o] = m; U[o + 2] = this.ro; U[o + 3] = this.ep; U[o + 4] = this.halb; U[o + 5] = this.h1; U[o + 6] = this.h2;
+    this.epHash(); const f = this.weg(von), ziel = art === 1 ? nach + (s ? -16 : 16) : nach, g = this.b[ziel] ? this.weg(ziel) : 0; U[o + 1] = g;
+    this.setz(nach, um ? um | s : f);
+    if (art === 2) { const t = nach > von; this.setz(t ? nach - 1 : nach + 1, this.weg(t ? nach + 1 : nach - 2)); }
+    const ro = this.ro & T.ro[von] & T.ro[nach]; if (ro !== this.ro) { this.h1 ^= T.r1[this.ro] ^ T.r1[ro]; this.h2 ^= T.r2[this.ro] ^ T.r2[ro]; this.ro = ro; }
+    this.ep = art === 3 ? von + nach >> 1 : -1; this.halb = g || (f & 7) === 1 ? 0 : this.halb + 1; this.seite = s ^ 8; this.h1 ^= T.s1; this.h2 ^= T.s2; this.epHash();
+  }
+  zurueck() {
+    const U = this.u, o = --this.sp * 8, m = U[o], von = m & 127, nach = m >> 7 & 127, art = m >> 17, s = this.seite ^= 8, f = this.weg(nach);
+    this.setz(von, m >> 14 & 7 ? 1 | s : f); if (U[o + 1]) this.setz(art === 1 ? nach + (s ? -16 : 16) : nach, U[o + 1]);
+    if (art === 2) { const t = nach > von; this.setz(t ? nach + 1 : nach - 2, this.weg(t ? nach - 1 : nach + 1)); }
+    this.ro = U[o + 2]; this.ep = U[o + 3]; this.halb = U[o + 4]; this.h1 = U[o + 5]; this.h2 = U[o + 6]; return m;
+  }
+  nullzug() { const U = this.u, o = this.sp++ * 8; U[o] = 0; U[o + 3] = this.ep; U[o + 4] = this.halb; U[o + 5] = this.h1; U[o + 6] = this.h2; this.epHash(); this.ep = -1; this.halb = 0; this.seite ^= 8; this.h1 ^= SCHACH_TAFEL.s1; this.h2 ^= SCHACH_TAFEL.s2; }
+  nullweg() { const U = this.u, o = --this.sp * 8; this.seite ^= 8; this.ep = U[o + 3]; this.halb = U[o + 4]; this.h1 = U[o + 5]; this.h2 = U[o + 6]; }
+  // Greift die Farbe s das Feld q an?
+  droht(q, s) {
+    const b = this.b, r = s ? -16 : 16; let t;
+    if (!((t = q + r - 1) & 0x88) && b[t] === (1 | s) || !((t = q + r + 1) & 0x88) && b[t] === (1 | s)) return true;
+    for (const d of SCHACH_SPR) if (!((t = q + d) & 0x88) && b[t] === (2 | s)) return true;
+    for (let i = 0; i < 8; i++) {
+      const d = SCHACH_ALLE[i]; t = q + d; if (t & 0x88) continue; if (b[t] === (6 | s)) return true;
+      while (!(t & 0x88)) { const f = b[t]; if (f) { if (f === (5 | s) || f === ((i < 4 ? 3 : 4) | s)) return true; break; } t += d; }
+    }
+    return false;
+  }
+  schach() { return this.droht(this.k[this.seite >> 3], this.seite ^ 8); }
+  // Alle Züge ohne Rücksicht auf den eigenen König, mit nurSchlag nur Schlagzüge und Damen-Umwandlungen
+  zuege(nurSchlag) {
+    const L = [], b = this.b, s = this.seite, vor = s ? 16 : -16, grund = s ? 1 : 6, letzte = s ? 7 : 0;
+    const bauer = (q, t, a) => { if (t >> 4 !== letzte) L.push(q | t << 7 | a << 17); else for (let u = 5; u > 1; u--) { L.push(q | t << 7 | u << 14); if (nurSchlag) break; } };
+    for (let q = 0; q < 120; q++) {
+      if (q & 0x88) { q += 7; continue; } const f = b[q]; if (!f || (f & 8) !== s) continue; const a = f & 7;
+      if (a === 1) {
+        let t = q + vor; if (!b[t]) { if (!nurSchlag || t >> 4 === letzte) bauer(q, t, 0); if (!nurSchlag && q >> 4 === grund && !b[t + vor]) L.push(q | t + vor << 7 | 3 << 17); }
+        for (const d of [-1, 1]) { t = q + vor + d; if (t & 0x88) continue; if (b[t] ? (b[t] & 8) !== s : t === this.ep) bauer(q, t, b[t] ? 0 : 1); }
+      } else if (a === 2 || a === 6) {
+        for (const d of a === 2 ? SCHACH_SPR : SCHACH_ALLE) { const t = q + d; if (t & 0x88) continue; const g = b[t]; if (g ? (g & 8) !== s : !nurSchlag) L.push(q | t << 7); }
+        if (a === 6 && !nurSchlag) {
+          const re = this.ro >> (s ? 2 : 0), x = s ^ 8;
+          if (re & 3 && !this.droht(q, x)) {
+            if (re & 1 && !b[q + 1] && !b[q + 2] && !this.droht(q + 1, x)) L.push(q | q + 2 << 7 | 2 << 17);
+            if (re & 2 && !b[q - 1] && !b[q - 2] && !b[q - 3] && !this.droht(q - 1, x)) L.push(q | q - 2 << 7 | 2 << 17);
+          }
+        }
+      } else for (const d of a === 3 ? SCHACH_DIA : a === 4 ? SCHACH_GER : SCHACH_ALLE) for (let t = q + d; !(t & 0x88); t += d) { const g = b[t]; if (!g) { if (!nurSchlag) L.push(q | t << 7); continue; } if ((g & 8) !== s) L.push(q | t << 7); break; }
+    }
+    return L;
+  }
+  geht(m) { const s = this.seite; this.zug(m); const ok = !this.droht(this.k[s >> 3], s ^ 8); this.zurueck(); return ok; }
+  legal() { return this.zuege().filter(m => this.geht(m)); }
+  // Stand diese Stellung schon einmal auf dem Brett? Zurück nur bis zum letzten Bauernzug oder Schlagen
+  wieder() { const U = this.u; let n = 0; for (let i = 4; i <= this.halb && i <= this.sp; i += 2) { const o = (this.sp - i) * 8; if (U[o + 5] === this.h1 && U[o + 6] === this.h2) n++; } return n; }
+  // Mit diesem Material kann niemand mehr matt setzen
+  materialWeg() {
+    const a = this.anz; if (a[1] || a[9] || a[4] || a[12] || a[5] || a[13]) return false; const s = a[2] + a[10], l = a[3] + a[11]; if (s + l <= 1) return true; if (s) return false;
+    let farben = 0; for (let q = 0; q < 120; q++) if (!(q & 0x88) && (this.b[q] & 7) === 3) farben |= (q >> 4) + q & 1 ? 1 : 2; return farben !== 3;   // nur Läufer, alle auf derselben Feldfarbe
+  }
+}
+
+// ── Eine Partie mit Verlauf, Notation und Ergebnis ──
+class SchachPartie {
+  constructor(text = '') { this.brett = new SchachBrett(); this.m = []; this.san = []; this.ende = null; this.zuege = this.brett.legal(); if (text && !this.lies(text)) throw Error('Partie nicht lesbar'); }
+  get n() { return this.m.length; }
+  get dran() { return this.n & 1; }   // 0 Weiß, 1 Schwarz
+  static teile(text) { return typeof text === 'string' && /^(?:[\w-]{2}[.:,;]?)*$/.test(text) ? text.match(/[\w-]{2}[.:,;]?/g) || [] : null; }
+  static code(m) { const f = q => SCHACH_ZEICHEN[(q >> 4) * 8 + (q & 7)], u = schachUm(m); return f(schachVon(m)) + f(schachNach(m)) + (u ? SCHACH_UM[u - 2] : ''); }
+  // Sucht zum übermittelten Zug den passenden erlaubten. Was die eigenen Regeln nicht hergeben, gibt es nicht.
+  finde(teil) { return this.ende ? undefined : this.zuege.find(m => SchachPartie.code(m) === teil); }
+  lies(text) { const T = SchachPartie.teile(text); return !!T && T.every(t => { const m = this.finde(t); return m !== undefined && this.zieh(m); }); }
+  text(ab = 0) { return this.m.slice(ab).map(SchachPartie.code).join(''); }
+  zieh(m) {
+    if (this.ende || !this.zuege.includes(m)) return false; const b = this.brett, von = schachVon(m), nach = schachNach(m), f = b.b[von] & 7, art = m >> 17, um = schachUm(m), schlag = b.b[nach] || art === 1, B = '  SLTDK';
+    let t;
+    if (art === 2) t = nach > von ? '0-0' : '0-0-0';
+    else if (f === 1) t = (schlag ? schachFeld(von)[0] + 'x' : '') + schachFeld(nach) + (um ? '=' + B[um] : '');
+    else {
+      const andere = this.zuege.filter(q => schachNach(q) === nach && schachVon(q) !== von && (b.b[schachVon(q)] & 7) === f).map(schachVon); let w = '';
+      if (andere.length) w = !andere.some(q => (q & 7) === (von & 7)) ? schachFeld(von)[0] : !andere.some(q => q >> 4 === von >> 4) ? schachFeld(von)[1] : schachFeld(von);
+      t = B[f] + w + (schlag ? 'x' : '') + schachFeld(nach);
+    }
+    b.zug(m); this.m.push(m); this.zuege = b.legal(); const sch = b.schach();
+    if (!this.zuege.length) this.ende = sch ? { sieger: this.dran ^ 1, art: 'matt' } : { sieger: -1, art: 'patt' };
+    else if (b.materialWeg()) this.ende = { sieger: -1, art: 'material' };
+    else if (b.wieder() >= 2) this.ende = { sieger: -1, art: 'dreimal' };
+    else if (b.halb >= 100) this.ende = { sieger: -1, art: 'fuenfzig' };
+    this.san.push(t + (sch ? this.zuege.length ? '+' : '#' : '')); return true;
+  }
+  zurueck() { if (!this.n) return; this.brett.zurueck(); this.m.pop(); this.san.pop(); this.ende = null; this.zuege = this.brett.legal(); }
+  // Was jede Seite geschlagen hat, und der Vorsprung in Bauerneinheiten aus Sicht von Weiß
+  beute() {
+    const a = this.brett.anz, voll = [0, 8, 2, 2, 2, 1], L = [[], []]; let v = 0; const w = [0, 1, 3, 3, 5, 9];
+    for (let f = 5; f > 0; f--) { v += w[f] * (a[f] - a[f | 8]); for (const s of [0, 1]) for (let i = a[f | (s ? 0 : 8)]; i < voll[f]; i++) L[s].push(f | (s ? 0 : 8)); }
+    return { L, v };
+  }
+}
+
+// ── Computergegner ──
+// Die Seite erlaubt keine Hintergrund-Skripte. Deshalb rechnet die Suche in kurzen Scheiben: Die oberen Ebenen sind Generatoren, die nach Ablauf der Scheibe anhalten.
+const SCHACH_STUFEN = [
+  { name: 'Einsteiger', tiefe: 1, zeit: 60, rausch: 170, punkte: 20 }, { name: 'Leicht', tiefe: 2, zeit: 150, rausch: 60, punkte: 50 }, { name: 'Mittel', tiefe: 3, zeit: 500, rausch: 18, punkte: 100 },
+  { name: 'Stark', tiefe: 8, zeit: 700, rausch: 0, punkte: 200 }, { name: 'Sehr stark', tiefe: 24, zeit: 2200, rausch: 0, punkte: 400 }
+];
+// Kleine Eröffnungssammlung, damit nicht jede Partie gleich beginnt
+const SCHACH_BUCH = ['e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7', 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6', 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6', 'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7', 'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5 e4g3 f5g6', 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3 e8g8', 'd2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4 a2a4 c8f5', 'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8', 'd2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3 e8g8', 'c2c4 e7e5 b1c3 g8f6 g1f3 b8c6 g2g3 d7d5 c4d5 f6d5', 'g1f3 d7d5 g2g3 g8f6 f1g2 e7e6 e1g1 f8e7 d2d3 e8g8'].map(z => z.split(' '));
+const SCHACH_TT = { n: 1 << 17, k: null, d: null, auf() { if (!this.k) { this.k = new Int32Array(this.n * 2); this.d = new Int32Array(this.n * 2); } } };   // schon gerechnete Stellungen: Schlüssel, Zug, Wert, Tiefe
+
+class SchachDenker {
+  constructor(partie, stufe) {
+    this.b = partie.brett.kopie(); this.wurzel = partie.zuege.slice(); this.st = stufe; this.best = this.wurzel[0]; this.fertig = false; this.cpu = 0; this.knoten = 0; this.tief = 0; this.kill = new Int32Array(256); this.hist = new Int32Array(2048);
+    const v = partie.m.map(m => schachFeld(schachVon(m)) + schachFeld(schachNach(m))), W = new Set(SCHACH_BUCH.filter(z => z.length > v.length && v.every((t, i) => t === z[i])).map(z => z[v.length]));
+    const L = this.wurzel.filter(m => W.has(schachFeld(schachVon(m)) + schachFeld(schachNach(m)))); if (L.length) { this.best = L[rnd(L.length)]; this.fertig = true; } else if (this.wurzel.length === 1) this.fertig = true;
+    SCHACH_TT.auf(); this.lauf = this.los();
+  }
+  // Rechnet höchstens ms Millisekunden weiter und sagt, ob der Zug feststeht
+  rechne(ms) {
+    if (this.fertig) return true; const t = performance.now(); this.frist = t + Math.min(ms, Math.max(1, this.st.zeit - this.cpu)); const r = this.lauf.next(); this.cpu += performance.now() - t;
+    if (r.done || this.cpu >= this.st.zeit) { this.fertig = true; this.lauf = null; } return this.fertig;
+  }
+  *los() {
+    const b = this.b, st = this.st; let L = this.wurzel.map(m => ({ m, v: this.rang(m, 0, 0) })).sort((x, y) => y.v - x.v);
+    if (st.rausch) {   // schwächere Stufen: jeden Zug bewerten, dann ungenau hinschauen
+      let best = -1e9; for (const z of L) { b.zug(z.m); z.v = -(yield* this.suche(st.tiefe - 1, -1e6, 1e6, 1)) + (Math.random() + Math.random() - 1) * st.rausch; b.zurueck(); if (z.v > best) { best = z.v; this.best = z.m; } if (performance.now() > this.frist) yield; }
+      return;
+    }
+    for (let d = 1; d <= st.tiefe; d++) {
+      let a = -1e6, erst = true;
+      for (const z of L) {
+        b.zug(z.m); let v; if (erst) v = -(yield* this.suche(d - 1, -1e6, 1e6, 1)); else { v = -(yield* this.suche(d - 1, -a - 1, -a, 1)); if (v > a) v = -(yield* this.suche(d - 1, -1e6, -a, 1)); } b.zurueck();
+        z.v = v > a ? v : -1e7 + (z.v > -1e6 ? 1 : 0); if (v > a) { a = v; this.best = z.m; } erst = false; if (performance.now() > this.frist) yield;
+      }
+      this.tief = d; this.wert = a; const i = L.findIndex(z => z.m === this.best); L.unshift(L.splice(i, 1)[0]); if (Math.abs(a) > SCHACH_MATT - 200) return;
+    }
+  }
+  rang(m, tt, ply) { if (m === tt) return 1e9; const b = this.b.b, g = b[m >> 7 & 127] & 7, um = m >> 14 & 7; if (g || m >> 17 === 1) return 1e7 + (g || 1) * 100 - (b[m & 127] & 7) + um * 50; if (um) return 9e6 + um; if (m === this.kill[ply * 2]) return 8e6; if (m === this.kill[ply * 2 + 1]) return 7e6; return this.hist[(b[m & 127] << 7) + (m >> 7 & 127)]; }
+  ordne(L, tt, ply) { const W = L.map(m => this.rang(m, tt, ply)); return i => { let j = i; for (let k = i + 1; k < L.length; k++) if (W[k] > W[j]) j = k; const m = L[j]; L[j] = L[i]; W[j] = W[i]; return m; }; }
+  gut(m, d, ply) { if (this.b.b[m >> 7 & 127] || m >> 14) return; const K = this.kill; if (K[ply * 2] !== m) { K[ply * 2 + 1] = K[ply * 2]; K[ply * 2] = m; } const i = (this.b.b[m & 127] << 7) + (m >> 7 & 127); if ((this.hist[i] += d * d) > 1e6) for (let k = 0; k < 2048; k++) this.hist[k] >>= 1; }
+  werte() {
+    const b = this.b, p = Math.min(24, b.ph), a = b.anz; let v = (b.mg * p + b.eg * (24 - p)) / 24; if (a[3] > 1) v += 30; if (a[11] > 1) v -= 30;
+    if (p <= 8 && Math.abs(v) > 350) { const x = b.k[0], y = b.k[1], w = v > 0 ? y : x, n = 14 - Math.abs((x >> 4) - (y >> 4)) - Math.abs((x & 7) - (y & 7)), r = Math.abs((w >> 4) * 2 - 7) + Math.abs((w & 7) * 2 - 7); v += Math.sign(v) * (n * 5 + r * 6); }   // gewonnenes Endspiel: König an den Rand drängen
+    return Math.round(b.seite ? -v : v) + 8;
+  }
+  ruhe(al, be, ply) {
+    this.knoten++; const b = this.b, st = this.werte(); if (st >= be || ply > 60) return st; if (st > al) al = st; const L = b.zuege(true), n = this.ordne(L, 0, ply); let v0 = st;
+    for (let i = 0; i < L.length; i++) {
+      const m = n(i), g = b.b[m >> 7 & 127] & 7; if (st + SCHACH_WERT[g || 1] + (m >> 14 & 7 ? 800 : 0) + 180 < al) continue; const s = b.seite; b.zug(m); if (b.droht(b.k[s >> 3], s ^ 8)) { b.zurueck(); continue; }
+      const v = -this.ruhe(-be, -al, ply + 1); b.zurueck(); if (v > v0) { v0 = v; if (v > al) al = v; if (v >= be) break; }
+    }
+    return v0;
+  }
+  remis() { const b = this.b; return b.halb >= 100 || b.wieder() > 0 || b.ph < 2 && b.materialWeg(); }
+  tt(ply) { const b = this.b, i = (b.h1 & SCHACH_TT.n - 1) * 2, T = SCHACH_TT; if (T.k[i] !== b.h1 || T.k[i + 1] !== b.h2) return null; const x = T.d[i + 1]; let v = (x >> 10) - 40000; if (v > SCHACH_MATT - 200) v -= ply; else if (v < 200 - SCHACH_MATT) v += ply; return { m: T.d[i], d: x >> 2 & 255, a: x & 3, v }; }
+  merke(m, v, d, a, ply) { const b = this.b, i = (b.h1 & SCHACH_TT.n - 1) * 2, T = SCHACH_TT; if (v > SCHACH_MATT - 200) v += ply; else if (v < 200 - SCHACH_MATT) v -= ply; T.k[i] = b.h1; T.k[i + 1] = b.h2; T.d[i] = m; T.d[i + 1] = v + 40000 << 10 | Math.min(255, d) << 2 | a; }
+  // Unterste Ebenen am Stück, das dauert nur Bruchteile einer Millisekunde bis wenige Millisekunden
+  kurz(d, al, be, ply) {
+    if (this.remis()) return 0; const b = this.b, sch = b.schach(); if (sch && ply < 40) d++; if (d <= 0) return this.ruhe(al, be, ply); this.knoten++;
+    const t = this.tt(ply); if (t && t.d >= d && (t.a === 0 || t.a === 1 && t.v >= be || t.a === 2 && t.v <= al)) return t.v; const L = b.zuege(), n = this.ordne(L, t ? t.m : 0, ply), a0 = al; let best = -1e6, bm = 0;
+    for (let i = 0; i < L.length; i++) { const m = n(i), s = b.seite; b.zug(m); if (b.droht(b.k[s >> 3], s ^ 8)) { b.zurueck(); continue; } const v = -this.kurz(d - 1, -be, -al, ply + 1); b.zurueck(); if (v > best) { best = v; bm = m; if (v > al) al = v; if (v >= be) { this.gut(m, d, ply); break; } } }
+    if (!bm) return sch ? ply - SCHACH_MATT : 0; this.merke(bm, best, d, best >= be ? 1 : best > a0 ? 0 : 2, ply); return best;
+  }
+  *suche(d, al, be, ply) {
+    if (d < 2) return this.kurz(d, al, be, ply); if (this.remis()) return 0; this.knoten++; const b = this.b, sch = b.schach(); if (sch && ply < 40) d++;
+    const t = this.tt(ply); if (t && t.d >= d && (t.a === 0 || t.a === 1 && t.v >= be || t.a === 2 && t.v <= al)) return t.v;
+    // Darf der Gegner zweimal ziehen und es reicht trotzdem, ist die Stellung gut genug
+    if (!sch && d >= 3 && be - al === 1 && b.ph > 3 && be < SCHACH_MATT - 200 && b.u[(b.sp - 1) * 8] && this.werte() >= be) { b.nullzug(); const v = -(yield* this.suche(d - 3, -be, 1 - be, ply + 1)); b.nullweg(); if (v >= be) return be; }
+    const L = b.zuege(), n = this.ordne(L, t ? t.m : 0, ply), a0 = al; let best = -1e6, bm = 0, z = 0;
+    for (let i = 0; i < L.length; i++) {
+      const m = n(i), s = b.seite, still = !b.b[m >> 7 & 127] && !(m >> 14); b.zug(m); if (b.droht(b.k[s >> 3], s ^ 8)) { b.zurueck(); continue; } let v;
+      if (!z++) v = -(yield* this.suche(d - 1, -be, -al, ply + 1));
+      else { const r = z > 4 && d >= 3 && still && !sch ? z > 12 ? 2 : 1 : 0; v = -(yield* this.suche(d - 1 - r, -al - 1, -al, ply + 1)); if (v > al && (r || v < be)) v = -(yield* this.suche(d - 1, -be, -al, ply + 1)); }
+      b.zurueck(); if (v > best) { best = v; bm = m; if (v > al) al = v; if (v >= be) { this.gut(m, d, ply); break; } } if (performance.now() > this.frist) yield;
+    }
+    if (!bm) return sch ? ply - SCHACH_MATT : 0; this.merke(bm, best, d, best >= be ? 1 : best > a0 ? 0 : 2, ply); return best;
+  }
+}
+
+// ── Online-Partien ──
+// Beide Seiten halten die ganze Partie und gleichen nur Stände ab: Wie viele Züge habe ich, und welche fehlen dir. Eine Nachricht darf deshalb verloren gehen oder doppelt kommen.
+// Übernommen wird vom Freund immer nur ein Zug, wenn er dran ist und die eigenen Regeln ihn erlauben. Der Transport (Freundepost) steht in 30-freunde.js.
+// Eigener Speicherplatz, damit ein zweites Fenster von 100 Games keine Züge überschreibt. Die Freundesliste liegt woanders und wird hier nie angefasst.
+const SCHACH_SIEG_ONLINE = 150, SCHACH_REMIS_ONLINE = 50, SCHACH_WARTEN = 120000;
+const SchachPost = {
+  key: 'hundertgames.schach.v1', punkte: 0, gezeigt: 0, on: new Map(), aus: new Map(), ein: new Map(), leitung: new Map(), ruhig: new Map(), zur: new Set(), oeffne: '', geladen: false, neu() { },
+  laden() {
+    this.geladen = true; let j = null; try { j = JSON.parse(localStorage.getItem(this.key)); } catch { } const alt = this.on; this.on = new Map(); if (!j || typeof j !== 'object') return;
+    const zahl = v => Number.isFinite(v) && v > 0 && v < 1e12 ? Math.floor(v) : 0; this.punkte = zahl(j.punkte); this.gezeigt = Math.min(this.punkte, zahl(j.gezeigt));
+    for (const [id, q] of Object.entries(j.on && typeof j.on === 'object' ? j.on : {})) try {
+      if (!this.idOk(q.g)) continue; const p = new SchachPartie(q.z), e = q.ende, a = alt.get(id); if (!p.ende && e && Object.hasOwn(SCHACH_ENDE, e.art)) p.ende = { sieger: [0, 1].includes(e.sieger) ? e.sieger : -1, art: e.art };
+      this.on.set(id, { g: q.g, ich: q.ich ? 1 : 0, p, ro: Number.isInteger(q.ro) ? q.ro : -1, rj: Number.isInteger(q.rj) ? q.rj : -1, ra: -1, quitt: q.quitt ? 1 : 0, pn: a && a.g === q.g ? a.pn : -1, t: 0, schick: 1 });
+    } catch { }
+  },
+  sichern() {
+    const on = {}; for (const [id, o] of this.on) on[id] = { g: o.g, ich: o.ich, z: o.p.text(), ro: o.ro, rj: o.rj, quitt: o.quitt, ende: o.p.ende };
+    try { localStorage.setItem(this.key, JSON.stringify({ v: 1, punkte: this.punkte, gezeigt: this.gezeigt, on })); } catch { }
+  },
+  da() { if (!this.geladen) this.laden(); return this; },
+  idOk: g => typeof g === 'string' && /^[a-z0-9]{12}$/.test(g),
+  neueId: () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join(''),
+  name(id) { const f = Freunde.liste().find(q => q.id === id); return f ? f.name : 'Dein Freund'; },
+  partie(id) { return this.da().on.get(id); },
+
+  // ── Einladen ── Nichts beginnt, ohne dass beide Seiten zugestimmt haben
+  einladen(id, ich) {
+    const e = this.ein.get(id); if (e) return this.annehmen(id); const a = { g: this.neueId(), ich, t: Date.now() };
+    if (!Freundepost.sende(id, { a: 'ein', g: a.g, f: ich })) { hinweis('Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'); return false; } this.aus.set(id, a); this.neu(); return true;
+  },
+  abbrechen(id) { const a = this.aus.get(id); if (!a) return; this.aus.delete(id); Freundepost.sende(id, { a: 'zur', g: a.g }); this.neu(); },
+  annehmen(id) { const e = this.ein.get(id); if (!e) return false; if (!Freundepost.sende(id, { a: 'ja', g: e.g })) { hinweis('Die Verbindung ist gerade weg. Versuch es gleich noch einmal.'); return false; } this.beginne(id, e.g, e.f ^ 1); return true; },
+  ablehnen(id) { const e = this.ein.get(id); if (!e) return; this.ein.delete(id); this.ruhig.set(id, Date.now()); Freundepost.sende(id, { a: 'nein', g: e.g }); this.neu(); },
+  beginne(id, g, ich) { this.da(); this.ein.delete(id); this.aus.delete(id); this.on.set(id, { g, ich, p: new SchachPartie(), ro: -1, rj: -1, ra: -1, quitt: 0, pn: -1, t: 0, schick: 1 }); this.sichern(); this.neu(); },
+  jaDa(id, a) { this.beginne(id, a.g, a.ich); this.meld(id, 'hat angenommen', true); },
+
+  // ── Eigene Handlungen ── Erst sichern, dann senden
+  zieh(id, m) { const o = this.partie(id); if (!o || o.p.ende || o.p.dran !== o.ich || !o.p.zieh(m)) return false; this.gezogen(id, o); return true; },
+  gezogen(id, o) { o.ra = -1; if (o.p.ende) this.beendet(o); this.sichern(); o.schick = 1; this.schicke(id, o); this.neu(); },
+  ende(id, o, sieger, art) { if (o.p.ende) return; o.p.ende = { sieger, art }; this.beendet(o); this.sichern(); o.schick = 1; this.schicke(id, o); this.neu(); },
+  // Punkte für das Ergebnis, aber nicht für sofortiges Aufgeben
+  beendet(o) { o.quitt = 0; const e = o.p.ende; if (e.art === 'weg' || e.art === 'fehler' || o.p.n < 8 && (e.art === 'auf' || e.art === 'einig')) return; if (e.sieger === o.ich) this.punkte += SCHACH_SIEG_ONLINE; else if (e.sieger < 0) this.punkte += SCHACH_REMIS_ONLINE; },
+  aufgeben(id) { const o = this.partie(id); if (o) this.ende(id, o, o.ich ^ 1, 'auf'); },
+  remis(id) { const o = this.partie(id); if (!o || o.p.ende) return; if (o.ra === o.p.n) { o.rj = o.ra; return this.ende(id, o, -1, 'einig'); } if (o.ro === o.p.n) return; o.ro = o.p.n; this.sichern(); o.schick = 1; this.schicke(id, o); },
+  remisNein(id) { const o = this.partie(id); if (o) o.ra = -1; },
+  loesche(id) { const o = this.partie(id); if (o && o.p.ende) { this.on.delete(id); this.sichern(); } },
+  schicke(id, o) {
+    const n = o.p.n, ab = o.pn < 0 ? n : Math.min(o.pn, n);   // Solange unbekannt ist, was der Freund schon hat, geht nur die Zahl hinaus
+    const m = { a: 'st', g: o.g, n, ab, z: SchachPartie.teile(o.p.text(ab)).slice(0, 120).join('') }; if (o.p.ende) { m.e = 1; if (o.p.ende.art === 'auf' && o.p.ende.sieger !== o.ich) m.auf = 1; if (o.quitt) m.q = 1; } if (o.ro >= 0) m.ro = o.ro; if (o.rj >= 0) m.rj = o.rj;
+    if (!Freundepost.sende(id, m)) return false; o.schick = o.ack = 0; o.t = Date.now(); return true;
+  },
+
+  // ── Post vom Freund ── Alles hier ist fremde Eingabe: nur bekannte Felder in der erwarteten Form zählen
+  nimm(id, s) {
+    if (!s || typeof s !== 'object' || Array.isArray(s) || !this.idOk(s.g) || !SPIELE.some(q => q.klasse === Schach)) return; this.da(); const g = s.g, a = this.aus.get(id), o = this.on.get(id), jetzt = Date.now();
+    if (s.a === 'ein') {
+      if (s.f !== 0 && s.f !== 1) return;
+      if (a) return a.g < g ? this.jaDa(id, a) : this.jaDa(id, { g, ich: s.f ^ 1 });   // beide haben sich gleichzeitig eingeladen: Damit haben beide zugestimmt, die kleinere Kennung gilt
+      if (jetzt - (this.ruhig.get(id) || 0) < 15000) { Freundepost.sende(id, { a: 'nein', g }); return; }
+      const e = this.ein.get(id); this.ein.set(id, { g, f: s.f, t: jetzt }); if (!e) { Ton.bonus(); } this.neu();
+    } else if (s.a === 'zur') { const e = this.ein.get(id); if (e && e.g === g) { this.ein.delete(id); hinweis(this.name(id) + ' hat die Einladung zurückgezogen.'); this.neu(); } }
+    else if (s.a === 'nein') { if (a && a.g === g) { this.aus.delete(id); hinweis(this.name(id) + ' möchte gerade nicht spielen.'); this.neu(); } }
+    else if (s.a === 'ja') { if (a && a.g === g) this.jaDa(id, a); else if (!o || o.g !== g) Freundepost.sende(id, { a: 'weg', g }); }
+    else if (s.a === 'weg') { if (o && o.g === g) { if (!o.p.ende) this.ende(id, o, -1, 'weg'); o.quitt = 1; o.schick = 0; this.sichern(); this.neu(); } }
+    else if (s.a === 'st') this.abgleich(id, s, o, a);
+  },
+  abgleich(id, s, o, a) {
+    const ganz = v => Number.isInteger(v) && v >= 0 && v <= 6000, T = SchachPartie.teile(s.z); if (!ganz(s.n) || !ganz(s.ab) || !T || T.length > 120 || s.ab + T.length > s.n) return;
+    if (!o || o.g !== s.g) { if (a && a.g === s.g) { this.jaDa(id, a); o = this.on.get(id); } else { Freundepost.sende(id, { a: 'weg', g: s.g }); return; } }
+    const p = o.p; let neu = 0, falsch = false;
+    for (let i = 0; i < T.length && !falsch; i++) {
+      const n = s.ab + i; if (n < p.n) { if (SchachPartie.code(p.m[n]) !== T[i]) falsch = true; continue; } if (n > p.n || p.ende) break;
+      const m = p.dran === o.ich ? undefined : p.finde(T[i]); if (m === undefined) falsch = true; else { p.zieh(m); neu = 1; }
+    }
+    if (falsch) { if (!p.ende) this.ende(id, o, -1, 'fehler'); o.quitt = 1; o.schick = 0; this.sichern(); Freundepost.sende(id, { a: 'weg', g: s.g }); return; }
+    o.pn = Math.min(s.n, p.n); let anders = neu;
+    if (neu) { o.ra = -1; if (p.ende) this.beendet(o); }
+    if (!p.ende && s.auf === 1) { p.ende = { sieger: o.ich, art: 'auf' }; this.beendet(o); anders = 1; }
+    if (!p.ende && o.ro >= 0 && s.rj === o.ro && p.n - o.ro <= 1) { p.ende = { sieger: -1, art: 'einig' }; this.beendet(o); anders = 1; }
+    if (!p.ende && s.e === 1 && s.n === p.n) { p.ende = { sieger: -1, art: 'weg' }; anders = 1; }   // drüben vorbei, ohne dass hier ein Grund bekannt ist
+    if (!p.ende && ganz(s.ro) && s.ro === p.n && o.rs !== s.ro) { o.rs = o.ra = s.ro; this.meld(id, 'bietet Remis an'); }
+    if (s.e === 1 && p.ende && !o.quitt) { o.quitt = 1; anders = 1; }
+    if (anders) this.sichern(); if (neu || p.ende && anders) this.meld(id, p.ende ? 'und du habt eure Schachpartie beendet' : 'hat gezogen, du bist dran');
+    if (o.pn < p.n || s.n > p.n && !p.ende || s.e === 1 && s.q !== 1 || p.ende && !o.quitt) { o.schick = 1; if (Date.now() - o.t > 400) this.schicke(id, o); } else if (neu) o.ack = Date.now() + 2500;   // die Quittung wartet kurz, meist reist sie mit dem Antwortzug
+    this.neu();
+  },
+  offen: id => spiel instanceof Schach && spiel.freund === id,
+  meld(id, text, start) { if (this.offen(id)) return; if (start) { if (spiel instanceof Schach && spiel.schirm === 'online') spiel.onlineAuf(id); else { this.zur.add(id); Ton.bonus(); } return; } hinweis('Schach: ' + this.name(id) + ' ' + text); },
+
+  // Zweimal je Sekunde: Leitungen beobachten, Fehlendes nachreichen, alte Einladungen vergessen
+  tick() {
+    this.da(); const jetzt = Date.now();
+    for (const [id, a] of [...this.aus]) if (jetzt - a.t > SCHACH_WARTEN) { this.abbrechen(id); hinweis(this.name(id) + ' hat nicht geantwortet. Vielleicht läuft dort noch eine ältere Fassung ohne Schach.'); }
+    for (const [id, e] of [...this.ein]) if (jetzt - e.t > SCHACH_WARTEN + 5000 || !Freundepost.leitung(id) && jetzt - e.t > 5000) { this.ein.delete(id); this.neu(); }
+    for (const [id, o] of this.on) {
+      const c = Freundepost.leitung(id); if (!c) { if (this.leitung.has(id)) { this.leitung.delete(id); o.fort = jetzt; } if (o.fort && jetzt - o.fort > 4000) { o.fort = 0; if (this.offen(id) && !o.p.ende) hinweis('Die Verbindung zu ' + this.name(id) + ' ist weg. Eure Partie ist gespeichert.'); } continue; }
+      if (this.leitung.get(id) !== c) { this.leitung.set(id, c); o.fort = 0; o.pn = -1; if (!(o.p.ende && o.quitt)) o.schick = 1; }
+      if (o.schick || o.ack && jetzt > o.ack || jetzt - o.t > 6000 && (o.p.ende ? !o.quitt : o.pn < o.p.n)) this.schicke(id, o);
+    }
+  }
+};
+const SCHACH_ENDE = { matt: 'Schachmatt', patt: 'Patt', material: 'Zu wenig Material zum Mattsetzen', dreimal: 'Dreimal dieselbe Stellung', fuenfzig: '50 Züge ohne Bauernzug und Schlagen', auf: 'Aufgegeben', einig: 'Remis vereinbart', weg: 'Dein Freund hat diese Partie nicht mehr', fehler: 'Die Stände passten nicht zusammen' };
+
+// ── Figuren ── Eigene Umrisse in einem Feld von 100 × 100, gezeichnet wie gedrechseltes Holz
+const SCHACH_FORM = (() => {
+  const fuss = [[22, 81, 56, 10, 4], [28, 73, 44, 9, 4]], ring = (y, r) => ['e', 50, y, r, 4.2], kugel = (x, y, r) => ['k', x, y, r], R = q => ['r', ...q], P = t => ['p', t];
+  return {
+    1: [P('M34 74C42 66 43 56 43 46L57 46C57 56 58 66 66 74Z'), ...fuss.map(R), ring(46, 14), kugel(50, 33, 13.5)],
+    2: [P('M31 74C31 60 43 55 45 45C39 47 34 50 30 55C26 58 20 55 19 49C20 40 28 32 34 23L33 11L43 18C60 17 73 32 73 52C73 61 70 68 69 74Z'), ...fuss.map(R)],
+    3: [P('M33 74C42 65 44 55 44 43L56 43C56 55 58 65 67 74Z'), ...fuss.map(R), P('M50 13C63 22 67 33 58 43L42 43C33 33 37 22 50 13Z'), ring(44, 15), kugel(50, 11, 4.2)],
+    4: [P('M33 74C38 62 38 50 37 38L63 38C62 50 62 62 67 74Z'), ...fuss.map(R), P('M28 17L37 17L37 23L45 23L45 17L55 17L55 23L63 23L63 17L72 17L69 38L31 38Z'), R([30, 36, 40, 6, 2.5])],
+    5: [P('M32 74C42 64 44 52 42 41L58 41C56 52 58 64 68 74Z'), ...fuss.map(R), P('M35 40L23 18L37 27L41 12L50 25L59 12L63 27L77 18L65 40Z'), kugel(23, 17, 3.8), kugel(41, 11, 3.8), kugel(59, 11, 3.8), kugel(77, 17, 3.8), ring(41, 17)],
+    6: [P('M32 74C42 64 44 54 42 43L58 43C56 54 58 64 68 74Z'), ...fuss.map(R), P('M37 42C29 33 28 25 36 23C43 21 47 24 50 28C53 24 57 21 64 23C72 25 71 33 63 42Z'), P('M47.4 26L47.4 16L41 16L41 10.5L47.4 10.5L47.4 4L52.6 4L52.6 10.5L59 10.5L59 16L52.6 16L52.6 26Z'), ring(42, 17)]
+  };
+})();
+const schachFigBild = new Map();
+function schachFigur(g, f, x, y, gr) {   // Mittelpunkt x, y und Größe in Spielmaß
+  const px = Math.max(16, Math.min(320, Math.ceil(gr * Math.hypot(g.getTransform().a, g.getTransform().b)))), key = f * 1000 + px; let cv = schachFigBild.get(key);
+  if (!cv) {
+    if (schachFigBild.size > 90) schachFigBild.clear(); cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), s = f & 8; c.scale(px / 100, px / 100); c.translate(0, 2);
+    const rand = s ? '#0c0a0d' : '#4b331b', v = c.createLinearGradient(20, 0, 80, 0); for (const [o, w, d] of [[0, '#e9d3a4', '#3d3844'], [.28, '#fffaf0', '#7a7284'], [.55, '#f2dfb6', '#37323d'], [1, '#b58d55', '#16131a']]) v.addColorStop(o, s ? d : w);
+    c.lineJoin = 'round'; const sch = c.createRadialGradient(50, 90, 4, 50, 90, 36); sch.addColorStop(0, 'rgba(0,0,0,.5)'); sch.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(0, 64); c.scale(1, .28); c.fillStyle = sch; c.fillRect(0, 40, 100, 100); c.restore();
+    const pfad = t => { const p = new Path2D(); if (t[0] === 'p') return new Path2D(t[1]); if (t[0] === 'r') p.roundRect(t[1], t[2], t[3], t[4], t[5]); else if (t[0] === 'k') p.arc(t[1], t[2], t[3], 0, 6.283); else p.ellipse(t[1], t[2], t[3], t[4], 0, 0, 6.283); return p; };
+    const T = SCHACH_FORM[f & 7].map(t => [t, pfad(t)]); c.lineWidth = 5; c.strokeStyle = s ? 'rgba(235,225,255,.5)' : rand; for (const [, p] of T) c.stroke(p);   // heller Saum, damit Schwarz auf dunklen Feldern steht
+    for (const [t, p] of T) { c.fillStyle = v; if (t[0] === 'k') { const k = c.createRadialGradient(t[1] - t[3] * .35, t[2] - t[3] * .4, t[3] * .1, t[1], t[2], t[3] * 1.1); for (const [o, w, d] of [[0, '#ffffff', '#a59bb3'], [.4, '#f6e6c3', '#4a4452'], [1, '#b08a53', '#17141b']]) k.addColorStop(o, s ? d : w); c.fillStyle = k; } c.fill(p); c.lineWidth = 2; c.strokeStyle = rand; c.stroke(p); }
+    c.lineCap = 'round'; c.lineWidth = 2.4; const strich = t => c.stroke(new Path2D(t)); c.strokeStyle = s ? '#c9bfd8' : '#5a3d20';
+    if ((f & 7) === 3) { c.lineWidth = 3; strich('M56 20L49 31'); }
+    if ((f & 7) === 2) { strich('M55 24C64 31 67 43 65 58'); strich('M48 21C57 26 60 34 60 44'); strich('M23 49L27 50'); c.beginPath(); c.arc(40, 31, 2.6, 0, 6.283); c.fillStyle = c.strokeStyle; c.fill(); }
+    if ((f & 7) === 4) strich('M34 29L66 29');
+    schachFigBild.set(key, cv);
+  }
+  g.drawImage(cv, x - gr / 2, y - gr / 2, gr, gr);
+}
+let schachBrettBild = null;
+function schachHolz() {   // Brett mit Rahmen, 720 × 720, ein Feld misst 80
+  if (schachBrettBild) return schachBrettBild; const cv = schachBrettBild = document.createElement('canvas'); cv.width = cv.height = 1440; const g = cv.getContext('2d'); g.scale(2, 2); let s = 77; const z = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const holz = (x, y, w, h, hu, sa, li, n) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = `hsl(${hu + z() * 4},${sa}%,${li + z() * 4}%)`; g.fillRect(x, y, w, h); for (let i = 0; i < n; i++) { const q = y + z() * h; g.strokeStyle = `hsla(${hu},${sa}%,${li * (z() < .5 ? .6 : 1.25)}%,${.1 + z() * .16})`; g.lineWidth = .6 + z() * 2; g.beginPath(); g.moveTo(x, q); g.bezierCurveTo(x + w * .3, q + z() * 12 - 6, x + w * .7, q + z() * 12 - 6, x + w, q + z() * 8 - 4); g.stroke(); } g.restore(); };
+  g.save(); g.beginPath(); g.roundRect(0, 0, 720, 720, 16); g.clip(); holz(0, 0, 720, 720, 20, 42, 17, 90); g.restore(); g.strokeStyle = 'rgba(255,214,150,.35)'; g.lineWidth = 2; g.beginPath(); g.roundRect(2, 2, 716, 716, 15); g.stroke();
+  for (let r = 0; r < 8; r++) for (let l = 0; l < 8; l++) holz(40 + l * 80, 40 + r * 80, 80, 80, r + l & 1 ? 24 : 36, r + l & 1 ? 38 : 52, r + l & 1 ? 36 : 74, 9);
+  const v = g.createLinearGradient(0, 0, 720, 720); v.addColorStop(0, 'rgba(255,255,255,.13)'); v.addColorStop(.5, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = v; g.fillRect(40, 40, 640, 640); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeRect(38.5, 38.5, 643, 643); return cv;
+}
+
+// ── Anzeige und Bedienung ──
+const SCHACH_SCHRIFT = 'Bahnschrift, "Segoe UI", sans-serif', SCHACH_FARBE = ['Weiß', 'Schwarz'];
+class Schach {
+  constructor(env) {
+    this.env = env; this.fx = new Effekte(); this.over = false; this.t = 0; this.k = []; this.maus = null; this.freund = ''; this.wahl = -1; this.zeiger = -1; this.um = null; this.anim = null; this.seiteNr = 0; this.farbe = 2; this.stufe = 2; this.gedreht = false; this.schirm = 'menue'; this.score = 0; this.masse();
+    if (env.demo) { this.art = 'demo'; this.beginne(new SchachPartie()); return; }
+    SchachPost.da(); this.score = SchachPost.gezeigt; const st = Store.d.stand.schach, id = SchachPost.oeffne; SchachPost.oeffne = '';
+    if (Number.isInteger(Store.d.schachStufe) && SCHACH_STUFEN[Store.d.schachStufe]) this.stufe = Store.d.schachStufe;
+    if (id && SchachPost.partie(id)) return this.onlineAuf(id);
+    if (st && typeof st === 'object') try {
+      if (st.art === 'online' && SchachPost.partie(st.id)) return this.onlineAuf(st.id);
+      if (st.art === 'cpu' || st.art === 'zwei') { const p = new SchachPartie(st.z); if (!p.ende) { this.art = st.art; this.ich = st.ich ? 1 : 0; if (SCHACH_STUFEN[st.stufe]) this.stufe = st.stufe; this.gedreht = !!st.gedreht; this.beginne(p); } }
+    } catch { }
+  }
+  masse() {
+    if (this.env.demo) { this.W = this.H = 720; this.quer = true; this.bx = this.by = 40; return; }
+    const f = $('#feld'), r = f ? f.getBoundingClientRect() : { width: 2, height: 1 }; this.quer = r.width > r.height * 1.05; [this.W, this.H] = this.quer ? [1120, 720] : [720, 1130]; this.bx = this.by = 40;
+  }
+  beginne(p) { this.p = p; this.schirm = 'partie'; this.n = p.n; this.wahl = -1; this.um = null; this.anim = null; this.denker = null; this.warte = .5; this.fertig = !!p.ende; this.sicher = 0; }
+  onlineAuf(id) { const o = SchachPost.partie(id); if (!o) return; this.freund = id; this.art = 'online'; this.ich = o.ich; this.gedreht = !!o.ich; this.beginne(o.p); this.speichern(); }
+  start(art) {
+    this.freund = ''; this.art = art; if (art === 'cpu') { this.ich = this.farbe === 2 ? rnd(2) : this.farbe; Store.d.schachStufe = this.stufe; this.gedreht = !!this.ich; } else this.gedreht = false; this.beginne(new SchachPartie()); this.speichern();
+  }
+  menue() { if (this.art !== 'online' && this.p && this.p.ende) delete Store.d.stand.schach; this.schirm = 'menue'; this.freund = ''; this.p = null; this.denker = null; }
+  get computer() { return this.p && !this.p.ende && (this.art === 'demo' || this.art === 'cpu' && this.p.dran !== this.ich); }
+  get darf() { const p = this.p; return !!p && this.schirm === 'partie' && !p.ende && (this.art === 'zwei' || (this.art === 'cpu' || this.art === 'online') && p.dran === this.ich); }
+
+  update(dt) {
+    this.t += dt; this.fx.step(dt); this.masse(); if (this.anim && (this.anim.t += dt * 5) >= 1) this.anim = null; if (this.sicher > 0) this.sicher -= dt;
+    if (!this.env.demo && SchachPost.punkte !== this.score) { this.score = SchachPost.gezeigt = SchachPost.punkte; SchachPost.sichern(); }
+    if (this.schirm !== 'partie') return;
+    if (this.art === 'online') { const o = SchachPost.partie(this.freund); if (!o) return this.menue(); if (o.p !== this.p) { this.ich = o.ich; this.gedreht = !!o.ich; this.beginne(o.p); } }
+    const p = this.p; if (p.n > this.n) this.gezogen(); this.n = p.n;
+    if (p.ende && !this.fertig) this.schluss();
+    if (this.env.demo && !p.ende && p.n > 180) this.over = true;
+    if (this.env.demo && p.ende && (this.pause = (this.pause || 0) + dt) > 3) this.over = true;
+    if (!this.computer || this.anim) return; this.warte -= dt;
+    if (!this.denker) this.denker = new SchachDenker(p, this.env.demo ? { tiefe: 2, zeit: 120, rausch: 40 } : SCHACH_STUFEN[this.stufe]);
+    if (this.denker.rechne(this.env.demo ? 3 : 8) && this.warte <= 0) { const m = this.denker.best; this.denker = null; this.warte = this.env.demo ? .7 : .45; p.zieh(m); this.speichern(); }
+  }
+  gezogen() {
+    const p = this.p, m = p.m[p.n - 1], b = p.brett, geschlagen = b.u[(b.sp - 1) * 8 + 1]; this.wahl = -1; this.um = null; this.anim = { m, g: geschlagen, t: 0 }; if (geschlagen) { const [x, y] = this.ort(schachNach(m)); this.fx.funken(x, y, geschlagen & 8 ? '#8d8399' : '#f2dfb6', 12, 130); }
+    if (this.env.demo) return; if (geschlagen) Ton.ton(180, .12, 'triangle', .22, 0, 90); else Ton.ton(330, .06, 'triangle', .16, 0, 240); if (b.schach()) Ton.ton(740, .16, 'sine', .12, .06);
+  }
+  schluss() {
+    this.fertig = true; if (this.env.demo) return; const e = this.p.ende; if (this.art === 'cpu') { if (e.sieger === this.ich) SchachPost.punkte += SCHACH_STUFEN[this.stufe].punkte; else if (e.sieger < 0) SchachPost.punkte += SCHACH_STUFEN[this.stufe].punkte / 4 | 0; SchachPost.sichern(); }
+    if (this.art !== 'online') delete Store.d.stand.schach; Store.save(); const gut = this.art === 'zwei' ? e.sieger >= 0 : e.sieger === this.ich; if (gut) { Ton.bonus(); for (let i = 0; i < 5; i++) this.fx.funken(120 + i * 120, 200, stufenFarbe(i * 2), 16, 260); } else Ton.ende();
+  }
+  speichern() {
+    if (this.env.demo) return; if (this.schirm === 'partie' && this.p) { if (this.art === 'online') Store.d.stand.schach = { art: 'online', id: this.freund }; else if (this.p.ende) delete Store.d.stand.schach; else Store.d.stand.schach = { art: this.art, ich: this.ich, stufe: this.stufe, gedreht: this.gedreht, z: this.p.text() }; } Store.save();
+  }
+
+  // ── Eingaben ──
+  ort(q) { let r = q >> 4, l = q & 7; if (this.gedreht) { r = 7 - r; l = 7 - l; } return [this.bx + l * 80 + 40, this.by + r * 80 + 40]; }
+  feldBei(x, y) { let l = Math.floor((x - this.bx) / 80), r = Math.floor((y - this.by) / 80); if (l < 0 || r < 0 || l > 7 || r > 7) return -1; if (this.gedreht) { l = 7 - l; r = 7 - r; } return r * 16 + l; }
+  zeig(x, y) { this.maus = [x, y]; }
+  klick(x, y) {
+    if (this.env.demo) return; const k = this.k.findLast(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (k) { if (!k.aus) { Ton.klick(); k.f(); } return; }
+    if (this.um) { this.um = null; return; } if (this.schirm === 'partie') { const q = this.feldBei(x, y); if (q >= 0) this.tippe(q); }
+  }
+  tippe(q) {
+    if (!this.darf) return; const p = this.p, L = this.wahl >= 0 ? p.zuege.filter(m => schachVon(m) === this.wahl && schachNach(m) === q) : [];
+    if (L.length > 1) { this.um = { q, L }; return; } if (L.length) return this.ziehe(L[0]);
+    const f = p.brett.b[q]; this.wahl = f && f >> 3 === p.dran && q !== this.wahl ? q : -1;
+  }
+  ziehe(m) { this.um = null; this.wahl = -1; if (this.art === 'online') SchachPost.zieh(this.freund, m); else { this.p.zieh(m); this.speichern(); } }
+  zurueck() { if (this.schirm !== 'partie' || this.art === 'online' || !this.p.n || this.p.ende && this.art === 'cpu') return; const p = this.p; this.denker = null; this.um = null; this.wahl = -1; this.anim = null; p.zurueck(); if (this.art === 'cpu') while (p.n && p.dran !== this.ich) p.zurueck(); this.n = p.n; this.fertig = false; this.warte = .5; this.speichern(); }
+  aufgeben() { if (this.sicher <= 0) { this.sicher = 3; return; } this.sicher = 0; if (this.art === 'online') SchachPost.aufgeben(this.freund); else { this.denker = null; this.p.ende = { sieger: (this.art === 'cpu' ? this.ich : this.p.dran) ^ 1, art: 'auf' }; } }
+  taste(code, unten) {
+    if (!unten || this.env.demo) return; if (code === 'KeyZ' || code === 'Backspace') return this.zurueck(); if (code === 'KeyF') { this.gedreht = !this.gedreht; return; } if (this.schirm !== 'partie') return;
+    if (code === 'Space' || code === 'Enter') { if (this.um) return this.ziehe(this.um.L[0]); if (this.zeiger >= 0) this.tippe(this.zeiger); return; }
+    const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[code]; if (!d) return; if (this.zeiger < 0) { this.zeiger = this.gedreht ? 0x13 : 0x64; return; } const z = this.zeiger + (this.gedreht ? -d : d); if (!(z & 0x88)) this.zeiger = z;
+  }
+
+  // ── Zeichnen ──
+  schrift(g, gr, farbe = '#eef1f8', ort = 'left', dick = 700) { g.font = `${dick} ${gr}px ${SCHACH_SCHRIFT}`; g.fillStyle = farbe; g.textAlign = ort; g.textBaseline = 'middle'; }
+  passt(g, t, w) { if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+  absatz(g, t, x, y, w, zh) { let z = ''; for (const wort of t.split(' ')) { if (z && g.measureText(z + ' ' + wort).width > w) { g.fillText(z, x, y); y += zh; z = wort; } else z = z ? z + ' ' + wort : wort; } g.fillText(z, x, y); return y + zh; }
+  knopf(g, x, y, w, h, text, f, o = {}) {
+    const auf = !o.aus && this.maus && this.maus[0] >= x && this.maus[0] <= x + w && this.maus[1] >= y && this.maus[1] <= y + h; g.globalAlpha = o.aus ? .4 : 1; if (o.haupt) { const v = g.createLinearGradient(x, 0, x + w, 0); v.addColorStop(0, '#8b6cff'); v.addColorStop(1, '#6d8bff'); g.fillStyle = v; } else g.fillStyle = o.an ? '#2f2858' : '#1b2133';
+    g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.lineWidth = 2; g.strokeStyle = o.an || auf ? '#8b6cff' : '#2b3450'; g.stroke(); this.schrift(g, o.gr || 20, '#fff', 'center'); g.fillText(this.passt(g, text, w - 14), x + w / 2, y + h / 2 + 1); g.globalAlpha = 1; this.k.push({ x, y, w, h, f, aus: o.aus });
+  }
+  draw(g) {
+    this.k = []; if (this.schirm === 'partie' && this.p) { this.brettMalen(g); if (!this.env.demo) this.tafel(g); } else if (this.schirm === 'online') this.onlineMalen(g); else this.menueMalen(g);
+    this.fx.draw(g);
+  }
+  brettMalen(g) {
+    const p = this.p, b = p.brett, m = p.m[p.n - 1], feld = (q, f) => { const [x, y] = this.ort(q); g.fillStyle = f; g.fillRect(x - 40, y - 40, 80, 80); }; g.drawImage(schachHolz(), this.bx - 40, this.by - 40, 720, 720);
+    this.schrift(g, 17, 'rgba(255,224,176,.75)', 'center'); for (let i = 0; i < 8; i++) { const n = this.gedreht ? 7 - i : i; g.fillText('abcdefgh'[n], this.bx + i * 80 + 40, this.by + 661); g.fillText(8 - n, this.bx - 20, this.by + i * 80 + 41); }
+    if (m !== undefined) { feld(schachVon(m), 'rgba(255,214,60,.36)'); feld(schachNach(m), 'rgba(255,214,60,.5)'); }
+    if (b.schach()) { const [x, y] = this.ort(b.k[p.dran]), v = g.createRadialGradient(x, y, 8, x, y, 46); v.addColorStop(0, 'rgba(255,40,40,.95)'); v.addColorStop(1, 'rgba(255,40,40,.12)'); g.fillStyle = v; g.fillRect(x - 40, y - 40, 80, 80); }
+    if (this.wahl >= 0) feld(this.wahl, 'rgba(80,220,140,.5)');
+    const a = this.anim, w = a ? 1 - (1 - a.t) ** 3 : 1, unter = new Set(); if (a) { unter.add(schachNach(a.m)); if (a.m >> 17 === 2) unter.add(schachNach(a.m) + (schachNach(a.m) > schachVon(a.m) ? -1 : 1)); }
+    for (let r = 0; r < 8; r++) for (let l = 0; l < 8; l++) { const q = this.gedreht ? (7 - r) * 16 + 7 - l : r * 16 + l, f = b.b[q]; if (f && !unter.has(q)) { const [x, y] = this.ort(q); schachFigur(g, f, x, y - (q === this.wahl ? 4 : 0), 78); } }
+    if (a) { const gleit = (von, nach, f) => { const [x, y] = this.ort(von), [u, v] = this.ort(nach); schachFigur(g, f, x + (u - x) * w, y + (v - y) * w - Math.sin(w * 3.14) * 5, 80); }, von = schachVon(a.m), nach = schachNach(a.m); if (a.g && a.m >> 17 !== 1) { g.globalAlpha = 1 - w; const [x, y] = this.ort(nach); schachFigur(g, a.g, x, y, 78); g.globalAlpha = 1; } if (a.m >> 17 === 2) { const t = nach > von; gleit(t ? nach + 1 : nach - 2, t ? nach - 1 : nach + 1, b.b[t ? nach - 1 : nach + 1]); } gleit(von, nach, b.b[nach]); }
+    if (this.wahl >= 0) for (const z of new Set(p.zuege.filter(q => schachVon(q) === this.wahl).map(schachNach))) { const [x, y] = this.ort(z), schlag = b.b[z] || z === b.ep && (b.b[this.wahl] & 7) === 1; g.beginPath(); g.arc(x, y, schlag ? 34 : 12, 0, 6.283); if (schlag) { g.lineWidth = 6; g.strokeStyle = 'rgba(40,200,120,.85)'; g.stroke(); } else { g.fillStyle = 'rgba(30,170,100,.8)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.5)'; g.stroke(); } }
+    if (this.zeiger >= 0 && !this.env.demo) { const [x, y] = this.ort(this.zeiger); g.lineWidth = 4; g.strokeStyle = '#22d3ee'; g.strokeRect(x - 37, y - 37, 74, 74); }
+    if (this.um) {
+      g.fillStyle = 'rgba(8,10,18,.6)'; g.fillRect(this.bx, this.by, 640, 640); const x = this.bx + 130, y = this.by + 240; g.fillStyle = '#151a27'; g.beginPath(); g.roundRect(x, y, 380, 150, 16); g.fill(); g.strokeStyle = '#8b6cff'; g.lineWidth = 2; g.stroke(); this.schrift(g, 20, '#fff', 'center'); g.fillText('Bauer umwandeln in', x + 190, y + 26);
+      this.um.L.forEach((q, i) => { this.knopf(g, x + 14 + i * 90, y + 50, 82, 86, '', () => this.ziehe(q)); schachFigur(g, schachUm(q) | (p.dran ? 8 : 0), x + 55 + i * 90, y + 92, 74); });
+    }
+  }
+  wer(s) { return this.art === 'zwei' ? SCHACH_FARBE[s] : s === this.ich ? 'Du' : this.art === 'cpu' ? `Computer (${SCHACH_STUFEN[this.stufe].name})` : SchachPost.name(this.freund); }
+  lageText() {
+    const p = this.p, e = p.ende; if (e) return [e.sieger < 0 ? ['weg', 'fehler'].includes(e.art) ? 'Ohne Wertung' : 'Remis' : this.art === 'zwei' ? `${SCHACH_FARBE[e.sieger]} gewinnt` : e.sieger === this.ich ? 'Gewonnen!' : 'Verloren', SCHACH_ENDE[e.art]];
+    const sch = p.brett.schach() ? 'Schach! ' : ''; if (this.art === 'zwei') return [`${SCHACH_FARBE[p.dran]} ist am Zug`, sch]; if (p.dran === this.ich) return ['Du bist am Zug', sch]; return [this.art === 'cpu' ? 'Computer denkt nach' : `${SchachPost.name(this.freund)} ist am Zug`, sch];
+  }
+  tafel(g) {
+    const Q = this.quer, x = Q ? 744 : 24, w = Q ? 360 : 672, p = this.p, oben = this.gedreht ? 0 : 1, { L, v } = p.beute(), o = this.art === 'online' ? SchachPost.partie(this.freund) : null, da = o && Freundepost.leitung(this.freund);
+    const zeile = (s, y, lx, lw) => {
+      g.fillStyle = p.dran === s && !p.ende ? '#2a2350' : '#151a27'; g.beginPath(); g.roundRect(lx, y, lw, 66, 12); g.fill(); if (p.dran === s && !p.ende) { g.strokeStyle = '#8b6cff'; g.lineWidth = 2; g.stroke(); }
+      schachFigur(g, 6 | (s ? 8 : 0), lx + 30, y + 33, 48); this.schrift(g, 20); g.fillText(this.passt(g, this.wer(s), lw - 80), lx + 60, y + 21); if (o && s !== this.ich) { g.beginPath(); g.arc(lx + lw - 16, y + 18, 6, 0, 6.283); g.fillStyle = da ? '#4ade80' : '#3a4460'; g.fill(); }
+      L[s].forEach((f, i) => schachFigur(g, f, lx + 68 + i * Math.min(17, (lw - 130) / 15), y + 47, 27)); const vor = s ? -v : v; if (vor > 0) { this.schrift(g, 16, '#9aa3b8', 'right'); g.fillText('+' + vor, lx + lw - 12, y + 47); }
+    };
+    let y; if (Q) { zeile(oben, 20, x, w); zeile(oben ^ 1, 634, x, w); y = 116; } else { zeile(oben, 734, x, 330); zeile(oben ^ 1, 734, x + 342, 330); y = 834; }
+    const [t1, t2] = this.lageText(); this.schrift(g, 28, p.ende ? '#ffd666' : '#fff', 'left', 800); g.fillText(this.passt(g, t1, w), x, y); y += 32; this.schrift(g, 18, p.ende ? '#9aa3b8' : '#ff8a8a'); if (t2) g.fillText(this.passt(g, t2, w), x, y); y += 26;
+    if (o && !da && !p.ende) { this.schrift(g, 16, '#ffb35c', 'left', 600); this.absatz(g, `Keine Verbindung zu ${SchachPost.name(this.freund)}. Die Partie ist gespeichert und geht weiter, sobald ihr beide 100 Games offen habt.`, x, y, w, 20); }
+    else if (o && !p.ende && o.ra === p.n) { this.schrift(g, 18, '#22d3ee'); g.fillText(this.passt(g, `${SchachPost.name(this.freund)} bietet Remis an`, w), x, y); }
+    else if (o && !p.ende && o.ro === p.n) { this.schrift(g, 17, '#9aa3b8'); g.fillText('Dein Remisangebot ist verschickt', x, y); }
+    if (Q) {   // Zugliste
+      const h = 230, ly = 246, Z = Math.ceil(p.n / 2), zz = 8, ab = Math.max(0, Z - zz); g.fillStyle = '#10141f'; g.beginPath(); g.roundRect(x, ly, w, h, 12); g.fill(); for (let i = ab; i < Z; i++) { const zy = ly + 23 + (i - ab) * 26.5; this.schrift(g, 17, '#6b7590', 'right'); g.fillText(i + 1 + '.', x + 44, zy); [0, 1].forEach(s => { const n = i * 2 + s, t = p.san[n]; if (t) { this.schrift(g, 19, n === p.n - 1 ? '#ffd666' : '#eef1f8'); g.fillText(t, x + 62 + s * 140, zy); } }); } if (!p.n) { this.schrift(g, 17, '#6b7590', 'center'); g.fillText('Noch keine Züge', x + w / 2, ly + h / 2); }
+    }
+    const K = [], sicher = this.sicher > 0; if (p.ende) { if (o) { const aus = SchachPost.aus.has(this.freund), ein = SchachPost.ein.has(this.freund); K.push([ein ? 'Revanche annehmen' : aus ? 'Einladung läuft …' : 'Revanche', () => SchachPost.einladen(this.freund, this.ich ^ 1), { haupt: 1, aus: !da || aus }], ['Andere Partie', () => { this.menue(); this.schirm = 'online'; }]); } else K.push(['Neue Partie', () => { if (this.art === 'cpu') this.farbe = this.ich ^ 1; this.start(this.art); }, { haupt: 1 }], ['Andere Spielart', () => { this.menue(); }]); }
+    else if (o && o.ra === p.n) K.push(['Remis annehmen', () => SchachPost.remis(this.freund), { haupt: 1 }], ['Weiterspielen', () => SchachPost.remisNein(this.freund)]);
+    else { if (o) K.push(['Remis anbieten', () => SchachPost.remis(this.freund), { aus: o.ro === p.n || p.n < 2 || !da }]); else K.push(['Zug zurück', () => this.zurueck(), { aus: !p.n }]); K.push([sicher ? 'Wirklich aufgeben?' : 'Aufgeben', () => this.aufgeben(), { an: sicher }]); }
+    K.push(['Brett drehen', () => { this.gedreht = !this.gedreht; }], ['Schach-Menü', () => { this.speichern(); this.menue(); }]);
+    const kw = Q ? 175 : 331, kh = Q ? 58 : 76, ky = Q ? 494 : 946; K.forEach(([t, f, opt], i) => this.knopf(g, x + (i % 2) * (kw + 10), ky + (i >> 1) * (kh + 10), kw, kh, t, f, { gr: Q ? 18 : 25, ...opt }));
+  }
+  grund(g) { g.save(); g.fillStyle = '#121624'; g.beginPath(); g.roundRect(0, 0, this.W, this.H, 20); g.fill(); g.restore(); }
+  menueMalen(g) {
+    this.grund(g); const Q = this.quer, W = this.W, m = W / 2; [2, 4, 5, 6, 3, 2].forEach((f, i) => schachFigur(g, f | (i % 2 ? 8 : 0), m - 250 + i * 100, 74, 104)); this.schrift(g, 40, '#fff', 'center', 800); g.fillText('Schach', m, 158);
+    let y = 196; const st = Store.d.stand.schach; if (st && st.art !== 'online') { this.knopf(g, m - 200, y, 400, Q ? 56 : 74, 'Angefangene Partie fortsetzen', () => { try { const p = new SchachPartie(st.z); this.art = st.art; this.ich = st.ich ? 1 : 0; this.stufe = SCHACH_STUFEN[st.stufe] ? st.stufe : 2; this.gedreht = !!st.gedreht; this.beginne(p); } catch { delete Store.d.stand.schach; } }, { haupt: 1, gr: Q ? 20 : 25 }); } y += st && st.art !== 'online' ? Q ? 74 : 98 : Q ? 34 : 49;
+    const kasten = (x, y, w, h, t, u) => { g.fillStyle = '#171d2e'; g.beginPath(); g.roundRect(x, y, w, h, 16); g.fill(); this.schrift(g, 27, '#fff', 'left', 800); g.fillText(t, x + 22, y + 32); this.schrift(g, 17, '#9aa3b8', 'left', 500); this.absatz(g, u, x + 22, y + 64, w - 44, 21); }, kh = Q ? 48 : 66, gr = Q ? 18 : 24;
+    const cx = Q ? 40 : 30, cw = Q ? 620 : 660, ch = Q ? 410 : 432; kasten(cx, y, cw, ch, 'Gegen den Computer', 'Fünf Stufen. Je stärker der Gegner, desto mehr Punkte bringt ein Sieg.'); const lw = (cw - 44 - 20) / 3;
+    SCHACH_STUFEN.forEach((s, i) => this.knopf(g, cx + 22 + (i % 3) * (lw + 10), y + 92 + (i / 3 | 0) * (kh + 10), lw, kh, s.name, () => { this.stufe = i; }, { an: this.stufe === i, gr })); this.schrift(g, 16, '#ffd666', 'center', 600); g.fillText(`Sieg: ${SCHACH_STUFEN[this.stufe].punkte} Punkte`, cx + 22 + 2 * (lw + 10) + lw / 2, y + 92 + kh + 10 + kh / 2);
+    const fy = y + 92 + 2 * (kh + 10) + 8; ['Weiß', 'Schwarz', 'Zufall'].forEach((t, i) => this.knopf(g, cx + 22 + i * (lw + 10), fy, lw, kh, t, () => { this.farbe = i; }, { an: this.farbe === i, gr })); this.knopf(g, cx + 22, y + ch - (Q ? 80 : 72), cw - 44, Q ? 60 : 62, 'Spielen', () => this.start('cpu'), { haupt: 1, gr: 25 });
+    const n = [...SchachPost.on.values()].filter(o => !o.p.ende && o.p.dran === o.ich).length, zx = Q ? 680 : 30, zw = Q ? 400 : 325, zh = Q ? 197 : 222, zy = Q ? y : y + ch + 16, ox = Q ? zx : 365, oy = Q ? y + zh + 16 : zy;
+    kasten(zx, zy, zw, zh, 'Zu zweit hier', 'Ihr zieht abwechselnd an diesem Gerät.'); this.knopf(g, zx + 22, zy + zh - kh - 26, zw - 44, kh + 6, 'Spielen', () => this.start('zwei'), { haupt: 1, gr });
+    kasten(ox, oy, zw, zh, 'Online', n ? `Du bist in ${n === 1 ? 'einer Partie' : n + ' Partien'} am Zug.` : 'Lade jemanden aus deiner Freundesliste ein.'); this.knopf(g, ox + 22, oy + zh - kh - 26, zw - 44, kh + 6, 'Mit Freund spielen', () => { this.schirm = 'online'; this.seiteNr = 0; }, { haupt: 1, gr });
+  }
+  onlineMalen(g) {
+    this.grund(g); const Q = this.quer, W = this.W, x = Q ? 120 : 30, w = W - 2 * x, gr = Q ? 18 : 23, h = Q ? 72 : 92; this.schrift(g, 36, '#fff', 'left', 800); g.fillText('Online mit Freunden', x, 52); this.knopf(g, x + w - 130, 28, 130, Q ? 48 : 62, 'Zurück', () => { this.schirm = 'menue'; }, { gr });
+    const z = Freunde.zahlen(), auf = () => { fenster('freunde'); Freunde.zeigen(); }, L = Freunde.liste(); let y = 116;
+    if (!z.an || !L.length) { this.schrift(g, 21, '#9aa3b8', 'left', 500); y = this.absatz(g, z.an ? 'Du hast noch keine bestätigten Freunde. Schick jemandem eine Einladung und nimm seine Anfrage an.' : 'Für Online-Partien brauchst du die gemeinsame Freundesliste. Sie ist gerade ausgeschaltet.', x, y + 10, w, 28); this.knopf(g, x, y + 10, 300, h - 12, 'Freunde öffnen', auf, { haupt: 1, gr }); return; }
+    this.schrift(g, 20, '#9aa3b8', 'left', 500); g.fillText('Du spielst', x, y + 24); ['Weiß', 'Schwarz', 'Zufall'].forEach((t, i) => this.knopf(g, x + 110 + i * 135, y, 125, Q ? 48 : 60, t, () => { this.farbe = i; }, { an: this.farbe === i, gr })); y += Q ? 66 : 80;
+    if (Freunde.FR.stand === 'doppelt') { this.schrift(g, 18, '#ffb35c', 'left', 600); y = this.absatz(g, 'Deine Freundesliste läuft gerade in einem anderen Fenster, zum Beispiel in Edge Runner. Schließ es, dann geht es hier weiter.', x, y + 8, w, 24) + 6; }
+    const P = SchachPost, R = L.map(f => { const o = P.partie(f.id), c = Freundepost.leitung(f.id); return { f, o, c, r: P.ein.has(f.id) ? 0 : o && !o.p.ende ? 1 : c ? 2 : f.online ? 3 : 4 }; }).sort((a, b) => a.r - b.r), je = Q ? 6 : 8, seiten = Math.ceil(R.length / je); this.seiteNr = Math.min(this.seiteNr, seiten - 1);
+    for (const { f, o, c } of R.slice(this.seiteNr * je, this.seiteNr * je + je)) {
+      const ein = P.ein.has(f.id), aus = P.aus.has(f.id), lauf = o && !o.p.ende, kw = Q ? 180 : 185, ky = y + 10, kh = h - 28; g.fillStyle = ein ? '#2a2350' : '#171d2e'; g.beginPath(); g.roundRect(x, y, w, h - 8, 14); g.fill(); g.beginPath(); g.arc(x + 22, y + h * .3, 7, 0, 6.283); g.fillStyle = f.online ? '#4ade80' : '#3a4460'; g.fill();
+      const tw = w - (ein ? 2 : 1) * (kw + 10) - 56; this.schrift(g, Q ? 22 : 25); g.fillText(this.passt(g, f.name, tw), x + 40, y + h * .3); this.schrift(g, Q ? 16 : 19, '#9aa3b8', 'left', 500); g.fillText(this.passt(g, ein ? 'lädt dich zu einer Partie ein' : lauf ? (o.p.dran === o.ich ? 'Du bist am Zug' : 'Dein Freund ist am Zug') + `, Zug ${(o.p.n >> 1) + 1}` : aus ? 'Warte auf Antwort' : c ? 'Bereit zum Spielen' : f.online ? 'Online, aber nicht in 100 Games' : 'Offline', tw), x + 40, y + h * .62);
+      const kx = x + w - kw - 12; if (ein) { this.knopf(g, kx, ky, kw, kh, 'Annehmen', () => { if (P.annehmen(f.id)) this.onlineAuf(f.id); }, { haupt: 1, gr }); this.knopf(g, kx - kw - 10, ky, kw, kh, 'Ablehnen', () => P.ablehnen(f.id), { gr }); }
+      else if (lauf) this.knopf(g, kx, ky, kw, kh, 'Weiterspielen', () => this.onlineAuf(f.id), { haupt: 1, gr }); else if (aus) this.knopf(g, kx, ky, kw, kh, 'Abbrechen', () => P.abbrechen(f.id), { gr }); else this.knopf(g, kx, ky, kw, kh, 'Einladen', () => P.einladen(f.id, this.farbe === 2 ? rnd(2) : this.farbe), { haupt: 1, gr, aus: !c }); y += h;
+    }
+    if (seiten > 1) this.knopf(g, x, y + 6, 220, h - 20, `Weitere (${this.seiteNr + 1}/${seiten})`, () => { this.seiteNr = (this.seiteNr + 1) % seiten; }, { gr }); this.knopf(g, x + w - 220, y + 6, 220, h - 20, 'Freunde verwalten', auf, { gr });
+  }
+}
+
 // ───────────────────────── Solitaire: Klondike mit Ziehen 1 oder 3 ─────────────────────────
 // Karte k = Farbe · 13 + Wert (0 = Ass … 12 = König); Farben: 0 Pik, 1 Herz, 2 Karo, 3 Kreuz
 // Stapel: 0 Vorrat, 1 offene Karten, 2–5 Ablage je Farbe, 6–12 Spalten
@@ -3679,7 +4209,8 @@ const SPIELE = [
   { id: 'klecks', name: 'Ink Arena', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
   { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 },
   { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 },
-  { id: 'kueken', name: 'Chick Rescue', kurz: 'Zerschlage die Stapel und befreie die Küken aus dem Käfig.', hilfe: 'Maus, Finger oder A/D bewegt die Henne, Klick oder Leertaste schlägt ab. Erst die Blöcke, dann die Bodenplatten, dann den Käfig treffen.', klasse: ChickRescue, muenze: 100 }
+  { id: 'kueken', name: 'Chick Rescue', kurz: 'Zerschlage die Stapel und befreie die Küken aus dem Käfig.', hilfe: 'Maus, Finger oder A/D bewegt die Henne, Klick oder Leertaste schlägt ab. Erst die Blöcke, dann die Bodenplatten, dann den Käfig treffen.', klasse: ChickRescue, muenze: 100 },
+  { id: 'schach', name: 'Chess', kurz: 'Gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Figur antippen, dann eines der markierten Felder. Z nimmt einen Zug zurück, F dreht das Brett. Online-Partien startest du mit Freunden aus deiner Freundesliste.', klasse: Schach, muenze: 10, mehr: true }
 ];
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
@@ -3994,11 +4525,38 @@ const Bestwerte = {
   sauber(w) { const r = {}; for (const s of SPIELE) { const v = w && Object.hasOwn(w, s.id) ? w[s.id] : 0; if (Number.isFinite(v) && v >= 1 && v < 1e13) r[s.id] = Math.floor(v); } return r; },
   mein() { return this.sauber(Store.d.best); },
   nimm(id, w) {
+    Freundepost.nimm(id, w.partie);
     const da = new Set(Freunde.liste().map(f => f.id)), alle = Store.d.fbest && typeof Store.d.fbest === 'object' ? Store.d.fbest : {};
     Store.d.fbest = Object.fromEntries(Object.entries(alle).filter(([k]) => da.has(k))); Store.d.fbest[id] = this.sauber(w); Store.save();
   },
   von(id, spiel) { return ((Store.d.fbest || {})[id] || {})[spiel] || 0; }
 };
+// Spielzüge für gemeinsame Partien reisen im selben Umschlag wie die Bestwerte, im Feld partie. Der Kern reicht nur diesen Umschlag weiter, und nur von bestätigten Freunden.
+// Die Bestwerte liegen immer bei, sonst würde eine ältere Fassung ohne Schach sie für leer halten. Hinaus geht damit nichts, was der Freund nicht ohnehin bekommt.
+const Freundepost = {
+  // Leitung zu einem beidseitig bestätigten Freund, der gerade 100 Games offen hat (dessen Fenster hat nach unseren Werten gefragt)
+  leitung(id) { const c = Freunde.FR.V.get(id), f = Freunde.Lager.fr.L.find(q => q.id === id); return c && f && f.st === 'ok' && c.beide && c.dWill && !c.tot && c.k.readyState === 'open' ? c : null; },
+  // Der Kern des Freundes nimmt 24 Nachrichten je Minute an, Bestwerte eingeschlossen. Hier gehen in 60 Sekunden höchstens 20 hinaus, der Rest wartet.
+  sende(id, partie) {
+    const c = this.leitung(id), n = Date.now(); if (!c) return false; c.pl = (c.pl || []).filter(t => n - t < 61000); if (c.pl.length >= 20) return false;
+    const s = JSON.stringify({ t: Bestwerte.art, w: { ...(Freunde.Lager.teil ? Bestwerte.mein() : {}), partie } }); if (s.length > 2800) return false;
+    try { c.k.send(s); c.pl.push(n); return true; } catch { return false; }
+  },
+  nimm(id, partie) { if (partie) try { SchachPost.nimm(id, partie); } catch { } },   // ein Fehler hier darf die Leitung der Freundesliste nicht mitreißen
+  auf(id) {   // zur Partie wechseln, egal was gerade offen ist
+    SchachPost.zur.delete(id); fenster(null); if (spiel instanceof Schach) spiel.onlineAuf(id); else { const s = SPIELE.find(q => q.klasse === Schach); if (!s) return; if (spiel) raus(); SchachPost.oeffne = id; waehle(s); starten(false); } this.malen();
+  },
+  // Einladungen stehen oben auf der Seite, bis der Spieler selbst entscheidet. Namen kommen nur als Text hinein.
+  malen() {
+    const box = $('#einladung'), P = SchachPost, zeile = (text, K) => { const z = el('div'); z.append(el('span', '', text)); for (const [t, f, c] of K) { const b = el('button', 'klein-knopf' + (c || ''), t); b.type = 'button'; b.onclick = () => { b.blur(); f(); this.malen(); }; z.append(b); } return z; };
+    const key = JSON.stringify([[...P.ein].map(([id, e]) => id + e.g), [...P.zur], [...P.ein.keys(), ...P.zur].map(id => P.name(id))]); if (key === this.key) return; this.key = key; box.textContent = '';
+    for (const id of P.ein.keys()) { const o = P.partie(id); box.append(zeile(P.name(id) + ' lädt dich zu einer Partie Schach ein.' + (o && !o.p.ende ? ' Eure laufende Partie endet dann ohne Wertung.' : ''), [['Annehmen', () => { if (P.annehmen(id)) this.auf(id); }, ' haupt'], ['Ablehnen', () => P.ablehnen(id)]])); }
+    for (const id of P.zur) box.append(zeile(P.name(id) + ' hat deine Einladung zum Schach angenommen.', [['Zur Partie', () => this.auf(id), ' haupt'], ['Später', () => P.zur.delete(id)]])); box.hidden = !box.children.length;
+  }
+};
+SchachPost.neu = () => Freundepost.malen();
+setInterval(() => { SchachPost.tick(); Freundepost.malen(); }, 500);
+addEventListener('storage', e => { if (e.key === SchachPost.key) SchachPost.laden(); });   // ein anderes Fenster von 100 Games hat gezogen
 // Freunde aus der ersten Fassung von 100 Games: Ihre Codes gelten nicht mehr. Die Namen bleiben zum neu Einladen stehen.
 const alteFreunde = {
   name: f => nameKurz(f && f.name) || 'Ohne Namen',
@@ -4020,9 +4578,21 @@ function kopf() { $('#muenzen').textContent = `🪙 ${zahlText(Store.d.coins)}`;
 
 // Spiele mit gemeinsamer Runde bekommen in SPIELE den Eintrag mehr: true
 const art = s => s.mehr ? '👥 Mit Freunden spielbar' : '👤 Einzelspieler';
+// Reihenfolge der Kategorien in der Auswahl; ein neues Spiel nur hier eintragen (oder kat: in SPIELE)
+const KATEGORIEN = [
+  ['Brettspiele', ['schach', 'dame', 'go', 'shogi']],
+  ['Kartenspiele', ['solitaire', 'maumau', 'poker']],
+  ['Arcade', ['kueken', 'quallen', 'steine', 'blasen', 'schlange']],
+  ['Arena', ['glimm', 'klecks', 'loch']],
+  ['Knobeln', ['zahlen', 'petri', 'robbi', 'paare']],
+];
+const katVon = s => s.kat || (KATEGORIEN.find(k => k[1].includes(s.id)) || ['Mehr'])[0];
 function liste() {
   const box = $('#liste'); box.textContent = '';
-  for (const s of SPIELE) {
+  const rang = s => { const i = KATEGORIEN.findIndex(k => k[0] === katVon(s)); const j = i < 0 ? -1 : KATEGORIEN[i][1].indexOf(s.id); return (i < 0 ? 99 : i) * 100 + j; };
+  let kopfzeile = '';
+  for (const s of [...SPIELE].sort((a, b) => rang(a) - rang(b))) {
+    if (katVon(s) !== kopfzeile) box.append(el('h3', 'kat', kopfzeile = katVon(s)));
     const b = el('button', 'karte' + (s === gewaehlt ? ' an' : ''));
     b.append(el('b', '', s.name), el('span', '', s.kurz), el('i', '', `${art(s)} · ${Store.d.best[s.id] ? `Bestwert ${zahlText(Store.d.best[s.id])}` : 'noch nicht gespielt'}`));
     b.onclick = () => { if (gewaehlt === s) return starten(); waehle(s); };
