@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QKcimHliDShB81I5Rd10U9s3zqJXomz/uAj+XRdBRXI='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jYwO9aPkRaWc15eNkzN6M9C+mrOr4KHlEiU0hTDPsco='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -45,6 +45,7 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
 .werte{display:flex;gap:10px}
 .wert{background:var(--flaeche);border-radius:10px;padding:5px 16px;text-align:center;min-width:100px}
 .wert span{display:block;font-size:11px;color:var(--dim);letter-spacing:.1em}.wert b{font-size:22px}
+.wert:first-child{border:2px solid #ffd666;min-width:150px}.wert:first-child b{font-size:38px;line-height:1.05;color:#ffd666}
 #titel{font-size:26px;margin-right:auto}
 .tisch{flex:1;min-height:0;display:grid;grid-template-columns:1fr 250px;gap:14px}
 .ohne .tisch{grid-template-columns:1fr}.ohne #bonis{display:none}
@@ -505,67 +506,28 @@ const SCHALE = { l: 30, r: 450, boden: 690, ecke: 130, linie: 130 };
 class Petrischale {
   constructor(env) {
     this.env = env; this.W = 480; this.H = 720; this.fx = new Effekte();
-    this.kugeln = []; this.score = 0; this.over = false; this.ziel = 240; this.wartet = 0; this.wahl = null;
-    this.naechste = this.wuerfel(); this.danach = this.wuerfel(); this.joker = false; this.links = 0; this.rechts = 0;
-    this.hoechste = 0; this.fund = null; this.botT = 0; this.zeit = 0; this.sicher = 0;
-    this.inv = { zerstoeren: 1, aufwerten: 1, ruetteln: 1, besen: 0, joker: 0, weiter: 1 };
+    this.kugeln = []; this.score = 0; this.over = false; this.ziel = 240; this.wartet = 0;
+    this.naechste = this.wuerfel(); this.danach = this.wuerfel(); this.links = 0; this.rechts = 0;
+    this.hoechste = 0; this.botT = 0; this.zeit = 0; this.sicher = 0;
     const alt = !env.demo && Store.d.stand.petri;
     if (alt && Array.isArray(alt.k)) {
-      this.score = alt.score; this.hoechste = alt.hoechste; this.inv = { ...this.inv, ...alt.inv };
+      this.score = alt.score; this.hoechste = alt.hoechste;
       for (const [n, x, y] of alt.k) this.neu(n, x, y);
     }
   }
   wuerfel() { const w = Math.random(); return w < .34 ? 0 : w < .62 ? 1 : w < .82 ? 2 : w < .94 ? 3 : 4; }
-  neu(n, x, y, joker = false) { const k = { n, x, y, px: x, py: y, r: radius(n), alter: 0, pop: 1, joker, hoch: 0, w: 0 }; this.kugeln.push(k); return k; }
+  neu(n, x, y) { const k = { n, x, y, px: x, py: y, r: radius(n), alter: 0, pop: 1, hoch: 0, w: 0 }; this.kugeln.push(k); return k; }
 
   werfen() {
-    if (this.over || this.wartet > 0 || this.wahl) return;
+    if (this.over || this.wartet > 0) return;
     const r = radius(this.naechste), x = clamp(this.ziel, SCHALE.l + r, SCHALE.r - r);
-    const k = this.neu(this.naechste, x, 70, this.joker);
+    const k = this.neu(this.naechste, x, 70);
     k.px = x - (Math.random() - .5) * .6; k.py = 67;
-    this.joker = false; this.naechste = this.danach; this.danach = this.wuerfel(); this.wartet = .45;
+    this.naechste = this.danach; this.danach = this.wuerfel(); this.wartet = .45;
     if (!this.env.demo) Ton.klick();
-    if (Math.random() < .045) this.fundAuftauchen();
-  }
-  fundAuftauchen() {
-    if (this.fund) return;
-    const arten = ['zerstoeren', 'zerstoeren', 'aufwerten', 'aufwerten', 'ruetteln', 'besen', 'joker', 'weiter'];
-    this.fund = { art: arten[rnd(arten.length)], x: 80 + rnd(320), y: 180 + rnd(120), t: 0 };
-  }
-
-  get bonis() {
-    return [
-      ['zerstoeren', '💥', 'Zerstörer', 'Eine Kugel entfernen', true], ['aufwerten', '⬆', 'Aufwerter', 'Eine Stufe höher, nicht bei deinen zwei höchsten', true],
-      ['ruetteln', '🫨', 'Rütteln', 'Die Schale durchschütteln'], ['besen', '🧹', 'Besen', 'Alle kleinsten Kugeln wegfegen'],
-      ['joker', '★', 'Joker-Kugel', 'Die nächste Kugel passt zu jeder'], ['weiter', '⏭', 'Tausch', 'Nächste Kugel überspringen']
-    ].map(([id, zeichen, name, text, ziel]) => ({ id, zeichen, name, text, ziel: !!ziel, n: this.inv[id], an: this.wahl === id }));
-  }
-  topStufen() { return [...new Set(this.kugeln.map(k => k.n))].sort((a, b) => b - a).slice(0, 2); }
-  bonus(id) {
-    if (!this.inv[id] || this.over) return;
-    if (id === 'zerstoeren' || id === 'aufwerten') { this.wahl = this.wahl === id ? null : id; return; }
-    if (id === 'ruetteln') { for (const k of this.kugeln) { k.px = k.x + (Math.random() - .5) * 9; k.py = k.y + 3 + Math.random() * 5; } this.fx.ruettel = 1; this.sicher = 3; }
-    else if (id === 'besen') {
-      if (!this.kugeln.length) return;
-      const min = Math.min(...this.kugeln.map(k => k.n));
-      for (const k of this.kugeln) if (k.n === min) this.fx.funken(k.x, k.y, stufenFarbe(k.n), 16);
-      this.kugeln = this.kugeln.filter(k => k.n !== min);
-    } else if (id === 'joker') { if (this.joker) return; this.joker = true; }
-    else { this.naechste = this.danach; this.danach = this.wuerfel(); this.joker = false; }
-    this.inv[id]--; this.wahl = null; Ton.weg(); this.speichern();
   }
   zeig(x) { this.ziel = x; }
-  klick(x, y) {
-    if (!this.wahl) { this.ziel = x; this.werfen(); return; }
-    const k = this.kugeln.find(k => Math.hypot(k.x - x, k.y - y) <= k.r + 4);
-    if (!k) return;
-    if (this.wahl === 'zerstoeren') { this.kugeln = this.kugeln.filter(o => o !== k); this.fx.funken(k.x, k.y, stufenFarbe(k.n), 40, 300); Ton.weg(); }
-    else {
-      if (this.topStufen().includes(k.n)) return this.env.hinweis('Deine zwei höchsten Stufen lassen sich nicht aufwerten.');
-      k.n++; k.r = radius(k.n); k.pop = .4; this.score += punkte(k.n); this.fx.ring(k.x, k.y, '#ffe066', k.r); Ton.merge(k.n);
-    }
-    this.inv[this.wahl]--; this.wahl = null; this.sicher = 2; this.speichern();
-  }
+  klick(x) { this.ziel = x; this.werfen(); }
   taste(code, unten) {
     if (code === 'ArrowLeft' || code === 'KeyA') this.links = unten ? 1 : 0;
     else if (code === 'ArrowRight' || code === 'KeyD') this.rechts = unten ? 1 : 0;
@@ -576,7 +538,7 @@ class Petrischale {
     for (const k of this.kugeln) {
       const vx = (k.x - k.px) * .995, vy = (k.y - k.py) * .995;
       k.px = k.x; k.py = k.y;
-      k.x += clamp(vx, -14, 14); k.y += clamp(vy, -14, 14) + 1500 * dt * dt;
+      k.x += clamp(vx, -6, 6); k.y += clamp(vy, -11, 11) + 1500 * dt * dt;
     }
     for (let runde = 0; runde < 5; runde++) {
       for (let i = 0; i < this.kugeln.length; i++) {
@@ -590,7 +552,7 @@ class Petrischale {
           if (d2 >= (min + 2) * (min + 2)) continue;
           const d = Math.sqrt(d2) || .01;
           // Berühren genügt: ruhende Kugeln liegen nur aneinander, ohne sich zu überlappen
-          if (runde === 0 && (a.n === b.n || a.joker || b.joker) && a.alter > .08 && b.alter > .08) { this.verschmelzen(a, b); if (a.tot) break; continue; }
+          if (runde === 0 && a.n === b.n && a.alter > .08 && b.alter > .08) { this.verschmelzen(a, b); if (a.tot) break; continue; }
           if (d >= min) continue;
           const schub = (min - d) / d * .5, ma = b.r * b.r / (a.r * a.r + b.r * b.r), mb = 1 - ma;
           dx *= schub; dy *= schub;
@@ -616,16 +578,14 @@ class Petrischale {
     if (k.y > boden - k.r) { k.y = boden - k.r; k.px += (k.x - k.px) * .12; }
   }
   verschmelzen(a, b) {
-    const n = a.joker ? b.n + 1 : a.n + 1;
+    const n = a.n + 1;
     const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     a.tot = b.tot = true;
-    const k = this.neu(n, x, y); k.pop = .3; k.alter = .05;
-    this.kugeln.pop(); this.kugeln.push(k);
+    // Die neue Kugel startet klein und wächst sanft, damit sie nichts wegschleudert
+    const k = this.neu(n, x, y); k.r = a.r; k.alter = .05;
     this.score += punkte(n); this.sicher = Math.max(this.sicher, .8);
-    this.fx.funken(x, y, stufenFarbe(n), 12 + n * 2); this.fx.ring(x, y, stufenFarbe(n), k.r * .8);
-    this.fx.text(x, y - k.r, '+' + zahlText(punkte(n)), '#fff', 18 + Math.min(n, 8) * 2);
-    if (n >= 7) this.fx.ruettel = .5;
-    if (n > this.hoechste) { this.hoechste = n; if (n >= 5) { this.fx.text(240, 300, `NEUE KUGEL ${stufenText(n)}`, '#ffe066', 34); this.fundAuftauchen(); } }
+    this.fx.text(x, y - radius(n), '+' + zahlText(punkte(n)), '#fff', 18);
+    if (n > this.hoechste) this.hoechste = n;
     if (!this.env.demo) Ton.merge(n);
   }
 
@@ -634,10 +594,11 @@ class Petrischale {
     this.fx.step(dt); this.zeit += dt; this.wartet = Math.max(0, this.wartet - dt); this.sicher = Math.max(0, this.sicher - dt);
     if (this.over) return;
     this.ziel = clamp(this.ziel + (this.rechts - this.links) * 320 * dt, SCHALE.l + 17, SCHALE.r - 17);
+    for (const k of this.kugeln) k.r = Math.min(radius(k.n), k.r + 70 * dt);
     for (let i = 0; i < 2; i++) this.physik(dt / 2);
     let kritisch = false;
     for (const k of this.kugeln) {
-      k.alter += dt; k.pop = Math.min(1, k.pop + dt * 4); k.w += (k.x - k.px) / k.r;
+      k.alter += dt; k.w += (k.x - k.px) / k.r;
       const ueber = k.y - k.r < SCHALE.linie && k.alter > 1.2 && Math.hypot(k.x - k.px, k.y - k.py) < 1.5 && !this.sicher;
       k.hoch = ueber ? k.hoch + dt : 0;
       if (k.hoch > 2.5) kritisch = true;
@@ -645,11 +606,6 @@ class Petrischale {
     if (kritisch) {
       this.over = true;
       if (!this.env.demo) { delete Store.d.stand.petri; Store.save(); Ton.ende(); }
-    }
-    const f = this.fund;
-    if (f) {
-      f.t += dt;
-      if (f.t >= 1.3) { this.inv[f.art]++; this.fund = null; if (!this.env.demo) { Ton.bonus(); this.env.hinweis(`Fund: ${this.bonis.find(b => b.id === f.art).name}`); } }
     }
     if (!this.env.demo && (this.sichernT = (this.sichernT || 0) + dt) > 2 && !this.over) { this.sichernT = 0; this.speichern(); }
     if (this.env.demo && (this.botT -= dt) <= 0) {
@@ -662,7 +618,7 @@ class Petrischale {
   }
   speichern() {
     if (this.env.demo || this.over) return;
-    Store.d.stand.petri = { k: this.kugeln.map(k => [k.n, Math.round(k.x), Math.round(k.y)]), score: this.score, hoechste: this.hoechste, inv: this.inv };
+    Store.d.stand.petri = { k: this.kugeln.map(k => [k.n, Math.round(k.x), Math.round(k.y)]), score: this.score, hoechste: this.hoechste };
     Store.save();
   }
   draw(g) {
@@ -674,24 +630,18 @@ class Petrischale {
     const gefahr = this.kugeln.some(k => k.hoch > .4);
     g.setLineDash([10, 10]); g.strokeStyle = gefahr ? `rgba(255,80,80,${.5 + Math.sin(this.zeit * 12) * .4})` : 'rgba(255,255,255,.18)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(l, linie); g.lineTo(r, linie); g.stroke(); g.setLineDash([]);
-    if (!this.over && !this.wahl) {
+    if (!this.over) {
       const rr = radius(this.naechste), x = clamp(this.ziel, l + rr, r - rr);
       g.strokeStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x, 70 + rr); g.lineTo(x, boden - 10); g.stroke();
-      g.globalAlpha = this.wartet ? .35 : 1; zeichneStein(g, this.naechste, x, 70, rr * 2, true, this.joker); g.globalAlpha = 1;
+      g.globalAlpha = this.wartet ? .35 : 1; zeichneStein(g, this.naechste, x, 70, rr * 2, true); g.globalAlpha = 1;
     }
     for (const k of this.kugeln) {
-      const s = k.pop >= 1 ? 1 : .7 + .3 * k.pop + Math.sin(k.pop * 3.14) * .15;
-      zeichneStein(g, k.n, k.x, k.y, k.r * 2 * s, true, k.joker);
-      if (this.wahl) { g.lineWidth = 4; g.strokeStyle = this.wahl === 'aufwerten' && this.topStufen().includes(k.n) ? 'rgba(255,80,80,.8)' : '#ffe066'; g.beginPath(); g.arc(k.x, k.y, k.r + 2, 0, 6.283); g.stroke(); }
+      zeichneStein(g, k.n, k.x, k.y, k.r * 2, true);
     }
     schale(); g.strokeStyle = 'rgba(190,225,255,.6)'; g.lineWidth = 7; g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(l + 6, 150); g.lineTo(l + 6, boden - ecke); g.stroke();
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 15px Bahnschrift, "Segoe UI", sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText('danach', 420, 34);
     zeichneStein(g, this.danach, 450, 34, 34, true);
-    if (this.fund) {
-      const f = this.fund, k = Math.max(0, (f.t - .7) / .6), x = f.x + (500 - f.x) * k * k, y = f.y + (300 - f.y) * k * k;
-      g.font = '54px "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffe066'; g.shadowColor = '#ffe066'; g.shadowBlur = 24; g.fillText(this.bonis.find(b => b.id === f.art).zeichen, x, y); g.shadowBlur = 0;
-    }
     this.fx.draw(g);
     g.restore();
   }
@@ -1062,7 +1012,19 @@ class Schlange {
     g.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) if ((x + y) % 2) g.fillRect(x * 30, y * 30, 30, 30);
     const punkt = (p, c, r) => { g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 18; g.beginPath(); g.arc(p[0] * 30 + 15, p[1] * 30 + 15, r, 0, 6.283); g.fill(); g.shadowBlur = 0; };
     punkt(this.f, '#ff5c8a', 10); if (this.gold) punkt(this.gold.p, '#ffe066', 12);
-    this.k.forEach(([x, y], i) => { g.fillStyle = `hsl(${150 + i * 4},80%,${62 - Math.min(i, 30)}%)`; g.shadowColor = '#2dd4bf'; g.shadowBlur = i ? 0 : 20; g.beginPath(); g.roundRect(x * 30 + 2, y * 30 + 2, 26, 26, 9); g.fill(); g.shadowBlur = 0; });
+    // Körper vom Schwanz zum Kopf, nach hinten schmaler und dunkler
+    for (let i = this.k.length - 1; i > 0; i--) {
+      const [x, y] = this.k[i], [vx, vy] = this.k[i - 1], d = 24 - 11 * i / this.k.length;
+      g.strokeStyle = `hsl(${165 + i * 3},75%,${52 - Math.min(i, 26)}%)`; g.lineWidth = d; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x * 30 + 15, y * 30 + 15); g.lineTo(vx * 30 + 15, vy * 30 + 15); g.stroke();
+    }
+    // Kopf: größer, hell, mit Augen und Zunge in Laufrichtung
+    const [hx, hy] = this.k[0], [dx, dy] = VEK[this.r];
+    g.save(); g.translate(hx * 30 + 15, hy * 30 + 15); g.rotate(Math.atan2(dy, dx));
+    g.strokeStyle = '#ff5c8a'; g.lineWidth = 3; g.beginPath(); g.moveTo(14, 0); g.lineTo(23, 0); g.lineTo(28, -5); g.moveTo(23, 0); g.lineTo(28, 5); g.stroke();
+    g.fillStyle = '#c8ff5a'; g.shadowColor = '#c8ff5a'; g.shadowBlur = 18; g.beginPath(); g.ellipse(2, 0, 18, 15.5, 0, 0, 6.283); g.fill(); g.shadowBlur = 0;
+    for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(6, s * 7, 6, 0, 6.283); g.fill(); g.fillStyle = '#10151f'; g.beginPath(); g.arc(8.5, s * 7, 3, 0, 6.283); g.fill(); }
+    g.restore();
     this.fx.draw(g);
   }
 }
