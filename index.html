@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dLY+OpNTUsED4BIm45P7QPdtVJ29MR9pfnuFq3AoSa0=' 'sha256-DOQ72QVT/1B+DATSAVTBloaPVq+7K3TbivRA4FXvACE='; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; connect-src 'self' blob: wss://0.peerjs.com; worker-src blob:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IeBrSDa3N40BU5S47XP9PNK7XKO6J3hZgppV8loXL+M=' 'sha256-DOQ72QVT/1B+DATSAVTBloaPVq+7K3TbivRA4FXvACE='; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; connect-src 'self' blob: wss://0.peerjs.com; worker-src blob:; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Edge Runner</title>
 <meta name="claude:search" content="Edge Runner ist ein Surf-Spiel für den Browser im Stil der Counter-Strike-Surf-Maps. Man gleitet mit Maus und Tastatur in Ego-Sicht über steile Rampen, springt an den Kanten ab und fährt auf Zeit gegen den eigenen Ghost. Fünf Maps mit eigenem Thema, eine endlose Zufallsstrecke und ein Tunnel im Takt der Musik, Bestenliste pro Map. Alle Texturen, Modelle, Klänge und die Musik entstehen im Code.">
@@ -1151,8 +1151,11 @@ class TunnelCourse {
   }
   tor(c, g, k, two) { const N = TUN.N; c = Math.round(c); const h = g >> 1; return two ? [{ s: c - h + g, w: N / 2 - g, k }, { s: c - h + g + N / 2, w: N / 2 - g, k }] : [{ s: c - h + g, w: N - g, k }]; }
   // Ein Takt (4 Schläge) Hindernisse. pause: letzter Takt eines Abschnitts, danach zwei bis drei Schläge Luft
+  // 0 bis 75 m/s, 1 ab 140 m/s: Mit dem Tempo werden die Reihen dichter und die Lücken enger
+  druck(b) { return Math.max(0, Math.min(1, (this.V(this.tm(b)) * .01905 - 60) / 55)); }
   bar(b, lv, pause, mx = lv < 1 ? 3 : lv < 3 ? 2.6 : 2.2) {
-    const N = TUN.N, r = this.rnd, ri = (a, c) => this.ri(a, c), hard = Math.min(lv, 9), kind = () => r() < .42 ? 'loch' : 'block';
+    const dr = lv < 3 ? 0 : this.druck(b); mx *= 1 - .4 * dr;
+    const N = TUN.N, r = this.rnd, ri = (a, c) => this.ri(a, c), hard = Math.min(lv, 9) + Math.round(3 * dr), kind = () => r() < .42 ? 'loch' : 'block';
     const beats = lv < 1 ? [[0, 2], [0, 2], [2]] : lv < 3 ? [[0, 2], [0, 1, 2], [0, 2, 3]] : [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1.5, 3], [0, 1, 2, 2.5, 3]], x = this.wurf ?? r(); this.wurf = r();   // schon jetzt auswürfeln, was im nächsten Takt kommt
     const gr = !pause && (this.gross || this.wurf < (lv < 1 ? 0 : lv < 2 ? .13 : .27) + hard * .012);   // davor bleibt Platz, um sich hinzustellen
     const nach = this.nach; this.nach = false;   // war der letzte Takt eine kurze Spirale oder ein Steg, bleibt der erste Schlag frei zum Hinstellen
@@ -1163,6 +1166,8 @@ class TunnelCourse {
       const dir = r() < .5 ? 1 : -1, bend = r() < .6 ? 2 : 0; if (this.rutsche(b, 3, hard < 5 ? 9 : 7, q => dir * bend * q, 'loch', false, 14)) { this.nach = true; return; }
     }
     let L = this.song ? this.wahl(b, beats) : beats[ri(0, beats.length - 1)]; if (pause) L = lv < 1 ? [0] : [0, 1.5]; else if (this.neu && L[0]) L = [0, ...L]; this.neu = pause; if (gr) L = L.filter(q => q <= 2); if (nach) { L = L.filter(q => q >= 1); if (!L.length) L = [1]; }
+    // bei hohem Tempo kommen Reihen auf halben Schlägen dazu (put lehnt Unschaffbares ab)
+    if (dr && !gr && !pause) L = [...new Set(L.flatMap(q => r() < dr * .85 ? [q, q + .5] : [q]))].filter(q => q >= (nach ? 1 : 0) && q < 4).sort((x, y) => x - y);
     L.forEach((q, i) => {
       this.fuell(nach ? b + 1 : b, b + q, mx, hard); const nx = i + 1 < L.length ? L[i + 1] - q : 4 - q;
       for (let t = 0; t < 18; t++) {
@@ -1174,6 +1179,8 @@ class TunnelCourse {
         else if (y < .9) { const n = hard > 4 && r() < .5 ? 2 : 1; for (let j = 0; j < n; j++) A.push({ s: s + j * 6, w: 2, k: 'block' }, { s: s + j * 6 + 12, w: 2, k: 'block' }); }   // kleine Blöcke, die sich gegenüberstehen
         else A.push({ s, w: Math.min(15, 9 + hard), k: 'loch' });   // halbe Röhre weg
         if (A.some(o => o.k === 'loch') && len < .25) continue;
+        // hohes Tempo: erst mit um ein Feld breiteren Hindernissen versuchen, also engeren Lücken
+        if (dr && r() < dr * .8 && this.put(b + q, len, A.map(o => ({ ...o, w: o.w + 1 })))) return;
         if (this.put(b + q, len, A)) return;
       }
       if (q % 1 === 0) this.klein(b + q, hard);
@@ -2917,17 +2924,18 @@ function placeProps(id, T, G, add, addI, mehr = {}) {   // mehr: addB bewegte Te
     const K = []; for (let i = 60; i < T.route.length - 80; i += 44) { const r = T.route[i], q = (i / 44 | 0) % 2 ? 1 : -1; K.push([r.x + Math.cos(r.h) * q * 1300, r.y - 100, r.z + Math.sin(r.h) * q * 1300, 1.6, 0, 1, 0, 1]); } addI(B, K);
   }
   if (id === 'hochofen') {
-    pick(30, 2300, 8500, (x, z, r) => { const M = new Mesh([x, r.y - 800, z]), y0 = Math.max(G.sea - 300, G.at(x, z) - 300), H = r.y + 500 + rng() * 2600 - y0, w = 150 + rng() * 200; M.lathe(x, y0, z, [[w * 1.5, 0], [w * 1.1, H * .35], [w, H * .97], [w * 1.12, H * .975], [w * 1.12, H], [w * .8, H]], 20, 4); M.lathe(x, y0, z, [[w * .8, H], [w * .75, H - 60], [0, H - 70]], 20, 4, .9); for (let k = 1; k < 6; k++) M.lathe(x, y0 + H * k / 6, z, [[w * 1.35, 0], [w * 1.35, 34], [w, 40]], 20, k % 2 ? 1 : 4); add(M); });
+    const frei = hoFrei(T), teil = (M, f) => { const a = M.v.length, b = M.i.length, n = M.n; f(); if (frei(M, b)) return true; M.v.length = a; M.i.length = b; M.n = n; return false; };
+    pick(30, 2300, 8500, (x, z, r) => { const M = new Mesh([x, r.y - 800, z]), y0 = Math.max(G.sea - 300, G.at(x, z) - 300), H = r.y + 500 + rng() * 2600 - y0, w = 150 + rng() * 200; M.lathe(x, y0, z, [[w * 1.5, 0], [w * 1.1, H * .35], [w, H * .97], [w * 1.12, H * .975], [w * 1.12, H], [w * .8, H]], 20, 4); M.lathe(x, y0, z, [[w * .8, H], [w * .75, H - 60], [0, H - 70]], 20, 4, .9); for (let k = 1; k < 6; k++) M.lathe(x, y0 + H * k / 6, z, [[w * 1.35, 0], [w * 1.35, 34], [w, 40]], 20, k % 2 ? 1 : 4); if (frei(M, 0)) add(M); });
     for (let i = 0; i < 9; i++) {
-      const r = route(.06 + i * .105), M = new Mesh([r.x, r.y, r.z]), c = Math.cos(r.h), s = Math.sin(r.h), y = r.y + 1500 + rng() * 700;
-      for (let k = 0; k < 2; k++) {
+      const r = route(.06 + i * .105), M = new Mesh([r.x, r.y, r.z]), c = Math.cos(r.h), s = Math.sin(r.h), y0 = r.y + 1500 + rng() * 700; let y = y0;
+      for (let k = 0; k < 2; k++) for (let v = 0; v < 5; v++) { y = y0 + v * 700; if (teil(M, () => {
         const o = k * 330 - 160, rr = 90 - k * 25, n = 14, P = (l, A) => [r.x + c * l + s * (o + Math.cos(A) * rr), y + k * 160 + Math.sin(A) * rr, r.z + s * l - c * (o + Math.cos(A) * rr)];
         for (let q = 0; q < n; q++) { const a = q / n * 6.283, b = (q + 1) / n * 6.283; M.face([P(-6500, a), P(6500, a), P(6500, b), P(-6500, b)], [[0, 0], [13000, 0], [13000, rr * .45], [0, rr * .45]], 4, 0, .9, 0); }
         for (let q = -5; q <= 5; q++) M.box([r.x + c * q * 1200 + s * o, y + k * 160, r.z + s * q * 1200 - c * o], [c * 24, 0, s * 24], [0, rr + 16, 0], [s * (rr + 16), 0, -c * (rr + 16)], 1);
-      }
-      for (const q of [-1, 1]) { const x = r.x + c * q * 3000, z = r.z + s * q * 3000; PILLAR.hochofen(M, x, z, Math.max(G.sea - 300, G.at(x, z) - 200), y - 60, r.h, 300); } add(M);
+      })) break; }
+      for (const q of [-1, 1]) { const x = r.x + c * q * 3000, z = r.z + s * q * 3000; teil(M, () => PILLAR.hochofen(M, x, z, Math.max(G.sea - 300, G.at(x, z) - 200), y - 60, r.h, 300)); } add(M);
     }
-    const J = []; pick(260, 1500, 7000, (x, z) => { J.push([x, Math.max(G.at(x, z), G.sea - 60), z, .5 + rng() * 2.4, rng() * 6, .6 + rng() * .8, 0, 1]); }); addI(blob(260, 7, .5, 3, 5, 4), J);
+    const J = []; pick(260, 1500, 7000, (x, z) => { J.push([x, Math.max(G.at(x, z), G.sea - 60), z, .5 + rng() * 2.4, rng() * 6, .6 + rng() * .8, 0, 1]); }); addI(blob(260, 7, .5, 3, 5, 4), J.filter(q => !T.route.some(R => Math.hypot(R.x - q[0], R.z - q[2]) < 390 * q[3] + 900 && Math.abs(R.y - q[1]) < 390 * q[3] * q[5] + 900)));
   }
 }
 // Umgebung im Endlos-Modus: wächst mit der Strecke mit
@@ -2939,6 +2947,14 @@ function orbitProps(T, e, add, k) {
   add(M);
 }
 
+// Hochofen: true, wenn die Dreiecke ab Index ab nirgends in den Fahrraum ragen
+function hoFrei(T) {
+  const C = 1500, K = (x, z) => Math.floor(x / C) + '|' + Math.floor(z / C), G = new Map(); const rein = R => { const k = K(R.x, R.z); (G.get(k) || G.set(k, []).get(k)).push(R); }; T.route.forEach(rein);
+  // dazu die Fahrflächen selbst, sie reichen weit neben die Mittellinie
+  for (const r of T.ramps) for (let i = 0; i < r.n; i += 4) for (const q of [.15, .5, .85]) { const P = r.pts[i], h = P.h * q, x = r.side * (9 + h / r.ta + 90); rein({ x: P.c[0] + P.R[0] * x - P.U[0] * h, y: P.c[1] + P.R[1] * x - P.U[1] * h, z: P.c[2] + P.R[2] * x - P.U[2] * h }); }
+  const nah = p => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const R of G.get(K(p[0] + i * C, p[2] + j * C)) || []) if (Math.abs(p[0] - R.x) < 1400 && Math.abs(p[2] - R.z) < 1400 && p[1] - R.y < 800 && R.y - p[1] < 2000) return true; return false; };
+  return (M, ab) => { const V = i => [0, 1, 2].map(j => M.v[i * 12 + j] + M.o[j]); for (let t = ab; t < M.i.length; t += 3) { const [a, b, c] = [V(M.i[t]), V(M.i[t + 1]), V(M.i[t + 2])], n = Math.min(60, Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2])) / 300) || 1); for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) if (nah([0, 1, 2].map(j => a[j] + (b[j] - a[j]) * u / n + (c[j] - a[j]) * v / n))) return false; } return true; };
+}
 function elemMeshes(...a) { for (const _ of elemMeshesG(...a)); }
 function* elemMeshesG(T, id, G, a, b, add) {   // Geometrie der Elemente [a,b)
   for (let k = a; k < b; k++) {
@@ -2947,7 +2963,7 @@ function* elemMeshesG(T, id, G, a, b, add) {   // Geometrie der Elemente [a,b)
       if (!r) continue; const RM = rampMesh(r), sf = THEMES[id].bau && THEMES[id].bau.stoff; if (sf) { const m = sf(k); for (let q = 8; q < RM.v.length; q += 12) if (RM.v[q] === 0) RM.v[q] = m; } add(RM, k); yield; const M = new Mesh([...r.pts[0].c]);
       if (G) for (let i = 0, n = Math.max(1, Math.round(r.len / 1700)); i < n; i++) {
         const q = r.pts[(i + .5) / n * r.n | 0], o = r.wall ? r.side * q.h / r.ta * .7 : 0, x = q.c[0] + q.R[0] * o, z = q.c[2] + q.R[2] * o, y1 = q.c[1] - q.h - 60;
-        if (T.route.some((R, j) => j % 6 === 0 && R.y < y1 - 200 && (R.x - x) ** 2 + (R.z - z) ** 2 < 950 ** 2)) continue;   // steht im Weg
+        if (T.route.some((R, j) => j % 6 === 0 && R.y < y1 + (id === 'hochofen' ? 50 : -200) && (R.x - x) ** 2 + (R.z - z) ** 2 < 950 ** 2)) continue;   // steht im Weg
         const y0 = Math.max(G.at(x, z) - 120, G.sea - 500); if (y1 - y0 > 80) PILLAR[id](M, x, z, y0, y1, Math.atan2(q.T[0], -q.T[2]), r.wall ? 260 : q.h / r.ta);
       } else if (!r.wall) for (let i = 6; i < r.n - 6; i += 22) {
         const q = r.pts[i], y = -q.h - 70, P = (x, y) => [0, 1, 2].map(j => q.c[j] + q.R[j] * x + q.U[j] * y), v = mulv, big = i % 44 === 6; M.box(P(0, y), v(q.R, 150), v(q.U, 46), v(q.T, 200), big ? 4 : 1);
@@ -7438,7 +7454,7 @@ const koMerken = K => koLager('readwrite', s => s.put({ k: K.k, salz: K.salz, ru
 // ===== 59-modus.js =====
 // ───────────────────────── Extra-Modi ─────────────────────────
 const MODI = [{ id: 'resonanz', name: 'Resonanz', level: 'Tunnel', endless: true, tunnel: true, sub: 'Rote Blöcke und Löcher kommen im Takt der Musik' }, { id: 'quiz', name: 'Quiz', level: 'Fragen', endless: true, tunnel: true, quiz: true, sub: 'Fahr durch das Tor mit der richtigen Antwort' }, { id: 'party', name: 'Party', level: 'Rennen', party: true, sub: '' }];
-const TUNV = 8;   // Bauart der Tunnelstrecken: ändert sie sich, passen ältere Ghosts nicht mehr zum selben Seed
+const TUNV = 9;   // Bauart der Tunnelstrecken: ändert sie sich, passen ältere Ghosts nicht mehr zum selben Seed
 const tunAlt = (d, r) => d.tunnel && r.tv !== TUNV;
 const ALL = MAPS.concat(MODI, WELTEN);   // Welten hinten, damit die alten Nummern gleich bleiben
 const DEMO = { seed: 11, t: 21.2 };   // Fahrt im Menü, passend zum Standbild
