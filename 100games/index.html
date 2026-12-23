@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HcmEbSGF1TXfXjkGMWKblAOC/iBUWD/T/EdwzWI3rUA='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LeQ+o6iixK/6YQWgsf4ZfRnwjBSkyHFnefnK70QZ12k='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -1504,7 +1504,7 @@ class Lagerrobbi {
   constructor(env) {
     this.env = env; this.W = 600; this.H = 600; this.fx = new Effekte(); this.score = 0; this.over = false; this.endeText = 'Alle Lager aufgeräumt!';
     const alt = !env.demo && Store.d.stand.robbi;
-    this.level = alt && alt.level < LAGER.length ? alt.level : (env.demo ? 2 : 0); this.score = alt ? alt.score : 0;
+    this.level = alt && alt.level < LAGER.length ? alt.level : (env.demo ? 1 : 0); this.score = alt ? alt.score : 0;
     this.lade();
   }
   lade() {
@@ -1555,8 +1555,9 @@ class Lagerrobbi {
     if (this.flug && (this.flug.g += dt * 8) >= 1) this.flug = null;
     if (this.weiter && (this.weiter -= dt) <= 0) {
       this.weiter = 0;
-      if (this.level + 1 < LAGER.length) { this.level++; this.lade(); this.speichern(); }
-      else if (this.env.demo) { this.level = 2; this.score = 0; this.lade(); }
+      if (this.env.demo && this.level >= 2) { this.level = 1; this.score = 0; this.lade(); } // Die Demo verrät nur zwei leichte Lager
+      else if (this.level + 1 < LAGER.length) { this.level++; this.lade(); this.speichern(); }
+
       else { this.over = true; delete Store.d.stand.robbi; Store.save(); }
     }
     if (this.env.demo && !this.weiter && (this.botT -= dt) <= 0) {
