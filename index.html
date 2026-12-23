@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
-<title>KANTE: Surf</title>
-<meta name="claude:search" content="KANTE ist ein Surf-Spiel für den Browser im Stil der Counter-Strike-Surf-Maps. Man gleitet mit Maus und Tastatur in Ego-Sicht über steile Rampen, springt an den Kanten ab und fährt auf Zeit gegen den eigenen Ghost. Fünf Maps mit eigenem Thema, eine endlose Zufallsstrecke und ein Tunnel im Takt der Musik, Bestenliste pro Map. Alle Texturen, Modelle, Klänge und die Musik entstehen im Code.">
+<title>Edge Runner</title>
+<meta name="claude:search" content="Edge Runner ist ein Surf-Spiel für den Browser im Stil der Counter-Strike-Surf-Maps. Man gleitet mit Maus und Tastatur in Ego-Sicht über steile Rampen, springt an den Kanten ab und fährt auf Zeit gegen den eigenen Ghost. Fünf Maps mit eigenem Thema, eine endlose Zufallsstrecke und ein Tunnel im Takt der Musik, Bestenliste pro Map. Alle Texturen, Modelle, Klänge und die Musik entstehen im Code.">
 <style>
 :root{--acc:#ff8a47;--ink:#f4f1ea;--dim:#b9b6b0;--dark:#0d0f12;--good:#7be08a;--bad:#ff7a6b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -15,7 +15,7 @@ button,input,select{font:inherit;color:inherit}button{background:none;border:0;c
 .ui{position:fixed;inset:0;z-index:3}
 /* Hauptmenü */
 #menu{display:grid;grid-template-columns:minmax(340px,430px) 1fr minmax(320px,400px);grid-template-rows:auto 1fr auto;gap:0 32px;padding:clamp(20px,4.4vh,52px) clamp(24px,4vw,72px);background:linear-gradient(90deg,rgba(9,10,13,.80),rgba(9,10,13,.42) 30%,transparent 50%),linear-gradient(270deg,rgba(9,10,13,.72),rgba(9,10,13,.32) 26%,transparent 42%)}
-.logo{grid-column:1/-1;display:flex;align-items:flex-end;gap:22px;height:clamp(64px,10vh,104px)}.logo svg{height:100%;width:auto;display:block}
+.logo{grid-column:1/-1;display:flex;align-items:flex-end;gap:22px;height:clamp(44px,7.4vh,78px)}.logo svg{height:100%;width:auto;display:block}
 #left{align-self:center}#maps{display:flex;flex-direction:column}
 #maps button{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:14px;padding:7px 0 7px 18px;position:relative;transition:padding .18s;color:var(--dim)}
 #maps button::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:5px;background:var(--c);transform:skewX(-14deg) scaleY(.35);transition:transform .18s;opacity:.7}
@@ -103,7 +103,9 @@ h2{font-size:24px;margin:0 0 8px;font-weight:600}#board{overflow:auto;max-height
 #shot{position:fixed;inset:0;z-index:1;background:var(--dark);opacity:0;pointer-events:none;transition:opacity .5s}#shot.on{opacity:1;transition-duration:.12s}#shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0s .2s}#shot img.on{opacity:1;z-index:1;transition:opacity .16s}
 #go{position:relative}#gobar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#14100c;transform-origin:0 0;opacity:0;transition:opacity .3s}#go.busy #gobar{opacity:.75}
 /* Laden */
-#veil{position:fixed;inset:0;z-index:9;background:var(--dark);display:flex;flex-direction:column;justify-content:flex-end;padding:7vh 6vw;opacity:0;pointer-events:none;transition:opacity .45s}#veil.on{opacity:1;pointer-events:auto;transition-duration:.12s}#lname{font-size:clamp(60px,15vw,200px);font-weight:700;line-height:.95;letter-spacing:-.02em}#ltxt{font-size:18px;margin:14px 0 12px;max-width:70ch}#lt{height:6px;background:rgba(255,255,255,.14);transform:skewX(-30deg)}#lbar{display:block;height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0);transition:transform .15s}#veil.err #lt{display:none}
+#boot{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;padding:0 8vw;background:linear-gradient(rgba(9,10,13,.62),rgba(9,10,13,.86));transition:opacity .4s}#boot.weg{opacity:0;pointer-events:none}#boot svg{width:min(760px,84vw);height:auto;display:block;overflow:visible}#bl{width:min(760px,84vw);height:8px;background:rgba(255,255,255,.18);transform:skewX(-30deg);overflow:hidden}#bbar{display:block;height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(.02);transition:transform .3s;animation:lade 12s cubic-bezier(.1,.7,.3,1) forwards}@keyframes lade{to{transform:scaleX(.2)}}#boot p{margin:0;font-size:19px;color:var(--dim);text-align:center}.lade .ui,.lade #fein,.lade #fpan,.lade #dreh{visibility:hidden}
+#konto{z-index:61}#konto p{font-size:17px;margin:0 0 18px}#konto .klein{font-size:14px;color:var(--dim);margin:20px 0}#kom:empty{display:none}#kom{color:var(--acc)}#kom.bad{color:var(--bad)}#kov{background:#22272e;padding:18px 20px;margin-bottom:18px}#kov p{margin:0 0 12px;font-size:16px}#kon{display:block;font-size:26px;line-height:1.1;margin-bottom:4px}#kow{margin-bottom:18px}#kov .row{margin:0}#hallo #kauf2{margin-top:18px;display:block}.set .kz{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid rgba(255,255,255,.1);font-size:16px}
+#veil{position:fixed;inset:0;z-index:9;background:var(--dark);display:flex;flex-direction:column;justify-content:flex-end;padding:7vh 6vw;opacity:0;pointer-events:none;transition:opacity .45s}#veil.on{opacity:1;pointer-events:auto;transition-duration:.12s}#lname{font-size:clamp(48px,11vw,160px);font-weight:700;line-height:.95;letter-spacing:-.02em}#ltxt{font-size:18px;margin:14px 0 12px;max-width:70ch}#lt{height:6px;background:rgba(255,255,255,.14);transform:skewX(-30deg)}#lbar{display:block;height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0);transition:transform .15s}#veil.err #lt{display:none}
 @media(max-width:1000px){#menu{grid-template-columns:1fr 1fr;overflow:auto}#left{grid-column:1}#right{grid-column:2}}
 @media(max-width:700px) and (orientation:portrait){#menu{display:flex;flex-direction:column;gap:20px;background:rgba(9,10,13,.66)}#left,#right{align-self:stretch}.set{grid-template-columns:1fr}.box{padding:26px 20px}#board{max-height:none}}
 /* Freunde */
@@ -139,11 +141,13 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
 #qp{padding:6px 16px 0;top:8px;width:min(56vw,700px)}#qn{font-size:12px}#qf,#qf.mittel,#ql{font-size:18px;padding-bottom:6px}#qf.lang{font-size:15px}#qs{font-size:13px;top:6px;right:12px}#qt{height:4px;margin:0 -16px}#qk div{font-size:15px}#qk span{padding:6px 9px}#qk b{min-width:32px}
 #pdlg p{font-size:14px;margin-bottom:4px}#pdlg li{padding:0 0 10px 34px}#pdlg li::before{font-size:24px}#pdlg .row{margin-top:4px}#pdlg .klein{font-size:12px;margin-top:6px!important}#ltxt{font-size:15px}}
 /* Handy hochkant: nur Menüs */
-@media(max-width:700px) and (orientation:portrait){.logo{height:52px}#act{position:sticky;bottom:-8px;background:rgba(9,10,13,.9);margin:0 -24px;padding:10px 24px;gap:2px 20px;z-index:3}#act .lnk{font-size:15px}#sub,#menu.lob #plnamen{display:none}#menu.lob{background:rgba(9,10,13,.66)}#plob{align-self:stretch;width:100%}#maps .n{font-size:24px!important}#maps .sel .n{font-size:32px!important}.stack .big{margin-bottom:6px}.ptab div,.ptab.ser div{grid-template-columns:26px 1fr 82px 60px}.ptab div>:nth-child(n+5){display:none}#plaw{grid-template-columns:1fr 1fr}#pgard{align-items:flex-end;background:none}#pgard>div{width:100%;height:62%;padding:16px 20px;background:rgba(9,10,13,.88)}#pgard h1,#pladen h1{font-size:30px}#pdlg .cz{flex-wrap:wrap}.box h1{font-size:32px}#rs{gap:16px}}
+@media(max-width:700px) and (orientation:portrait){.logo{height:auto}.logo svg{height:auto;width:min(230px,56vw);align-self:center}#act{position:sticky;bottom:-8px;background:rgba(9,10,13,.9);margin:0 -24px;padding:10px 24px;gap:2px 20px;z-index:3}#act .lnk{font-size:15px}#sub,#menu.lob #plnamen{display:none}#menu.lob{background:rgba(9,10,13,.66)}#plob{align-self:stretch;width:100%}#maps .n{font-size:24px!important}#maps .sel .n{font-size:32px!important}.stack .big{margin-bottom:6px}.ptab div,.ptab.ser div{grid-template-columns:26px 1fr 82px 60px}.ptab div>:nth-child(n+5){display:none}#plaw{grid-template-columns:1fr 1fr}#pgard{align-items:flex-end;background:none}#pgard>div{width:100%;height:62%;padding:16px 20px;background:rgba(9,10,13,.88)}#pgard h1,#pladen h1{font-size:30px}#pdlg .cz{flex-wrap:wrap}.box h1{font-size:32px}#rs{gap:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body class="lade">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="lg" viewBox="0 0 810 104" overflow="visible"><path fill="#f4f1ea" fill-rule="evenodd" d="M0 0h57l-7 20h-28v21h27l-6 19h-21v24h35v20h-57zM68 0L108 0L134 26L134 78L108 104L68 104zM90 20L90 84L100 84L112 72L112 32L100 20zM208 0L201 20L179 20L167 32L167 72L179 84L190 84L190 64L177 64L183 45L211 45L211 104L171 104L145 78L145 26L171 0zM222 0h57l-7 20h-28v21h27l-6 19h-21v24h35v20h-57zM316 0L358 0L380 22L380 46L364 62L385 104L360 104L342 67L338 67L338 104L316 104zM338 20L338 47L351 47L358 40L358 27L351 20zM396 0L418 0L418 73L429 84L435 84L446 73L446 0L468 0L468 78L442 104L422 104L396 78zM479 0h23l41 66V0h22v104h-22l-42-67v67h-22zM576 0h23l41 66V0h22v104h-22l-42-67v67h-22zM673 0h57l-7 20h-28v21h27l-6 19h-21v24h35v20h-57zM741 0L783 0L805 22L805 46L789 62L810 104L785 104L767 67L763 67L763 104L741 104zM763 20L763 47L776 47L783 40L783 27L776 20z"/><path d="M-10 94 820 56v7L-10 101z" fill="var(--acc)"/></symbol></svg>
+<div id="boot" role="progressbar" aria-label="Edge Runner wird geladen" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 810 104" aria-hidden="true"><use href="#lg"/></svg><div id="bl"><i id="bbar"></i></div><p id="btxt">Wird geladen</p><noscript><p>Das Spiel braucht JavaScript. Bitte schalte es für diese Seite ein.</p></noscript></div>
 <canvas id="view"></canvas>
 <div id="shot" class="on" aria-hidden="true"></div>
 <div id="hud" class="ui" hidden>
@@ -164,11 +168,11 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
 </div>
 <div id="fps" hidden></div>
 <div id="menu" class="ui" hidden>
- <div class="logo"><svg viewBox="0 0 430 104" role="img" aria-label="KANTE"><g fill="#f4f1ea"><path d="M0 0h22v42L58 0h27L45 46l44 58H61L30 63l-8 9v32H0z"/><path d="M127 0h24l38 104h-24l-7-21h-38l-7 21H89zm12 28-13 37h26z"/><path d="M198 0h23l41 66V0h22v104h-22l-42-67v67h-22z"/><path d="M292 0h72l-7 20h-21v84h-23V20h-21z"/><path d="M373 0h57l-7 20h-28v21h27l-6 19h-21v24h35v20h-57z"/></g><path d="M-10 92 440 58v7L-10 99z" fill="var(--acc)"/></svg><button id="fauf"><span>Freunde</span><span id="fzahl"></span></button></div>
+ <div class="logo"><svg viewBox="0 0 810 104" role="img" aria-label="Edge Runner"><use href="#lg"/></svg><button id="fauf"><span>Freunde</span><span id="fzahl"></span></button></div>
  <aside id="fpan" hidden aria-label="Freunde"><div class="kpf"><h2>Freunde</h2><button id="fzu" aria-label="Schließen">×</button></div>
-  <div id="faus"><p>Sieh, wer von deinen Freunden gerade spielt, und lade sie mit einem Klick ins Party-Rennen ein. Ihr braucht dafür kein Konto.</p><label for="fname">Dein Name</label><input type="text" id="fname" maxlength="16" autocomplete="off" spellcheck="false"><button class="big" id="fja">Einschalten</button><p id="fgeht" style="margin-top:14px"></p><p class="klein" style="margin-top:18px">Dein Name, dein Code und deine Liste bleiben in diesem Browser gespeichert. Den ersten Kontakt vermittelt der kostenlose Dienst PeerJS, danach redet ihr direkt miteinander. Der Dienst und deine Freunde können dabei deine Internet-Adresse sehen. Gib deinen Code nur Leuten, die du kennst.</p></div>
+  <div id="faus"><p>Sieh, wer von deinen Freunden gerade spielt, und lade sie mit einem Klick ins Party-Rennen ein. Eine Anmeldung braucht ihr nicht.</p><label for="fname">Dein Name</label><input type="text" id="fname" maxlength="16" autocomplete="off" spellcheck="false"><button class="big" id="fja">Einschalten</button><p id="fgeht" style="margin-top:14px"></p><p class="klein" style="margin-top:18px">Dein Name, dein Code und deine Liste bleiben in diesem Browser gespeichert. Den ersten Kontakt vermittelt der kostenlose Dienst PeerJS, danach redet ihr direkt miteinander. Der Dienst und deine Freunde können dabei deine Internet-Adresse sehen. Gib deinen Code nur Leuten, die du kennst.</p></div>
   <div id="fan" hidden><p id="fstand" role="status"></p><p id="fmeld" role="status"></p><div id="fl"></div>
-   <div id="fdz"><label>Dein Freundes-Code</label><div class="zl"><span id="fcode"></span><button id="fkop">Link kopieren</button></div><input type="text" id="flink" readonly tabindex="-1" aria-hidden="true"><label for="fneu">Freund hinzufügen</label><div class="zl"><input type="text" id="fneu" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Code oder Link"><button id="fadd">Hinzufügen</button></div><button class="lnk" id="fcod">Ohne Freundesliste einladen</button><br><button class="lnk" id="fweg">Freundesliste ausschalten</button></div></div></aside>
+   <div id="fdz"><label>Dein Freundes-Code</label><div class="zl"><span id="fcode"></span><button id="fkop">Link kopieren</button></div><input type="text" id="flink" readonly tabindex="-1" aria-hidden="true"><p class="klein">Schick den Link nur direkt an deine Freunde, nicht in öffentliche Gruppen.</p><label for="fneu">Freund hinzufügen</label><div class="zl"><input type="text" id="fneu" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Code oder Link"><button id="fadd">Hinzufügen</button></div><button class="lnk" id="kauf3">Konto sichern oder laden</button><br><button class="lnk" id="fcod">Ohne Freundesliste einladen</button><br><button class="lnk" id="fweg">Freundesliste ausschalten</button></div></div></aside>
  <div id="left"><nav id="maps" aria-label="Maps"></nav></div>
  <div id="right"><h2 id="bh">Bestenliste</h2><div id="board"></div><div id="mx"></div><div id="seedrow" hidden><label>Seed <input type="text" id="seed" inputmode="numeric" maxlength="10" title="Gleicher Seed, exakt gleiche Strecke"></label><button class="lnk" id="useseed">Laden</button><span id="seedtxt"></span><button class="lnk" id="newseed">Neue Strecke würfeln</button><button class="lnk" id="dayseed">Strecke des Tages</button></div>
  <div id="strow" hidden><label for="stsel">Schwierigkeit</label><select id="stsel"></select><p id="sttxt"></p></div>
@@ -184,6 +188,7 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
 <div id="result" class="ui" hidden><div><p id="rh"></p><div id="rt"></div><p id="rd"></p><span id="rm" class="medal"></span><div id="rs"></div><div id="ptab" class="ptab" hidden></div><canvas id="rc"></canvas><div id="rq" hidden></div><div class="row"><button class="big" id="again">Nochmal</button><button class="lnk" id="hoch" hidden></button><button class="lnk" id="next">Nächste Map</button><button class="lnk" id="tomenu">Zum Menü</button></div></div></div>
 <div id="settings" class="ui panel" hidden><div class="box"><h1>Einstellungen</h1><div class="set">
  <label>Name für die Bestenliste<input type="text" id="name" maxlength="16" placeholder="Du"></label>
+ <div class="kz"><span>Konto auf anderem Gerät nutzen</span><button class="lnk" id="kauf">Öffnen</button></div>
  <label>Grafik<select data-k="quality"><option value="niedrig">Niedrig</option><option value="mittel">Mittel</option><option value="hoch">Hoch</option><option value="ultra">Ultra</option></select></label>
  <label class="nurt">Umsehen: Tempo beim Wischen<output></output><input type="range" data-k="tlook" data-f="%" min=".3" max="3" step=".05"></label>
  <label class="nurpc">Mausempfindlichkeit (wie CS)<output></output><input type="range" data-k="sens" min=".2" max="8" step=".05"></label>
@@ -215,9 +220,10 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
  <dt>Maus</dt><dd>Entlang der Rampe schauen. Leicht zur Kante hin steigst du, leicht nach unten gewinnst du Tempo.</dd>
  <dt>In der Luft</dt><dd>A mit Maus nach links oder D mit Maus nach rechts. So lenkst du und wirst schneller.</dd>
  <dt>Leertaste</dt><dd>Springen, auch noch kurz nach der Kante. Auf der Rampe: Kantensprung, einmal pro Rampe. Das Mausrad geht auch.</dd>
- <dt>Im Tunnel</dt><dd>Mit A und D (oder Pfeiltasten) oder mit der Maus, umschalten mit <b>P</b>. Das Tempo der Maus stellst du im Tunnel-Menü mit einer kurzen Probefahrt ein. Die Röhre dreht sich unter dir weg, roten Blöcken und Löchern ausweichen. Eigene Musik wählst du im Menü, zieh sie rein oder leg sie in den Ordner „Musik“.</dd><dt>Im Quiz</dt><dd>Oben steht die Frage, rund um die Röhre stehen die Antworten. Lenk auf das Tor mit der richtigen Farbe, bevor die Zeit abläuft. Hinter den falschen steht eine Barrikade. Eigene Fragen lädst du im Menü als JSON-Datei, „Vorlage speichern“ zeigt dir den Aufbau.</dd><dt>Im Party-Rennen</dt><dd>W laufen, Maus und A/D lenken, Leertaste springen. <b>Umschalt</b> oder <b>C</b> rutscht: bergab viel schneller. Linksklick oder F setzt deine Fähigkeit ein (mit S nach hinten), Rechtsklick oder V rempelt. Q und E kaufen im Rennen ein. Das Tutorial in der Lobby erklärt alles.</dd><dt>R</dt><dd>Sofort neu starten</dd><dt>E</dt><dd>Zurück zum letzten Checkpoint, die Zeit läuft weiter</dd><dt>F</dt><dd>Messer drehen</dd><dt>Esc</dt><dd>Pause</dd></dl><button class="big back">Alles klar</button></div></div>
+ <dt>Im Tunnel</dt><dd>Mit A und D (oder Pfeiltasten) oder mit der Maus, umschalten mit <b>P</b>. Das Tempo der Maus stellst du im Tunnel-Menü mit einer kurzen Probefahrt ein. Die Röhre dreht sich unter dir weg, roten Blöcken und Löchern ausweichen. Eigene Musik wählst du im Menü, zieh sie rein oder leg sie in den Ordner „Musik“.</dd><dt>Im Quiz</dt><dd>Oben steht die Frage, rund um die Röhre stehen die Antworten. Lenk auf das Tor mit der richtigen Farbe, bevor die Zeit abläuft. Hinter den falschen steht eine Barrikade. Eigene Fragen lädst du im Menü als JSON-Datei, „Vorlage speichern“ zeigt dir den Aufbau.</dd><dt>Im Party-Rennen</dt><dd>W laufen, Maus und A/D lenken, Leertaste springen. <b>Umschalt</b> oder <b>C</b> rutscht: bergab viel schneller, im Flachen und bergauf bremst es. Linksklick oder F setzt deine Fähigkeit ein (mit S nach hinten), Rechtsklick oder V rempelt. Q und E kaufen im Rennen ein. Das Tutorial in der Lobby erklärt alles.</dd><dt>R</dt><dd>Sofort neu starten</dd><dt>E</dt><dd>Zurück zum letzten Checkpoint, die Zeit läuft weiter</dd><dt>F</dt><dd>Messer drehen</dd><dt>Esc</dt><dd>Pause</dd></dl><button class="big back">Alles klar</button></div></div>
 <div id="fein" role="status" aria-live="polite"></div>
-<div id="hallo" class="ui panel" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><form class="box" id="hform"><h1 id="hh">Wie heißt du?</h1><p>So stehst du in der Bestenliste. Ändern kannst du den Namen jederzeit in den Einstellungen.</p><input type="text" id="hname" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Dein Name"><div class="row"><button class="big" type="submit">Los geht's</button><button class="lnk" type="button" id="hlater">Später</button></div></form></div>
+<div id="hallo" class="ui panel" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><form class="box" id="hform"><h1 id="hh">Wie heißt du?</h1><p>So stehst du in der Bestenliste. Ändern kannst du den Namen jederzeit in den Einstellungen.</p><input type="text" id="hname" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Dein Name"><div class="row"><button class="big" type="submit">Los geht's</button><button class="lnk" type="button" id="hlater">Später</button></div><button class="lnk" type="button" id="kauf2">Ich habe schon ein Konto</button></form></div>
+<div id="konto" class="ui panel" role="dialog" aria-modal="true" aria-labelledby="koh1" hidden><div class="box"><h1 id="koh1">Dein Konto</h1><p>Name, Freunde, Bestzeiten und Party-Taler gehören zu deinem Konto. Es liegt in diesem Browser, ohne Anmeldung und ohne Passwort. Sichere es als Datei, dann kannst du es auf jedem Gerät laden.</p><p id="kom" role="status"></p><div id="kow" class="wahl"><button id="kosi">Konto sichern</button><button id="kolad">Konto laden</button></div><div id="kov" hidden><b id="kon"></b><p id="kod"></p><p id="koh"></p><div class="row"><button class="big" id="koja">Übernehmen</button><button class="lnk" id="konein">Abbrechen</button></div></div><p class="klein">Behalte die Datei für dich: Wer sie hat, kann sich bei deinen Freunden als du ausgeben. Zwei Geräte gleichen sich nicht von selbst ab. Lade dafür einfach eine neuere Datei, die besten Zeiten werden zusammengeführt.</p><button class="lnk" id="kozu">Schließen</button><input type="file" id="koin" accept=".txt,.json,text/plain,application/json" hidden></div></div>
 <div id="cali" class="ui panel" hidden><div class="box"><h1 id="calih"></h1><p id="calit"></p><div id="caliv" class="wahl"><button data-a="vorher">Die davor war besser</button><button data-a="jetzt">Diese war besser</button></div><p id="calio">Oder direkt anpassen:</p><div class="wahl"><button data-a="langsamer">Langsamer</button><button data-a="schneller">Schneller</button></div><div class="row"><button class="big" data-a="passt">Passt so</button><button class="lnk" data-a="nochmal">Nochmal fahren</button><button class="lnk" data-a="weg">Abbrechen</button></div></div></div>
 <div id="pdlg" class="ui panel" hidden><div class="box"><h1 id="pdh"></h1>
  <div id="pd1"><ol><li><p>Schick diese Einladung deinem Freund:</p><div class="cz"><input type="text" id="pcode" readonly aria-label="Einladung"><button class="big" id="pkop">Kopieren</button></div></li><li><p>Füg die Antwort ein, die du zurückbekommst:</p><div class="cz"><input type="text" id="pantw" spellcheck="false" autocomplete="off" aria-label="Antwort deines Freundes"><button class="big" id="pantwk">Einfügen</button></div></li></ol></div>
@@ -229,7 +235,7 @@ body:not(.tch) .nurt,body.tch .nurpc{display:none!important}#tc{display:none}.tc
 <div id="plade" hidden><span id="plt"></span><span id="plti"></span><div><i id="plbalken"></i></div></div>
 <div id="yt" hidden></div>
 <div id="tap" class="ui" hidden><div class="box"><h1>Takt antippen</h1><p id="tapt"></p><p>Bei YouTube kommt das Spiel nicht an den Ton heran. Tipp deshalb einmal im Takt mit: <b>Leertaste</b> auf jeden Schlag, am besten bei einer Eins anfangen. Das gilt danach für immer.</p><button id="tapb"><b id="tapn">Bereit</b><span id="tapq"></span></button><div class="row"><button class="big" id="tapok" disabled>Fertig</button><button class="lnk" id="tapneu">Von vorn</button><button class="lnk" id="tapweg">Abbrechen</button></div></div></div>
-<div id="veil"><div id="lname">KANTE</div><p id="ltxt">Wird geladen</p><div id="lt"><i id="lbar"></i></div></div>
+<div id="veil"><div id="lname">Edge Runner</div><p id="ltxt">Wird geladen</p><div id="lt"><i id="lbar"></i></div></div>
 <div id="dreh" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="80" rx="7"/><path d="M14 74a50 50 0 0 0 32 34M46 108l-13 1M46 108l-4-12"/></svg><b>Dreh dein Handy quer</b><span>Dann geht es sofort weiter.</span><button class="lnk" id="hochk">Trotzdem hochkant spielen</button></div>
 <script>
 'use strict';(()=>{
@@ -1152,6 +1158,7 @@ const PARTY = {
   VM: 24, G: 21, JUMP: 8, W: 25, RAD: .45,          // Höchsttempo beim Rennen (86 km/h), Schwerkraft, Sprung, halbe Breite, Radius der Figur
   VMIN: .85, PLUS: 5.5, PROZ: .10,                  // Booster: hebt auf mindestens 85 %, dann fester Betrag plus 10 %
   ABBAU: .15,                                       // so langsam geht Tempo über dem Maximum beim Laufen verloren (je Sekunde)
+  ZIEH: 8.5, FREI: .6, VOLL: 1.3,                   // Rutschen ohne Gefälle: nach FREI Sekunden baut sich bis VOLL eine Bremse von ZIEH m/s² auf
   BREMS: 3.5, DREH: 5, TINTE: 5, SCHUHE: 7, SCHILD: 20, MAGNET: 8, RAKETE: 3.2, REMPEL: 2.6,
   MUENZE: 1.5, KISTE: 2.5, SCHUSS: 70, WEIT: 110, PREIS: 10
 };
@@ -1290,7 +1297,7 @@ class LaufKarte {
 // ── Laufphysik ──
 // Alles, was die Figur gerade besser oder schlechter macht: Zeitpunkte in Rennzeit, bis zu denen es wirkt
 function neuLauf(C, x = 0, d = 0) {
-  return { x: C.mitte(d) + x, d, y: C.h(C.mitte(d) + x, d), vx: 0, vd: 0, vy: 0, ground: true, sl: false, air: 0, co: 0, jb: 9, kc: 0, bt: 0, bc: -1, t: 0, top: 0, ev: [], px: 0, bal: -1, bf: 0, fl: 0, flt: -9, auf: false,
+  return { x: C.mitte(d) + x, d, y: C.h(C.mitte(d) + x, d), vx: 0, vd: 0, vy: 0, ground: true, sl: false, air: 0, co: 0, jb: 9, kc: 0, bt: 0, bc: -1, t: 0, top: 0, ev: [], px: 0, bal: -1, bf: 0, fl: 0, flt: -9, auf: false, zz: 0,
     lahm: -9, wirr: -9, tinte: -9, schuhe: -9, schild: -9, magnet: -9, rak: -9, rutscht: -9, remT: -9, remS: 0, vmx: 0, acc: 1, halt: 1, haut: 1, hilfe: 0, sog: 0, eigen: NIX };
 }
 const NIX = [];
@@ -1303,20 +1310,26 @@ function laufTreffer(S, k, s = 1) {
   if (k === 'dreh') S.wirr = S.t + PARTY.DREH * h; else if (k === 'tinte') S.tinte = S.t + PARTY.TINTE * h; else if (k === 'bremse') { brems(.35); S.lahm = S.t + PARTY.BREMS * h; S.bt = 0; } else if (k === 'seife') { brems(.6); S.rutscht = S.t + 1.1 * h; } else if (k === 'rempel') { S.px = s * 18; brems(.84); }
   S.ev.push(['treffer', k]); return true;
 }
+// Beschleunigung beim Rutschen bei Steigung g. zz = wie lange schon ohne Gefälle gerutscht wird: bergab ab 7 % ist alles frei, flach und bergauf zieht es nach kurzer Zeit kräftig.
+const rutschZug = g => clamp((g + .07) / .05, 0, 1);
+const rutschK = (g, v, zz) => -g * (g < 0 ? 27 : 17) - .7 - .0011 * v * v - .1 * Math.max(0, v - P_ZAEH) ** 2 - PARTY.ZIEH * rutschZug(g) * sstep(PARTY.FREI, PARTY.VOLL, zz) * clamp((v - 4) / 10, 0, 1);
+// Tempo, auf das man beim Laufen kommt
+const laufZiel = (g, vm) => Math.max(1.5, vm * (1 - .5 * Math.max(0, g)) * (1 + .3 * clamp(-g, 0, .4)) * (g > .8 ? Math.max(.1, 1 - (g - .8) * 2) : 1));
 // I: yaw = Blickrichtung (0 = vorwärts), side = -1/0/1, slide, jump (gerade gedrückt), brems, halt (nicht laufen)
 function laufStep(C, S, I) {
   const dt = TICK, P = PARTY, t = S.t += dt; S.jb = I.jump ? 0 : S.jb + dt; S.kc -= dt; S.bt -= dt; if (S.rak > t) return laufRakete(C, S);
   let v = Math.hypot(S.vx, S.vd), w = I.yaw + (I.side || 0) * .6; if (S.rutscht > t) w += 1.3 * Math.sin((S.rutscht - t) * 13); w = S.wa = clamp(w, -1.45, 1.45); let a = v > .4 ? Math.atan2(S.vx, S.vd) : w;
-  const dreh = r => { a += clamp(angDiff(w, a), -r * dt, r * dt); }, vm = (P.VM + S.vmx) * (1 + .15 * S.hilfe + (S.sog ? .07 : 0)) * (S.lahm > t ? .72 : 1), fest = S.schuhe > t;
+  const dreh = r => { a += clamp(angDiff(w, a), -r * dt, r * dt); }, vm = (P.VM + S.vmx) * (1 + .15 * S.hilfe + (S.sog ? .07 : 0)) * (S.lahm > t ? .72 : 1), fest = S.schuhe > t; let zu = -2;   // zu: wie schnell sich die Rutschbremse aufbaut (bis 1) oder löst (bis -2)
   if (S.ground) {
     dreh(S.sl ? 2 : 5.4 * Math.min(1, 19 / Math.max(v, 1))); const g = C.steig(S.x, S.d, a); S.sl = !!I.slide && v > 2.5; S.auf = false;
     if (S.sl) {
       for (const o of C.nah(C.bahn, S.d, 3.4)) if (Math.abs(o.x - S.x) < o.w) { S.auf = true; break; }
-      let k = -g * (g < 0 ? 27 : 17) - .7 - .0011 * v * v - .1 * Math.max(0, v - P_ZAEH) ** 2; if (S.auf) k = Math.max(k, 0) + 7.5 * clamp((42 - v) / 14, 0, 1); if (fest && k < 0) k = 0; v = Math.min(v + k * dt, Math.max(v, P_MAX));
+      let k = rutschK(g, v, S.auf ? 0 : S.zz); if (!S.auf) zu = 3 * rutschZug(g) - 2; if (S.auf) k = Math.max(k, 0) + 7.5 * clamp((42 - v) / 14, 0, 1); if (fest && k < 0) k = 0; v = Math.min(v + k * dt, Math.max(v, P_MAX));
     } else if (I.brems || I.halt) v = Math.max(0, v - (I.halt ? 7 : 18) * dt);
-    else { const z = Math.max(1.5, vm * (1 - .5 * Math.max(0, g)) * (1 + .3 * clamp(-g, 0, .4)) * (g > .8 ? Math.max(.1, 1 - (g - .8) * 2) : 1)); v = v < z ? Math.min(z, v + ((z - v) * (S.bt > 0 ? 3 : 1.15) + 4) * S.acc * (1 + .5 * S.hilfe) * dt) : v - (v - z) * (g > .8 ? 3 : fest ? 0 : P.ABBAU / S.halt * (S.lahm > t ? 6 : 1)) * dt; }
+    else { const z = laufZiel(g, vm); v = v < z ? Math.min(z, v + ((z - v) * (S.bt > 0 ? 3 : 1.15) + 4) * S.acc * (1 + .5 * S.hilfe) * dt) : v - (v - z) * (g > .8 ? 3 : fest ? 0 : P.ABBAU / S.halt * (S.lahm > t ? 6 : 1)) * dt; }
     v = Math.max(0, v); S.vy = g * v; S.air = 0; S.co = 0;
   } else { S.sl = false; S.air += dt; S.co += dt; dreh(1.7); S.vy -= P.G * dt; }   // in der Luft geht kein Tempo verloren
+  S.zz = clamp(S.zz + zu * dt, 0, P.VOLL);
   if (S.jb < .13 && !I.halt && (S.ground || S.co < .13 && !S.jp)) {   // Sprung, an der Kante mit Schub
     const k = C.knick(S.x, S.d, a), k2 = C.knick(S.x - Math.sin(a) * 2.5, S.d - Math.cos(a) * 2.5, a); S.jb = 9; S.jp = true; S.ground = false; S.sl = false; S.air = dt; S.vy = P.JUMP + clamp(S.vy, 0, 6) * .45; S.vx = Math.sin(a) * v; S.vd = Math.cos(a) * v;
     if (Math.max(k, k2) > .24 && S.kc <= 0 && v > 6) { S.kc = 1; laufBoost(S, 2.4, .08, 0); laufFluss(S); v = Math.hypot(S.vx, S.vd); S.ev.push(['kante']); } else S.ev.push(['sprung']);
@@ -1324,7 +1337,7 @@ function laufStep(C, S, I) {
   S.vx = Math.sin(a) * v; S.vd = Math.cos(a) * v; S.x += (S.vx + S.px) * dt; S.d += S.vd * dt; S.y += S.vy * dt; if (S.px) { S.px *= 1 - 4.5 * dt; if (Math.abs(S.px) < .3) S.px = 0; }
   // Rand der Bahn
   const m = C.mitte(S.d), b = C.breit(S.d) + 2.5; if (Math.abs(S.x - m) > b) { const s = Math.sign(S.x - m); S.x = m + s * b; if (S.vx * s > 0) S.vx = 0; v = Math.hypot(S.vx, S.vd); }
-  v = laufHind(C, S, v, w);
+  v = laufHind(C, S, v, w, I.brems || I.halt);
   const h = C.h(S.x, S.d), war = S.ground;
   if (S.y <= h + 1e-4) {
     if (!war) {   // Landung: beim Rutschen wird aus Fallhöhe Tempo
@@ -1339,7 +1352,7 @@ function laufStep(C, S, I) {
 }
 // Ist das Ende einer Mauer auf dieser Seite verbaut (Trennwand, nächste Mauer oder Rand der Bahn)? Dann geht es dort nicht weiter.
 function zuEnde(C, o, d, z) { const x = o.x + z * (o.hx + PARTY.RAD + .5); if (Math.abs(x - C.mitte(d)) > C.breit(d) + 2.5) return true; for (let f = (d / 10 | 0) - 1; f <= (d / 10 | 0) + 1; f++) for (const q of C.fach[f] || []) if (q !== o && q.k === 3 && Math.abs(q.x - x) < q.hx + PARTY.RAD && Math.abs(q.d - d) < q.hd + PARTY.RAD + .5) return true; return false; }
-function laufHind(C, S, v, w) {
+function laufHind(C, S, v, w, brems) {
   const R = PARTY.RAD, H = S.sl ? .9 : 1.85, stopp = (nx, nd) => {   // Aufprall: frontal bleibt man stehen, seitlich schrammt man vorbei
     const vn = S.vx * nx + S.vd * nd; if (vn >= 0) return; const vor = -vn / Math.max(v, .01); if (vor > .72 && v > 3) { S.vx = S.vd = 0; S.bt = 0; S.fl = 0; S.ev.push(['stop', v]); } else { S.vx -= vn * nx; S.vd -= vn * nd; const k = v > 3 ? 1 - .3 * vor : 1; S.vx *= k; S.vd *= k; if (v > 3 && vor > .15) S.ev.push(['streif']); }
   };
@@ -1348,7 +1361,8 @@ function laufHind(C, S, v, w) {
     if (o.k > 2) {   // Mauer, Schranke, Hürde
       const ex = Math.abs(dx) - o.hx - R, ed = Math.abs(dd) - o.hd - R; if (ex >= 0 || ed >= 0 || S.y >= o.y + o.h || S.y + H <= o.y + o.unten) continue;
       if (o.k > 3) { if (S.bal !== o.i) { S.bal = o.i; const k = S.schuhe > S.t ? .8 : .45; S.vx *= k; S.vd *= k; S.fl = 0; S.ev.push(['stolper', v]); v *= k; } continue; }
-      const seit = ex > ed || o.lang && (o.lang === 1 || dd > 0); if (seit) { const s = Math.sign(dx) || 1; S.x = o.x + s * (o.hx + R); if (S.px * s < 0) S.px = 0; stopp(s, 0); } else { S.d = o.d + Math.sign(dd) * (o.hd + R); stopp(0, Math.sign(dd)); }
+      const seit = ex > ed || o.lang && (o.lang === 1 || dd > 0); if (seit) { const s = Math.sign(dx) || 1, drueckt = S.vx * s < 0; S.x = o.x + s * (o.hx + R); if (S.px * s < 0) S.px = 0; stopp(s, 0); if (drueckt && !brems && S.vd >= 0 && S.vd < 3.4) S.vd = 3.4; }   // wer schräg gegen die Wand drückt, klebt nicht fest, sondern kommt an ihr entlang voran
+        else { S.d = o.d + Math.sign(dd) * (o.hd + R); stopp(0, Math.sign(dd)); }
       if (!seit && Math.hypot(S.vx, S.vd) < 6) { let z = !o.lang && Math.abs(w) > .25 ? Math.sign(w) : dx >= 0 ? 1 : -1; if (zuEnde(C, o, S.d, z) && !zuEnde(C, o, S.d, -z)) z = -z; S.vx = z * 6; S.vd = 0; }   // an der Mauer entlang bis zur Lücke
       v = Math.hypot(S.vx, S.vd); continue;
     }
@@ -1381,6 +1395,8 @@ function laufBot(C, S, B, da = () => true, hat = false) {
   const v = Math.hypot(S.vx, S.vd), k = B.k ?? .8, T = B.typ || PTYP[0], I = B.I || (B.I = { yaw: 0, side: 0, slide: false, jump: false }); I.jump = false; B.n = (B.n || 0) + 1; B.wm = B.wm || new Map();
   const weg = s => { let w = B.wm.get(s.n); if (!w) { let b = -1; for (const q of s.wege) { const z = (T.weg[q.a] ?? 1) * (.55 + Math.random()); if (z > b) { b = z; w = q; } } B.wm.set(s.n, w); } return w; };
   if (B.n % 8 === 1) {
+    // Steht eine Trennmauer zwischen ihm und seinem Weg? Dann nimmt er den Weg, auf dem er gelandet ist, statt gegen die Mauer zu drücken
+    const hier = C.teil(S.d), wx = C.wegx(weg(hier), S.d); if ((C.fach[S.d / 10 | 0] || NIX).some(o => o.lang && Math.abs(o.d - S.d) < o.hd + 1 && (o.x - S.x) * (wx - o.x) > 0)) B.wm.set(hier.n, hier.wege.reduce((a, b) => Math.abs(C.wegx(b, S.d) - S.x) < Math.abs(C.wegx(a, S.d) - S.x) ? b : a));
     const vor = clamp(v * .62, 9, 30), pfad = d => C.wegx(weg(C.teil(d)), d); let zx = pfad(S.d + vor), zd = S.d + vor, bw = 0, art = null, st = null;
     // Lohnt ein kleiner Schlenker vom Weg? Münzen, Booster und Kisten, die nah an der eigenen Linie liegen
     const pr = (L, val, a, w) => { for (const o of L) { if (o.d < S.d + 5 || !da(a, o.i)) continue; const dx = Math.abs(o.x - S.x), dd = o.d - S.d; if (dx > dd * .5 || Math.abs(o.x - pfad(o.d)) > w || o.ring && S.ground) continue; const z = val / (1 + dx * .07 + dd * .035) * (B.z === o ? 1.5 : 1); if (z > bw) { bw = z; zx = o.x; zd = o.d; B.z = o; } } };
@@ -1392,7 +1408,10 @@ function laufBot(C, S, B, da = () => true, hat = false) {
     }
     for (const o of C.nah(C.beweg, S.d + V / 2 + 1, V / 2)) { const dd = o.d - S.d; if (dd < 1) continue; const x = C.bewegX(o, S.t + dd / Math.max(v, 8)), off = S.x + Math.tan(a) * dd - x; if (Math.abs(off) < 2.6 && Math.random() < .3 + k) { a = Math.atan2(x + (off >= 0 ? 1 : -1) * 3.6 - S.x, dd); break; } }
     if (st) { const dd = Math.max(2, st.d - S.d); if (st.k > 2) a = Math.atan2(pfad(st.d) - S.x, dd); else { const off = S.x + Math.tan(clamp(a, -1, 1)) * dd - st.x; a = Math.atan2(st.x + (off >= 0 ? 1 : -1) * (st.r + 1.7) - S.x, dd); } }
-    B.tu = art; I.yaw = clamp(a, -1.2, 1.2); let g = 0; for (const w of [2, 5, 9, 13]) g += C.steig(S.x + Math.sin(a) * w, S.d + Math.cos(a) * w, a) / 4; I.slide = g < -.05 || v > PARTY.VM * 1.12 && g < .05 || C.nah(C.bahn, S.d + 5, 5).some(o => Math.abs(o.x - S.x) < o.w); if (k < 1 && B.n % 64 === 1) B.faul = Math.random() > .35 + k * .65; if (B.faul) I.slide = false;
+    const u = B.tu; if (!(u && u.k === 4 && u.d < S.d + .8 && u.d > S.d - 1)) B.tu = art;   // mitten unter der Schranke nicht wieder aufstehen
+    I.yaw = clamp(a, -1.2, 1.2);
+    // Rutschen, wenn es hier mehr Tempo bringt oder weniger kostet als Laufen, dazu bei jeder Landung und auf Rutschbahnen
+    const g1 = C.steig(S.x + Math.sin(a) * 2, S.d + Math.cos(a) * 2, a, 2), z = laufZiel(g1, PARTY.VM); I.slide = !S.ground || rutschK(g1, v, S.zz) > (v < z ? 4 + (z - v) * 1.15 : (z - v) * PARTY.ABBAU) || C.nah(C.bahn, S.d + 5, 5).some(o => Math.abs(o.x - S.x) < o.w); if (k < 1 && B.n % 64 === 1) B.faul = Math.random() > .35 + k * .65; if (B.faul) I.slide = false;
     if (S.wirr > S.t && Math.random() < .5) I.yaw *= -.7;
   }
   const o = B.tu; if (o && o.d < S.d - 1) B.tu = null; let dr = false; if (o && o.k === 4 && o.d - S.d < v * .42 + 2 && o.d > S.d - 1) { if (S.ground && (B.pat !== o.i ? (B.pat = o.i, B.gut = Math.random() < .5 + k * .5) : B.gut)) dr = true; }
@@ -3190,23 +3209,27 @@ const frLink = () => (LOCAL || !/^https/.test(location.protocol) ? FSEITE : loca
 const frBei = pid => frD().L.find(f => f.pid === pid), frName = f => f.name || frSchoen(f.code);
 
 // ── Vermittlung ──
+// Nur ein Fenster dieses Browsers verbindet sich. Schließt es, übernimmt das nächste.
+const frSchloss = async () => { if (FR.schloss || !navigator.locks) return true; try { return await new Promise((ok, no) => { navigator.locks.request('kante-freunde', { ifAvailable: true }, l => { ok(!!l); if (l) return new Promise(r => FR.schloss = r); }).catch(no); }); } catch { return true; } };
 async function frAn() {
   if (!frGeht() || !frD().an || FR.ws) return; clearTimeout(FR.uhr); FR.pid = await frPid(frMein()); if (FR.ws || !frD().an) return; FR.stand = 'sucht'; let tok = ''; try { tok = sessionStorage.frt || (sessionStorage.frt = frZufall(16)); } catch { tok = frZufall(16); }
+  if (!await frSchloss()) { FR.stand = 'doppelt'; FR.uhr = setTimeout(frAn, 4000); frMalen(); return; } if (FR.ws || !frD().an) return;
   let w; try { w = FR.ws = new WebSocket(`${FR.url || FURL}&id=${FR.pid}&token=${tok}`); } catch { return; } let taken = false;
+  const auf = () => { if (FR.ws !== w || FR.stand === 'an' || taken) return; FR.stand = 'an'; FR.warte = 0; frRufen(true); frMalen(); }; w.onopen = () => setTimeout(auf, 3000);   // kennt der Dienst uns noch, meldet er sich nicht noch einmal
   w.onmessage = e => { if (typeof e.data !== 'string' || e.data.length > 20000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return;
-    if (m.type === 'OPEN') { FR.stand = 'an'; FR.warte = 0; frRufen(true); frMalen(); } else if (m.type === 'ID-TAKEN') { taken = true; } else if (m.type === 'EXPIRE') { for (const c of [...FR.W.values()]) if (c.ruf && c.pid === m.src) frWeg(c); }
-    else if (m.type === 'OFFER') frAngebot(m).catch(() => { }); else if (m.type === 'ANSWER') { const c = m.payload && FR.W.get(m.payload.connectionId), s = c && frSdp(m.payload.sdp, 'answer'); if (c && c.ruf && c.pid === m.src && s && c.pc.signalingState === 'have-local-offer') c.pc.setRemoteDescription(s).catch(() => frWeg(c)); } };
+    if (m.type === 'OPEN') auf(); else if (m.type === 'ID-TAKEN') { taken = true; } else if (m.type === 'EXPIRE') { for (const c of [...FR.W.values()]) if (c.ruf && c.pid === m.src) frWeg(c); }
+    else if (m.type === 'OFFER') frAngebot(m).catch(() => { }); else if (m.type === 'ANSWER') { const c = m.payload && FR.W.get(m.payload.connectionId), s = c && frSdp(m.payload.sdp, 'answer'); if (c && c.ruf && c.pid === m.src && s && frFp(s) && c.pc.signalingState === 'have-local-offer') c.pc.setRemoteDescription(s).catch(() => frWeg(c)); } };
   w.onclose = () => { if (FR.ws !== w) return; FR.ws = null; FR.stand = taken ? 'doppelt' : 'weg'; FR.warte = Math.min(60, (FR.warte || 2) * 2); clearTimeout(FR.uhr); if (frD().an) FR.uhr = setTimeout(frAn, FR.warte * 1000); frMalen(); }; frMalen();
 }
-function frAus() { for (const c of [...FR.V.values()]) frSag(c, { t: 'tschuess' }); const w = FR.ws; FR.ws = null; clearTimeout(FR.uhr); FR.stand = 'aus'; if (w) w.close(); setTimeout(() => { if (!frD().an) for (const c of [...FR.V.values(), ...FR.W.values()]) frWeg(c); }, 150); FR.ein = []; frEinMalen(); frMalen(); }
+function frAus() { for (const c of [...FR.V.values()]) frSag(c, { t: 'tschuess' }); const w = FR.ws; FR.ws = null; clearTimeout(FR.uhr); FR.stand = 'aus'; if (w) w.close(); if (FR.schloss) { FR.schloss(); FR.schloss = null; } setTimeout(() => { if (!frD().an) for (const c of [...FR.V.values(), ...FR.W.values()]) frWeg(c); }, 150); FR.ein = []; frEinMalen(); frMalen(); }
 const frFunk = m => { if (FR.ws && FR.ws.readyState === 1) FR.ws.send(JSON.stringify(m)); };
-const frSdp = (s, art) => s && s.type === art && typeof s.sdp === 'string' && s.sdp.length < 9000 ? { type: art, sdp: s.sdp } : null, frFp = d => ((d && d.sdp || '').match(/a=fingerprint:\S+ (\S+)/) || [])[1] || '';
+const frSdp = (s, art) => s && s.type === art && typeof s.sdp === 'string' && s.sdp.length < 9000 ? { type: art, sdp: s.sdp } : null, frFp = d => { const F = [...(d && d.sdp || '').matchAll(/fingerprint:\s*(\S+)\s+(\S+)/gi)].map(m => (m[1] + ' ' + m[2]).toUpperCase()); return F.length && new Set(F).size === 1 && /^SHA-256 [\dA-F]{2}(:[\dA-F]{2}){31}$/.test(F[0]) ? F[0] : ''; };   // mehrere verschiedene Abdrücke in einer Beschreibung sind ein Trick
 // Wer später kommt, ruft alle an. Deshalb reicht es, Abwesende nur selten noch einmal zu versuchen.
 function frRufen(alle) { const n = Date.now(); if (FR.stand !== 'an' || !alle && n - (FR.rufT || 0) < 180000) return; FR.rufT = n; frD().L.filter(f => f.st !== 'rein').forEach((f, i) => setTimeout(() => frRuf(f), i * 120)); }
 
 // ── Leitung zu einem Freund ──
 function frLeitung(pid, cid, ruf) {
-  const pc = new RTCPeerConnection({ iceServers: STUN }), c = { pid, cid, ruf, pc, n: frZufall(20), t: Date.now(), ok: 0 }; c.k = pc.createDataChannel('kante-freund', { negotiated: true, id: 0 }); FR.W.set(cid, c); c.frist = setTimeout(() => { if (!c.ok) frWeg(c); }, 20000);
+  const pc = new RTCPeerConnection({ iceServers: STUN }), c = { pid, cid, ruf, pc, n: frZufall(20), t: Date.now(), ok: 0 }; c.k = pc.createDataChannel('kante-freund', { negotiated: true, id: 0 }); FR.W.set(cid, c); c.frist = setTimeout(() => { if (FR.V.get(c.pid) !== c) frWeg(c); }, 20000);
   c.k.onopen = () => { if (ruf) frSag(c, { t: 'h1', n: c.n }); }; c.k.onclose = () => frWeg(c); pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) frWeg(c); };
   let kette = Promise.resolve(); c.k.onmessage = e => { const jetzt = Date.now(); c.t = jetzt; if (jetzt - (c.fz || 0) > 1000) { c.fz = jetzt; c.fn1 = 0; } if (++c.fn1 > 30) return frWeg(c); if (typeof e.data !== 'string' || e.data.length > 3000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') kette = kette.then(() => frPost(c, m)).catch(() => frWeg(c)); }; return c;
 }
@@ -3216,35 +3239,38 @@ async function frRuf(f) {
   try { await c.pc.setLocalDescription(await c.pc.createOffer()); await frSammeln(c.pc); if (!FR.W.has(cid)) return; frFunk({ type: 'OFFER', dst: f.pid, payload: { sdp: { type: 'offer', sdp: c.pc.localDescription.sdp }, type: 'data', connectionId: cid, metadata: { k: await frSiegel(f.code, 'ruf', FR.pid) }, label: cid, reliable: true, serialization: 'json', browser: 'chrome' } }); } catch { frWeg(c); }
 }
 async function frAngebot(m) {
-  const p = m.payload, s = p && frSdp(p.sdp, 'offer'), pid = m.src, cid = p && p.connectionId; if (!s || !/^kante[0-9a-f]{32}$/.test(pid) || !/^dc_\w{8,40}$/.test(cid) || pid === FR.pid || FR.W.has(cid) || [...FR.W.values()].filter(c => !c.ruf).length >= 12) return;
+  const p = m.payload, s = p && frSdp(p.sdp, 'offer'), pid = m.src, cid = p && p.connectionId; if (!s || !frFp(s) || !/^kante[0-9a-f]{32}$/.test(pid) || !/^dc_\w{8,40}$/.test(cid) || pid === FR.pid || FR.W.has(cid) || [...FR.W.values()].filter(c => !c.ruf).length >= 12) return;
   if (frD().nein.includes(pid) || !p.metadata || p.metadata.k !== await frSiegel(frMein(), 'ruf', pid)) return;   // kennt den Code nicht oder wurde abgelehnt: gar nicht erst antworten
   if (FR.stand !== 'an' || FR.W.has(cid) || [...FR.W.values()].filter(q => !q.ruf).length >= 12) return; const c = frLeitung(pid, cid, false); try { await c.pc.setRemoteDescription(s); await c.pc.setLocalDescription(await c.pc.createAnswer()); await frSammeln(c.pc); frFunk({ type: 'ANSWER', dst: pid, payload: { sdp: { type: 'answer', sdp: c.pc.localDescription.sdp }, type: 'data', connectionId: cid, browser: 'chrome' } }); } catch { frWeg(c); }
 }
 function frSag(c, m) { if (c && c.k.readyState === 'open') try { c.k.send(JSON.stringify(m)); return true; } catch { } return false; }
-function frWeg(c) { clearTimeout(c.frist); FR.W.delete(c.cid); if (c.tot) return; c.tot = 1; setTimeout(() => c.pc.close(), 60); if (FR.V.get(c.pid) === c) { FR.V.delete(c.pid); FR.raus.delete(c.pid); FR.ein = FR.ein.filter(e => e.pid !== c.pid); frEinMalen(); frMalen(); } }
+function frWeg(c) { clearTimeout(c.frist); FR.W.delete(c.cid); if (c.tot) return; c.tot = 1; setTimeout(() => c.pc.close(), 60); if (FR.V.get(c.pid) === c) { FR.V.delete(c.pid); frZurueck(c.pid, true); if (!c.ade) setTimeout(() => { const f = frBei(c.pid); if (f && f.st !== 'rein') frRuf(f); }, 2000 + Math.random() * 3000);   // abgerissen statt verabschiedet: gleich noch einmal versuchen
+    FR.ein = FR.ein.filter(e => e.pid !== c.pid); frEinMalen(); frMalen(); } }
 // Beide beweisen sich gegenseitig, dass sie den Code kennen. Die Fingerabdrücke der Leitung gehen mit ein, damit sich niemand dazwischensetzen kann.
 async function frPost(c, m) {
+  if (c.tot) return;
   const mein = frMein(), L = [frFp(c.pc.localDescription), frFp(c.pc.remoteDescription)], fp = (c.ruf ? L : L.reverse()).join('/');
-  if (c.ok) return frReden(c, m);
+  if (c.ok) return frReden(c, m); if (L.includes('')) return frWeg(c);
   if (m.t === 'h1' && !c.ruf && !c.h) { c.h = 1; c.fn = String(m.n).slice(0, 40); frSag(c, { t: 'h2', n: c.n, m: await frSiegel(mein, 'h2', c.fn, c.n, fp) }); }
   else if (m.t === 'h2' && c.ruf && !c.h) { c.h = 1; const fn = String(m.n).slice(0, 40); if (m.m !== await frSiegel(c.code, 'h2', c.n, fn, fp)) return frWeg(c); frSag(c, { t: 'h3', code: mein, m: await frSiegel(mein + c.code, 'h3', fn, fp) }); frFertig(c); }
   else if (m.t === 'h3' && !c.ruf && c.h === 1) { const code = frLesen(m.code); if (!code || await frPid(code) !== c.pid || m.m !== await frSiegel(code + mein, 'h3', c.n, fp)) return frWeg(c); c.code = code; frFertig(c); } else frWeg(c);
 }
-function frFertig(c) { c.ok = 1; clearTimeout(c.frist); frIch(c); }
+function frFertig(c) { if (c.tot) return; c.ok = 1; frIch(c); }
 const frLage = () => partyGast() || G.pn && G.pn.n ? 'Im Partyraum' : ['play', 'pause'].includes(G.mode) ? 'Spielt ' + mapDef().name : 'Im Menü';
-function frIch(c) { const f = frBei(c.pid); frSag(c, { t: 'ich', name: Store.d.name || 'Gast', sid: FR.sid, st: frLage(), fr: f ? f.st : '' }); }
+function frIch(c) { const f = frBei(c.pid), s = f ? f.st : ''; frSag(c, { t: 'ich', name: s === 'ok' || s === 'raus' ? Store.d.name || 'Gast' : '', sid: FR.sid, st: s === 'ok' ? frLage() : '', fr: s }); }   // wer noch nicht angenommen ist, erfährt nichts
 function frReden(c, m) {
   const D = frD(); let f = frBei(c.pid);
   if (m.t === 'ich') {
-    const name = sauber(m.name), alt = FR.V.get(c.pid); c.sid = String(m.sid).slice(0, 20); c.lage = String(m.st || '').replace(/[^\wäöüÄÖÜß .:-]/g, '').slice(0, 30);
+    const jetzt = Date.now(); if (jetzt - (c.iz || 0) > 10000) { c.iz = jetzt; c.in = 0; } if (++c.in > 8) return;
+    const name = sauber(m.name), alt = FR.V.get(c.pid), war = f ? f.name + '|' + f.st : ''; c.sid = String(m.sid).slice(0, 20); c.lage = String(m.st || '').replace(/[^\wäöüÄÖÜß .:-]/g, '').slice(0, 30);
     // Haben sich beide gleichzeitig angerufen, bleibt auf beiden Seiten dieselbe Leitung
-    if (alt && alt !== c) { if (alt.sid === c.sid && (alt.ruf ? FR.pid : c.pid) < (c.ruf ? FR.pid : c.pid)) return frWeg(c); FR.V.set(c.pid, c); frWeg(alt); } const neu = !alt; FR.V.set(c.pid, c); FR.W.delete(c.cid);
+    if (alt && alt !== c) { if (alt.sid === c.sid && (alt.ruf ? FR.pid : c.pid) < (c.ruf ? FR.pid : c.pid)) return frWeg(c); FR.V.set(c.pid, c); frWeg(alt); } const neu = !alt; FR.V.set(c.pid, c); FR.W.delete(c.cid); clearTimeout(c.frist);
     if (!f) { if (D.nein.includes(c.pid) || D.L.length >= FMAX || D.L.filter(q => q.st === 'rein').length >= 8) return frWeg(c); f = { code: c.code, pid: c.pid, name, st: 'rein' }; D.L.push(f); frMeld(f, 'möchte mit dir befreundet sein', 'anfrage'); }
     else if (f.st === 'raus' && (m.fr === 'ok' || m.fr === 'raus')) { f.st = 'ok'; f.name = name; FR.meldung = ''; frInfo(name, 'ist jetzt dein Freund'); frIch(c); } else if (f.st === 'rein' && m.fr === 'ok') f.st = 'ok'; else if (f.st === 'ok' && (m.fr === 'rein' || !m.fr)) f.st = 'raus'; else if (f.st === 'ok' && neu && m.fr === 'ok') frInfo(name, 'ist online');
-    f.name = name; Store.save(); frMalen(); return;
+    if (m.name) f.name = name; if (f.name + '|' + f.st !== war) Store.save(); frMalen(); return;
   }
   if (FR.V.get(c.pid) !== c || !f) return; if (m.t === 'p') { const l = String(m.st || '').replace(/[^\wäöüÄÖÜß .:-]/g, '').slice(0, 30); if (l !== c.lage) { c.lage = l; frMalen(); } return; }
-  if (m.t === 'tschuess') return frWeg(c); if (m.t === 'nein') { if (f.st === 'raus') { D.L.splice(D.L.indexOf(f), 1); FR.meldung = f.name + ' hat die Anfrage abgelehnt.'; } else f.st = 'raus'; Store.save(); frWeg(c); frMalen(); return; } if (f.st !== 'ok') return;
+  if (m.t === 'tschuess') { c.ade = 1; return frWeg(c); } if (m.t === 'nein') { c.ade = 1; if (f.st === 'raus') { D.L.splice(D.L.indexOf(f), 1); FR.meldung = f.name + ' hat die Anfrage abgelehnt.'; } else f.st = 'raus'; Store.save(); frWeg(c); frMalen(); return; } if (f.st !== 'ok') return;
   if (m.t === 'ein') { if (typeof m.code === 'string' && m.code.length < 700 && !(Date.now() - c.einT < 2000)) { c.einT = Date.now(); FR.ein = FR.ein.filter(e => e.pid !== c.pid); frMeld(f, 'lädt dich zu einem Party-Rennen ein', 'spiel', { code: m.code, nr: m.nr | 0 }); } }
   else if (m.t === 'zurueck') { FR.ein = FR.ein.filter(e => e.pid !== c.pid || e.art !== 'spiel'); frEinMalen(); }
   else if (m.t === 'ant') { const r = FR.raus.get(c.pid); if (!r || r.nr !== m.nr || !G.pn || G.pn.art !== 'host') { frSag(c, { t: 'vorbei' }); return; } clearTimeout(r.uhr); FR.raus.delete(c.pid); stat(f.name + ' kommt dazu'); G.pn.antwort(String(m.code).slice(0, 700)).then(q => { c.platz = q.id; c.im = G.pn; }).catch(e => stat(e.message, 1)); frMalen(); }
@@ -3263,10 +3289,10 @@ function frNein(f) { const D = frD(), c = FR.V.get(f.pid); D.L = D.L.filter(q =>
 
 // ── Zum Spiel einladen ──
 const frParty = async () => { if (!$('#hallo').hidden) $('#hlater').click(); if (!G.py) await loadMap(ALL.findIndex(m => m.party)); for (let i = 0; i < 400 && !(G.py && G.pn && G.mode === 'menu'); i++) await new Promise(r => setTimeout(r, 50)); if (!G.pn) throw Error('Die Party konnte nicht starten.'); };
-function frZurueck(pid, still) { const r = FR.raus.get(pid); if (!r) return; FR.raus.delete(pid); clearTimeout(r.uhr); if (!still) frSag(FR.V.get(pid), { t: 'zurueck' }); if (G.pn) for (const [k, q] of G.pn.offen) if (q.code === r.code) { G.pn.offen.delete(k); q.pc.close(); } frMalen(); }
+function frZurueck(pid, still) { const r = FR.raus.get(pid); if (!r) return; FR.raus.delete(pid); clearTimeout(r.uhr); if (!still) frSag(FR.V.get(pid), { t: 'zurueck' }); if (G.pn) for (const [k, q] of G.pn.offen) if (r.code && q.code === r.code) { G.pn.offen.delete(k); q.pc.close(); } frMalen(); }
 async function frEinladen(f) {
   if (FR.raus.has(f.pid) || !FR.V.has(f.pid)) return; const r = { nr: Math.random() * 1e9 | 0 }; FR.raus.set(f.pid, r); frMalen();
-  try { await frParty(); if (partyGast()) throw Error('Nur der Gastgeber kann einladen.'); if (G.pn.n + 1 >= PMAX) throw Error('Der Raum ist voll.'); r.code = await G.pn.einladen(true, false); if (FR.raus.get(f.pid) !== r) return; if (!frSag(FR.V.get(f.pid), { t: 'ein', nr: r.nr, code: r.code })) throw Error(frName(f) + ' ist gerade nicht erreichbar.'); stat(frName(f) + ' ist eingeladen'); raumZeigen(); r.uhr = setTimeout(() => { frZurueck(f.pid); stat(frName(f) + ' hat nicht geantwortet'); }, 120000); }
+  try { await frParty(); if (partyGast()) throw Error('Nur der Gastgeber kann einladen.'); if (G.pn.n + 1 >= PMAX) throw Error('Der Raum ist voll.'); r.code = await G.pn.einladen(true, false); if (FR.raus.get(f.pid) !== r) return; if (!frSag(FR.V.get(f.pid), { t: 'ein', nr: r.nr, code: r.code })) throw Error(frName(f) + ' ist gerade nicht erreichbar.'); stat(frName(f) + ' ist eingeladen'); raumZeigen(); r.uhr = setTimeout(() => { if (FR.raus.get(f.pid) !== r) return; frZurueck(f.pid); stat(frName(f) + ' hat nicht geantwortet'); }, 120000); }
   catch (e) { frZurueck(f.pid, true); FR.raus.delete(f.pid); stat(e.message, 1); FR.meldung = e.message; frMalen(); }
 }
 async function frAnnehmen(e) {
@@ -3277,8 +3303,9 @@ async function frAnnehmen(e) {
 function frAblehnen(e) { FR.ein = FR.ein.filter(q => q !== e); frEinMalen(); if (e.art === 'spiel') frSag(FR.V.get(e.pid), { t: 'ab', nr: e.nr }); else if (e.art === 'anfrage') { const f = frBei(e.pid); if (f) frNein(f); } }
 
 // ── Karten oben rechts ──
-function frMeld(f, text, art, mehr) { FR.ein.push({ pid: f.pid, name: frName(f), text, art, t: Date.now(), ...mehr }); FR.ein = FR.ein.slice(-3); if (A.on) A.play('cp'); frEinMalen(); }
-function frInfo(name, text) { if (!$('#menu').hidden && !$('#fpan').hidden) { FR.meldung = name + ' ' + text + '.'; frMalen(); return; } FR.ein = [...FR.ein, { pid: '', name, text, art: 'info', t: Date.now() }].slice(-3); frEinMalen(); }
+const frKurz = () => { while (FR.ein.length > 3) { const i = FR.ein.findIndex(e => e.art === 'info'); FR.ein.splice(Math.max(0, i), 1); } };   // Hinweise machen Platz, Einladungen nicht
+function frMeld(f, text, art, mehr) { FR.ein.push({ pid: f.pid, name: frName(f), text, art, t: Date.now(), ...mehr }); frKurz(); if (A.on) A.play('cp'); frEinMalen(); }
+function frInfo(name, text) { if (!$('#menu').hidden && !$('#fpan').hidden) { FR.meldung = name + ' ' + text + '.'; frMalen(); return; } FR.ein.push({ pid: '', name, text, art: 'info', t: Date.now() }); frKurz(); frEinMalen(); }
 function frEinMalen() {
   const E = $('#fein'); E.textContent = ''; const erste = FR.ein.find(e => e.art !== 'info'); for (const e of FR.ein) { const b = el('div', e.art); const p = el('p'); p.append(el('b', '', e.name), document.createTextNode(' ' + e.text)); b.append(p); if (e.art !== 'info') { const r = el('div', 'row'), knopf = (t, c, taste, f) => { const k = el('button', c, t); if (e === erste) k.append(el('kbd', '', taste)); k.onclick = () => { A.start(); A.play('ok'); f(e); }; r.append(k); }; knopf(e.art === 'spiel' ? 'Mitspielen' : 'Annehmen', 'ja', 'J', frAnnehmen); knopf('Ablehnen', 'no', 'N', frAblehnen); b.append(r); } E.append(b); }
 }
@@ -3287,7 +3314,7 @@ const frImRaum = c => !!(c.im && c.im === G.pn && G.pn.art === 'host' && G.pn.L.
 function frMalen() {
   const D = frD(), B = $('#fauf'), P = $('#fpan'), on = D.L.filter(f => f.st === 'ok' && FR.V.has(f.pid)).length, neu = D.L.filter(f => f.st === 'rein').length; B.classList.toggle('da', on > 0); B.classList.toggle('neu', neu > 0); $('#fzahl').textContent = !D.an ? '' : neu ? (neu === 1 ? '1 Anfrage' : neu + ' Anfragen') : on + ' online'; if (P.hidden) return;
   const geht = frGeht(); $('#faus').hidden = !!D.an; $('#fan').hidden = !D.an; $('#fja').disabled = !geht; $('#fgeht').textContent = geht ? '' : 'Dein Browser erlaubt das hier nicht. Spiel über die Internetseite, dann geht es.'; if (!D.an) { $('#fname').value = $('#fname').value || Store.d.name; return; }
-  $('#fstand').textContent = { an: '', sucht: 'Verbinde', weg: 'Keine Verbindung zum Dienst. Ich versuche es weiter.', doppelt: 'KANTE ist schon in einem anderen Fenster offen. Dort läuft deine Freundesliste.' }[FR.stand] || ''; $('#fmeld').textContent = FR.meldung; $('#fcode').textContent = frSchoen(frMein()); $('#flink').value = frLink();
+  $('#fstand').textContent = { an: '', sucht: 'Verbinde', weg: 'Keine Verbindung zum Dienst. Ich versuche es weiter.', doppelt: 'Edge Runner ist schon in einem anderen Fenster oder auf einem anderen Gerät offen. Dort läuft deine Freundesliste.' }[FR.stand] || ''; $('#fmeld').textContent = FR.meldung; $('#fcode').textContent = frSchoen(frMein()); $('#flink').value = frLink();
   const E = $('#fl'); E.textContent = ''; const rang = f => f.st === 'rein' ? 0 : f.st === 'raus' ? 3 : FR.V.has(f.pid) ? 1 : 2; if (!D.L.length) E.append(el('p', 'empty', 'Noch keine Freunde. Schick jemandem deinen Link.'));
   for (const f of D.L.slice().sort((a, b) => rang(a) - rang(b) || frName(a).localeCompare(frName(b), 'de'))) {
     const c = FR.V.get(f.pid), z = el('div', 'fz' + (c && f.st === 'ok' ? ' on' : '')), n = el('div', 'fn'), btn = (t, k, g) => { const b = el('button', k, t); b.onclick = () => { A.start(); A.play('ui'); g(b); }; z.append(b); return b; }; n.append(el('b', '', frName(f)), el('span', '', f.st === 'rein' ? 'möchte dein Freund sein' : f.st === 'raus' ? 'Anfrage offen' : c ? frImRaum(c) ? 'In deinem Raum' : c.lage || 'Online' : 'Offline')); z.append(n);
@@ -3298,12 +3325,12 @@ function frMalen() {
 }
 function frTick() {   // jede Sekunde: Lebenszeichen, Status, abgelaufene Karten
   const n = Date.now(), lage = frLage(), neu = lage !== FR.st; FR.st = lage; FR.tk = (FR.tk || 0) + 1; const L = FR.ein.length; FR.ein = FR.ein.filter(e => n - e.t < (e.art === 'info' ? 4500 : e.art === 'spiel' ? 118000 : 30000)); if (FR.ein.length !== L) frEinMalen(); if (!frD().an) return; const z = [...FR.V.values()].filter(frImRaum).length + (partyGast() ? 100 : 0); if (z !== FR.z) { FR.z = z; frMalen(); }
-  for (const c of [...FR.V.values()]) { if (n - c.t > 40000) frWeg(c); else if (neu || FR.tk % 8 === 0) frSag(c, { t: 'p', st: lage }); } if (n - (FR.hb || 0) > 5000) { FR.hb = n; frFunk({ type: 'HEARTBEAT' }); } frRufen();
+  for (const c of [...FR.V.values()]) { if (n - c.t > 40000) frWeg(c); else if (neu || FR.tk % 8 === 0) frSag(c, { t: 'p', st: (frBei(c.pid) || {}).st === 'ok' ? lage : '' }); } if (n - (FR.hb || 0) > 5000) { FR.hb = n; frFunk({ type: 'HEARTBEAT' }); } frRufen();
 }
 function frAuf(v) { $('#fpan').hidden = !v; if (v) { FR.meldung = ''; if (Date.now() - (FR.rufT || 0) > 20000) frRufen(true); } frMalen(); }
 function freundeUI() {
   const on = (q, f) => $(q).onclick = () => { A.start(); A.play('ui'); f(); }, P = $('#fpan'), auf = frAuf;
-  on('#fauf', () => auf(P.hidden)); on('#fzu', () => auf(false)); on('#fkop', async () => { if (TOUCH && navigator.share) { try { await navigator.share({ title: 'KANTE', text: 'Spiel KANTE mit mir', url: frLink() }); } catch { } } else { await kopieren($('#flink'), $('#fkop')); clearTimeout($('#fkop').uhr); setTimeout(() => $('#fkop').textContent = 'Link kopieren', 2600); } }); if (navigator.share) $('#fkop').classList.add('teil');
+  on('#fauf', () => auf(P.hidden)); on('#fzu', () => auf(false)); on('#fkop', async () => { if (TOUCH && navigator.share) { try { await navigator.share({ title: 'Edge Runner', text: 'Spiel Edge Runner mit mir', url: frLink() }); } catch { } } else { await kopieren($('#flink'), $('#fkop')); clearTimeout($('#fkop').uhr); setTimeout(() => $('#fkop').textContent = 'Link kopieren', 2600); } }); if (navigator.share) $('#fkop').classList.add('teil');
   const an = () => { const n = $('#fname').value.trim().slice(0, 16); if (!n) { $('#fname').focus(); $('#fgeht').textContent = 'Trag noch deinen Namen ein, damit dich deine Freunde erkennen.'; return; } Store.d.name = n; $('#name').value = n; frD().an = 1; Store.save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); frMalen(); frAn(); };
   on('#fja', an); $('#fname').onkeydown = e => { if (e.code === 'Enter') an(); }; on('#fweg', () => { frD().an = 0; Store.save(); frAus(); }); const dazu = async () => { await frDazu($('#fneu').value); if (/^(Anfrage|\S+ ist jetzt)/.test(FR.meldung)) $('#fneu').value = ''; frMalen(); }; on('#fadd', dazu); $('#fneu').onkeydown = e => { if (e.code === 'Enter') dazu(); };
   addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range') return; if (e.code === 'Escape' && !P.hidden && G.mode === 'menu') { auf(false); return; } const q = FR.ein.find(e => e.art !== 'info'); if (!q || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !['KeyJ', 'KeyN'].includes(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); A.start(); A.play('ok'); e.code === 'KeyJ' ? frAnnehmen(q) : frAblehnen(q); }, true);
@@ -3353,7 +3380,7 @@ function mausUI() { $('#mcal').onclick = () => { A.start(); A.play('ok'); caliSt
 // ───────────────────────── Party: direkte Verbindung von Browser zu Browser (WebRTC) ─────────────────────────
 // Sternform: einer macht den Raum auf (Nummer 0) und reicht alles an die anderen weiter. Kein eigener Server.
 // Zwei Wege hinein: Fenster auf demselben Rechner finden sich selbst, über das Internet tauscht man einmal zwei Codes aus.
-const PVERS = 2, PMAX = 8, STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];   // STUN sagt dem Browser nur, unter welcher Adresse er von außen erreichbar ist
+const PVERS = 3, PMAX = 8, STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];   // STUN sagt dem Browser nur, unter welcher Adresse er von außen erreichbar ist
 // Ein Code enthält nur, was sich nicht ausrechnen lässt, und das als reine Bytes: Art, Nummer, Zugang (je Zeichen 6 Bit), Fingerabdruck, Adressen, Prüfsumme.
 // Als Zeichen neben Buchstaben und Ziffern nur - und . , denn Unterstriche und Sternchen verschluckt Discord.
 const ICEZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -3370,7 +3397,7 @@ function codePacken(typ, id, sdp) {
 }
 function v6Bytes(t) { if (!/^[\da-f:]+$/i.test(t)) return null; const [a, b] = t.split('::'), A = a ? a.split(':') : [], Z = b ? b.split(':') : [], n = 8 - A.length - Z.length; if (n < 0 || b === undefined && n) return null; return [...A, ...Array(n).fill('0'), ...Z].flatMap(h => { const v = parseInt(h, 16); return [v >> 8, v & 255]; }); }
 function codeLesen(text, typ) {   // Wirft einen verständlichen Fehler. Alles wird streng geprüft, denn der Code kommt von außen.
-  const m = String(text).replace(/[\s`"']+/g, '').match(/K(\d)([\w.-]{70,600})/); if (!m) throw Error('Das ist kein KANTE-Code. Kopier ihn am besten noch mal ganz.');
+  const m = String(text).replace(/[\s`"']+/g, '').match(/K(\d)([\w.-]{70,600})/); if (!m) throw Error('Das ist kein Code von Edge Runner. Kopier ihn am besten noch mal ganz.');
   if (+m[1] !== PVERS) throw Error('Der Code kommt aus einer anderen Version des Spiels.'); let B; const kaputt = () => { throw Error('Der Code ist unvollständig oder beschädigt.'); };
   try { B = b64.her(m[2].replace(/_/g, '')); } catch { kaputt(); } if (pruef(B.slice(0, -1)) !== B.at(-1)) { while (B.length > 60 && pruef(B.slice(0, -1)) !== B.at(-1)) B.pop(); if (B.length <= 60) kaputt(); }
   const art = B[0] === 1 ? 'a' : 'o'; if (typ && art !== typ) throw Error(typ === 'a' ? 'Das ist eine Einladung. Hier gehört die Antwort deines Freundes hinein.' : 'Das ist eine Antwort. Hier gehört die Einladung hinein.');
@@ -3399,10 +3426,10 @@ class PartyNetz {
   leitung(id, stun) {
     const pc = new RTCPeerConnection({ iceServers: stun ? STUN : [] }), q = { id, pc, auf: 0, t: performance.now() };
     q.r = pc.createDataChannel('r', { negotiated: true, id: 0 }); q.u = pc.createDataChannel('u', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }); q.u.binaryType = 'arraybuffer';
-    q.r.onopen = q.u.onopen = () => { if (q.auf || q.r.readyState !== 'open' || q.u.readyState !== 'open') return; q.auf = 1; clearInterval(q.wdh); q.t = performance.now(); this.L.set(id, q); this.cb.da(id); this.ansage(); this.puls(); };
-    q.r.onmessage = e => { q.t = performance.now(); if (typeof e.data !== 'string' || e.data.length > 6000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') { if (m.t === 'tschuess') this.weg(id); else this.cb.nachricht(id, m); } };
+    q.r.onopen = q.u.onopen = () => { if (q.auf || q.r.readyState !== 'open' || q.u.readyState !== 'open' || q.tot) return; clearInterval(q.wdh); if (this.art === 'host' && this.n + 1 >= PMAX) { q.tot = 1; q.pc.close(); return; } q.auf = 1; q.t = performance.now(); this.L.set(id, q); this.cb.da(id); this.ansage(); this.puls(); };
+    q.r.onmessage = e => { if (q.tot) return; q.t = performance.now(); if (q.t - (q.mt || 0) > 1000) { q.mt = q.t; q.mn = 0; } if (++q.mn > 150 && this.art === 'host') return this.weg(id); if (typeof e.data !== 'string' || e.data.length > 6000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') { if (m.t === 'tschuess') this.weg(id); else this.cb.nachricht(id, m); } };
     // Kurze Pakete (3 Zahlen mit je 8 Byte) sind der Uhrenabgleich, alles andere Positionen zu je 40 Byte
-    q.u.onmessage = e => { q.t = performance.now(); const d = e.data; if (!(d instanceof ArrayBuffer) || d.byteLength > 4096) return; if (d.byteLength === 24) this.ping(q, new Float64Array(d)); else if (d.byteLength % 40 === 0) this.cb.daten(id, new Float32Array(d)); };
+    q.u.onmessage = e => { if (q.tot) return; q.t = performance.now(); const d = e.data; if (!(d instanceof ArrayBuffer) || d.byteLength > 4096) return; if (d.byteLength === 24) this.ping(q, new Float64Array(d)); else if (d.byteLength % 40 === 0) this.cb.daten(id, new Float32Array(d)); };
     q.r.onclose = () => { if (q.auf) this.weg(id); }; pc.onconnectionstatechange = () => { if (q.auf && ['failed', 'closed'].includes(pc.connectionState)) this.weg(id); }; return q;
   }
   sammeln(pc) { return new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 3500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); }); }
@@ -3410,8 +3437,8 @@ class PartyNetz {
   // Solange niemand geantwortet hat, bleibt dieselbe Einladung gültig
   offeneEinladung() { for (const q of [...this.offen.values()].reverse()) if (q.code && q.hand && q.pc.signalingState !== 'closed') return q.code; return ''; }
   async antwort(code) {
-    const c = codeLesen(code, 'a'), q = this.offen.get(c.id); if (!q && this.zuletzt && this.zuletzt.k === c.id && !this.zuletzt.auf) return this.zuletzt; if (!q) throw Error('Diese Antwort passt zu keiner offenen Einladung. Schick eine neue.'); if (this.n + 1 >= PMAX) throw Error('Der Raum ist voll.');
-    this.offen.delete(c.id); q.k = c.id; this.zuletzt = q; await q.pc.setRemoteDescription({ type: 'answer', sdp: c.sdp }); this.nachlegen(q, c.K); return q;
+    const c = codeLesen(code, 'a'), q = this.offen.get(c.id); if (!q && this.zuletzt && this.zuletzt.k === c.id && !this.zuletzt.auf && this.zuletzt.pc.signalingState !== 'closed') return this.zuletzt; if (!q) throw Error('Diese Antwort passt zu keiner offenen Einladung. Schick eine neue.'); if (this.n + 1 >= PMAX) throw Error('Der Raum ist voll.');
+    this.offen.delete(c.id); q.k = c.id; this.zuletzt = q; await q.pc.setRemoteDescription({ type: 'answer', sdp: c.sdp }); this.nachlegen(q, c.K, 60000); return q;
   }
   async beitreten(code, stun = true) {
     const c = codeLesen(code, 'o'), alt = this.gast; if (alt && alt.ein === c.sdp && alt.code && !['closed', 'failed'].includes(alt.pc.connectionState)) return alt.code;   // derselbe Code noch einmal: dieselbe Antwort
@@ -3419,7 +3446,7 @@ class PartyNetz {
     await q.pc.setRemoteDescription({ type: 'offer', sdp: c.sdp }); await q.pc.setLocalDescription(await q.pc.createAnswer()); await this.sammeln(q.pc); this.nachlegen(q, c.K); q.ein = c.sdp; return q.code = codePacken('a', c.id, q.pc.localDescription.sdp);
   }
   // Bis der andere den Code eingefügt hat, können Minuten vergehen: die Adressen immer wieder anbieten, damit der Versuch nicht einschläft
-  nachlegen(q, K) { const f = () => { if (q.pc.signalingState === 'closed') return clearInterval(q.wdh); for (const c of K) q.pc.addIceCandidate({ candidate: c, sdpMid: '0' }).catch(() => { }); }; f(); q.wdh = setInterval(f, 4000); }
+  nachlegen(q, K, max) { const t0 = performance.now(), f = () => { if (max && !q.auf && (performance.now() - t0 > max || this.art !== 'host')) q.pc.close(); if (q.pc.signalingState === 'closed') return clearInterval(q.wdh); for (const c of K) q.pc.addIceCandidate({ candidate: c, sdpMid: '0' }).catch(() => { }); }; f(); q.wdh = setInterval(f, 4000); }
   // ── Reden ──
   an(id, m) { const q = this.L.get(id); if (q && q.r.readyState === 'open') try { q.r.send(JSON.stringify(m)); } catch { } }
   alle(m, ausser) { const s = JSON.stringify(m); for (const q of this.L.values()) if (q.id !== ausser && q.r.readyState === 'open') try { q.r.send(s); } catch { } }
@@ -3431,10 +3458,10 @@ class PartyNetz {
   }
   ping(q, f) {
     const n = performance.now(); if (f[0] === 1) this.werte(q.id, new Float64Array([2, f[1], n])); else if (f[0] === 9) this.werte(q.id, new Float64Array([3, f[1], 0])); else if (f[0] === 3) q.ms = n - f[1];
-    else if (f[0] === 2) { const r = n - f[1]; if (!(r >= 0 && r < 5000) || !Number.isFinite(f[2])) return; q.ms = r; this.pg.push([r, f[2] + r / 2 - n]); if (this.pg.length > 12) this.pg.shift(); this.off = this.pg.reduce((a, b) => b[0] < a[0] ? b : a)[1]; }
+    else if (f[0] === 2) { const r = n - f[1]; if (!(r >= 0 && r < 5000) || !(Math.abs(f[2]) < 1e10)) return; q.ms = r; this.pg.push([r, f[2] + r / 2 - n]); if (this.pg.length > 12) this.pg.shift(); this.off = this.pg.reduce((a, b) => b[0] < a[0] ? b : a)[1]; }
   }
-  weg(id) { const q = this.L.get(id); if (!q) return; this.L.delete(id); clearInterval(q.wdh); q.auf = 0; setTimeout(() => q.pc.close(), 50); if (this.art === 'gast') { this.art = ''; this.gast = null; this.pg = []; this.off = 0; } this.cb.weg(id); this.ansage(); }
-  zu(still) { this.alle({ t: 'tschuess' }); if (this.art === 'host') this.ansage(true); this.art = ''; for (const q of new Set([...this.L.values(), ...this.offen.values(), ...(this.gast ? [this.gast] : [])])) { clearInterval(q.wdh); q.auf = 0; setTimeout(() => q.pc.close(), 120); } this.L.clear(); this.offen.clear(); this.gast = null; this.pg = []; this.off = 0; if (!still) this.cb.weg(-1); }
+  weg(id) { const q = this.L.get(id); if (!q) return; this.L.delete(id); clearInterval(q.wdh); q.auf = 0; q.tot = 1; setTimeout(() => q.pc.close(), 50); if (this.art === 'gast') { this.art = ''; this.gast = null; this.pg = []; this.off = 0; } this.cb.weg(id); this.ansage(); }
+  zu(still) { this.alle({ t: 'tschuess' }); if (this.art === 'host') this.ansage(true); this.art = ''; for (const q of new Set([...this.L.values(), ...this.offen.values(), ...(this.gast ? [this.gast] : [])])) { clearInterval(q.wdh); q.auf = 0; q.tot = 1; setTimeout(() => q.pc.close(), 120); } this.L.clear(); this.offen.clear(); this.gast = null; this.pg = []; this.off = 0; if (!still) this.cb.weg(-1); }
   ende() { this.zu(true); clearInterval(this.uhr); if (this.bc) this.bc.close(); removeEventListener('pagehide', this._z); }
 }
 
@@ -3630,6 +3657,71 @@ function touchUI() {
   addEventListener('resize', () => gedreht()); $('#hochk').onclick = () => { A.start(); gedreht(true); };
 }
 const ttext = (pc, handy) => TOUCH ? handy : pc;
+
+// ===== 59-konto.js =====
+// ───────────────────────── Konto: Name, Freunde, Zeiten und Taler als Datei auf ein anderes Gerät mitnehmen ─────────────────────────
+// Es gibt keinen Server mit Zugangsdaten. Das Konto liegt im Browser und lässt sich sichern und woanders laden.
+// Eine geladene Datei gilt als fremd: Übernommen wird nur, was bekannt ist und stimmen kann.
+const KOART = 'edge-runner-konto', KOMAX = 12e6, KOZAHL = ['t', 'm', 'd', 'top', 'f', 'j', 'sy', 'h', 'seed', 'sec', 'near', 'rows', 'tv', 'win', 'pl', 'von', 'mz'];
+// ── Siegel: Taler, Garderobe und Freischaltungen lassen sich nicht einfach im Speicher des Browsers umschreiben ──
+// Ohne Server ist das eine Hürde und kein Schloss: Wer den Quelltext liest, kommt daran vorbei.
+const koHash = t => { let a = 0x9e3779b9, b = 0x7f4a7c15; t = 'er|' + t.length + '|' + t + '|surf und renn'; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36); };
+const koSiegel = d => { const p = koObj(d.party), h = koObj(p.hat); return koHash(JSON.stringify([p.geld | 0, h.s, h.z, h.l, d.frei | 0, p.tut ? 1 : 0])); };
+// Alte Spielstände haben noch kein Siegel und gelten weiter, solange der Betrag erspielt sein kann.
+function koEcht(d) { if ('sig' in d ? d.sig === koSiegel(d) : !(koObj(d.party).geld > 5000)) return true; const p = d.party = koObj(d.party); p.geld = 100; p.hat = { s: [0], z: [0], l: [0] }; p.look = [0, 0, 0, 0]; d.frei = 0; return false; }
+const koText = () => { const { maps, frei, stufe, party, quiz, quizAkt, yt, v, seen, pseen, name, set } = Store.d, f = frD(); const am = Date.now(), d = { name, maps, frei, stufe, party, quiz, quizAkt, yt, v, seen, pseen, set, fr: { an: f.an, code: f.an || f.code ? frMein() : '', L: f.L.map(({ code, name, st }) => ({ code, name, st })), nein: f.nein } }, j = JSON.stringify(d); return JSON.stringify({ art: KOART, v: 1, am, handy: TOUCH, s: koHash(am + j), d: JSON.parse(j) }); };
+const koObj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, koListe = (a, n) => Array.isArray(a) ? a.slice(0, n) : [], koName = s => { s = typeof s === 'string' ? s : ''; return s.trim() ? sauber(s) : ''; };
+const koZeit = k => { const m = ALL.find(m => m.id === k); return m ? !m.endless : /^lauf\d$/.test(k); };   // hier zählt die Zeit, sonst die Weite
+const koSort = k => koZeit(k) ? (a, b) => a.t - b.t : (a, b) => b.m - a.m || (b.near || 0) - (a.near || 0);
+function koLauf(r, k) {
+  r = koObj(r); const o = {}; for (const z of KOZAHL) if (Number.isFinite(r[z]) && Math.abs(r[z]) < 1e14) o[z] = r[z]; const w = o[koZeit(k) ? 't' : 'm']; if (!(w >= 0) || koZeit(k) && !w) return null; if (r.n) o.n = koName(r.n);
+  if (Array.isArray(r.sp)) o.sp = r.sp.filter(Number.isFinite).slice(0, 60); if (typeof r.g === 'string' && r.g.length > 40 && r.g.length < 6e5 && /^[\w+/]+={0,2}$/.test(r.g)) try { atob(r.g); o.g = r.g; } catch { } return o;
+}
+function koLesen(text) {
+  const nein = () => { throw Error('Das ist keine Konto-Datei von Edge Runner.'); }; if (typeof text !== 'string' || text.length > KOMAX) nein(); let j; try { j = JSON.parse(text.replace(/^\ufeff/, '')); } catch { nein(); } if (koObj(j).art !== KOART) nein(); if (j.v !== 1) throw Error('Diese Konto-Datei kommt aus einer neueren Fassung des Spiels. Lade die Seite einmal neu.');
+  if (j.s !== koHash(j.am + JSON.stringify(j.d))) throw Error('Diese Konto-Datei wurde verändert oder ist beschädigt. Sichere das Konto noch einmal neu.');
+  const d = koObj(j.d), c = { am: Number.isFinite(j.am) ? j.am : 0, handy: !!j.handy, name: koName(d.name), maps: {}, frei: clamp(d.frei | 0, 0, STUFEN.length - 1), stufe: clamp(d.stufe | 0, 0, STUFEN.length - 1), quiz: [], yt: {}, seen: d.seen ? 1 : 0, pseen: d.pseen ? 1 : 0, alt: !(d.v >= 2) };
+  for (const [k, L] of Object.entries(koObj(d.maps)).slice(0, 300)) { if (k in {} || !/^[^\u0000-\u001f]{1,160}$/.test(k)) continue; const Q = koListe(L, 10).map(r => koLauf(r, k)).filter(Boolean); if (c.alt && k === 'perigaeum') for (const r of Q) delete r.g; if (Q.length) c.maps[k] = Q; }
+  const p = koObj(d.party), h = koObj(p.hat); c.party = { geld: clamp(p.geld | 0, 0, 1e6), tut: p.tut ? 1 : 0, look: lookOk(p.look), hat: Object.fromEntries(['s', 'z', 'l'].map(k => [k, [...new Set([0, ...koListe(h[k], 99).filter(n => Number.isInteger(n) && n >= 0 && n < 99)])]])) };
+  for (const q of koListe(d.quiz, 60)) try { const z = quizLesen(quizText(q), 'Quiz'); if (z.titel !== QUIZBSP.titel) c.quiz.push(z); } catch { } c.quizAkt = typeof d.quizAkt === 'string' ? d.quizAkt.slice(0, 200) : '';
+  for (const [k, y] of Object.entries(koObj(d.yt)).slice(0, 200)) if (/^[\w-]{11}$/.test(k) && y && y.bpm > 30 && y.bpm < 400 && Number.isFinite(y.t0) && y.dur > 0 && y.dur < 1e5) c.yt[k] = { bpm: y.bpm, t0: y.t0, dur: y.dur, title: String(y.title || '').slice(0, 120) };
+  const f = koObj(d.fr), da = new Set([c.code = typeof f.code === 'string' ? frLesen(f.code) : '']); c.an = f.an && c.code ? 1 : 0; c.L = []; for (const q of koListe(f.L, FMAX)) { const code = q && typeof q.code === 'string' && frLesen(q.code); if (!code || da.has(code) || !['ok', 'raus', 'rein'].includes(q.st)) continue; da.add(code); c.L.push({ code, name: koName(q.name), st: q.st }); } c.nein = koListe(f.nein, 60).filter(p => typeof p === 'string' && /^kante[0-9a-f]{32}$/.test(p));
+  // Einstellungen: nur Werte, die es im Einstellungsfenster wirklich gibt
+  c.set = {}; const s = koObj(d.set); for (const e of document.querySelectorAll('#settings [data-k]')) { const k = e.dataset.k, v = s[k]; if (e.type === 'checkbox' ? typeof v === 'boolean' : e.tagName === 'SELECT' ? typeof v === 'string' && [...e.options].some(o => o.value === v) : Number.isFinite(v) && v >= +e.min && v <= +e.max) c.set[k] = v; }
+  return c;
+}
+// Zusammenführen statt überschreiben: Die besten Läufe beider Geräte bleiben, Freischaltungen und Gekauftes auch.
+async function koNehmen(c) {
+  const D = Store.d, F = frD(), P = pset(), alt = F.code || '', neu = c.code || alt;
+  if (c.name) D.name = c.name; for (const k in c.maps) { const L = [...(D.maps[k] || [])]; for (const r of c.maps[k]) { const q = L.find(q => q.d === r.d && q.t === r.t && q.m === r.m); if (!q) L.push(r); else if (!q.g && r.g) q.g = r.g; } D.maps[k] = L.sort(koSort(k)).slice(0, 10); }
+  D.frei = Math.max(D.frei | 0, c.frei); if (c.stufe) D.stufe = c.stufe; P.geld = Math.max(P.geld, c.party.geld); if (c.party.tut) P.tut = 1; P.look = c.party.look; for (const k of ['s', 'z', 'l']) P.hat[k] = [...new Set([...P.hat[k], ...c.party.hat[k]])]; if (c.seen) D.seen = 1; if (c.pseen) D.pseen = 1; D.gefragt = 1;
+  const T = new Set((D.quiz || []).map(q => q.titel)), N = c.quiz.filter(q => !T.has(q.titel)); if (N.length) D.quiz = [...(D.quiz || []), ...N]; if (c.quizAkt) D.quizAkt = c.quizAkt; if (Object.keys(c.yt).length) D.yt = { ...c.yt, ...(D.yt || {}) }; if (c.handy === TOUCH) Object.assign(D.set, c.set);
+  // Freunde: Das geladene Konto gibt den Code vor. Wer nur den bisherigen Code dieses Geräts kennt, bekommt eine neue Anfrage.
+  const M = new Map(); for (const f of c.L) M.set(f.code, f); for (const f of F.L) { const q = M.get(f.code); if (!q) { if (alt === neu || f.st !== 'rein') M.set(f.code, { code: f.code, name: f.name, st: alt === neu ? f.st : 'raus' }); } else if (alt === neu && f.st === 'ok') q.st = 'ok'; }
+  M.delete(neu); const L = []; for (const f of [...M.values()].slice(0, FMAX)) L.push({ code: f.code, pid: await frPid(f.code), name: f.name, st: f.st }); F.L = L; F.nein = [...new Set([...F.nein, ...c.nein])].filter(p => !L.some(f => f.pid === p)).slice(-60); if (neu) F.code = neu; if (c.an) F.an = 1; return Store.save();
+}
+const koZaehl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+function kontoUI() {
+  const P = $('#konto'), M = $('#menu'), sag = (t, bad) => { $('#kom').textContent = t; $('#kom').className = bad ? 'bad' : ''; }; let neu = null, vor = null;
+  const vorschau = c => { neu = c; $('#kov').hidden = !c; $('#kow').hidden = !!c; if (!c) return; const f = frD(), n = Object.values(c.maps).reduce((a, L) => a + L.length, 0); $('#kon').textContent = c.name || 'Ohne Namen';
+    $('#kod').textContent = [koZaehl(c.L.length, 'Freund', 'Freunde'), koZaehl(n, 'Lauf', 'Läufe'), koZaehl(c.party.geld, 'Taler', 'Taler'), c.am ? 'gesichert am ' + new Date(c.am).toLocaleDateString('de-DE') : ''].filter(Boolean).join(', ');
+    $('#koh').textContent = 'Die besten Zeiten von diesem Gerät bleiben dabei erhalten.' + (c.code && f.code && c.code !== f.code && f.L.length ? ' Deine bisherigen Freunde auf diesem Gerät bekommen eine neue Anfrage, weil sich dein Freundes-Code ändert.' : ''); $('#koja').focus(); };
+  const auf = () => { vor = document.activeElement; sag(''); vorschau(null); P.hidden = false; M.inert = true; $('#kosi').focus(); }, zu = () => { P.hidden = true; M.inert = !$('#hallo').hidden; if (vor && vor.isConnected) vor.focus(); }; kontoUI.auf = auf;
+  const on = (q, f) => $(q).onclick = () => { A.start(); A.play('ui'); f(); }; for (const q of ['#kauf', '#kauf2', '#kauf3']) on(q, auf); on('#kozu', zu); on('#kolad', () => $('#koin').click()); on('#konein', () => { vorschau(null); sag(''); });
+  on('#kosi', async () => {
+    const name = 'Edge Runner Konto' + (Store.d.name ? ' ' + Store.d.name.replace(/[^\wäöüÄÖÜß -]/g, '') : '') + '.txt', d = new File([koText()], name, { type: 'text/plain' });
+    if (TOUCH && navigator.canShare && navigator.canShare({ files: [d] })) try { await navigator.share({ files: [d], title: 'Edge Runner Konto' }); return sag('Gesichert. Öffne die Datei auf dem anderen Gerät mit „Konto laden“.'); } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = el('a'), u = URL.createObjectURL(d); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 8000); sag('Die Datei liegt in deinen Downloads. Öffne sie auf dem anderen Gerät mit „Konto laden“.');
+  });
+  $('#koin').onchange = async e => { const d = e.target.files[0]; e.target.value = ''; if (!d) return; sag(''); try { if (d.size > KOMAX) throw Error('Die Datei ist zu groß für ein Konto.'); vorschau(koLesen(await d.text())); } catch (x) { vorschau(null); sag(x.message, 1); } };
+  on('#koja', async () => { const c = neu; if (!c) return; neu = null; $('#koja').disabled = true; if (await koNehmen(c)) { sag('Konto geladen. Das Spiel startet neu.'); setTimeout(() => location.reload(), 500); } else { $('#koja').disabled = false; vorschau(null); sag('Der Speicher dieses Browsers ist voll. Das Konto wurde nicht geladen.', 1); } });
+  P.onkeydown = e => { e.stopPropagation(); if (e.code === 'Escape') zu(); };
+}
+// ── Ladebildschirm beim Öffnen der Seite ──
+// Er steht schon im HTML und ist da, bevor das Skript läuft. Der Balken geht nur vorwärts.
+const LAD = { p: 0 };
+function ladBalken(p, text) { if (!LAD.zu && p > LAD.p) { LAD.p = p; $('#bbar').style.animation = 'none'; $('#bbar').style.transform = `scaleX(${p})`; $('#boot').setAttribute('aria-valuenow', Math.round(p * 100)); } if (text && !LAD.zu) $('#btxt').textContent = text; }
+function ladFertig(sofort) { if (LAD.zu) return; ladBalken(1); LAD.zu = 1; const B = $('#boot'); document.body.classList.remove('lade'); B.classList.add('weg'); setTimeout(() => B.remove(), sofort ? 0 : 450); }
 
 // ===== 59-modus.js =====
 // ───────────────────────── Extra-Modi ─────────────────────────
@@ -3948,7 +4040,7 @@ async function partyStart(weiter = false) {
 function warteText(L, was, N) { $('#pwarte').hidden = false; $('#pwarte').textContent = L.map(i => (N.namen || {})[i] || 'Gast').join(' und ') + ' ' + (L.length > 1 && was === 'lädt noch' ? 'laden noch' : L.length > 1 ? 'müssen noch ins Bild klicken' : was); }
 // Alle Abschnitte einmal zeichnen und warten, bis die Bilder flüssig kommen. So ruckelt der Start auch auf langsamen Rechnern nicht.
 async function warmWerden(X, r) { const t = performance.now(); X.fluss = 0; while (X.r === r && G.py === X && performance.now() - t < 12000 && (X.warm && X.warm.length || X.fluss < 8)) await new Promise(q => setTimeout(q, 30)); if (X.warm) X.warm.length = 0; return X.r === r && G.py === X; }
-const PTIPP = ['Bergab rutschen macht dich viel schneller als laufen.', 'Auf dem hellblauen Eis rutschst du auch bergauf.', 'In der Luft verlierst du kein Tempo.', 'Rutschst du über einen Booster, gibt er mehr Schub.', 'Rutschend landen macht aus der Fallhöhe Tempo.', 'Gelb überspringen, unter Blau durchrutschen, um Rot herum.', 'Ein Rempler wirft den Nachbarn zur Seite.', 'Dicht hinter jemandem zieht dich der Windschatten mit.', 'Wer hinten liegt, bekommt die stärkeren Kisten.', 'Kommt ein Schuss, fängt ihn eine Schutzblase ab.', 'Die Schlucht ist schneller als der Weg oben herum.', 'Booster, Kantensprung und Landung kurz hintereinander: Das ist der Fluss.'];
+const PTIPP = ['Bergab rutschen macht dich viel schneller als laufen. Im Flachen und bergauf bremst es.', 'Auf dem hellblauen Eis rutschst du auch bergauf.', 'In der Luft verlierst du kein Tempo.', 'Rutschst du über einen Booster, gibt er mehr Schub.', 'Rutschend landen macht aus der Fallhöhe Tempo.', 'Gelb überspringen, unter Blau durchrutschen, um Rot herum.', 'Ein Rempler wirft den Nachbarn zur Seite.', 'Dicht hinter jemandem zieht dich der Windschatten mit.', 'Wer hinten liegt, bekommt die stärkeren Kisten.', 'Kommt ein Schuss, fängt ihn eine Schutzblase ab.', 'Die Schlucht ist schneller als der Weg oben herum.', 'Booster, Kantensprung und Landung kurz hintereinander: Das ist der Fluss.'];
 function ladeBild(Z, titel) { $('#plade').hidden = false; $('#plbalken').style.transform = 'scaleX(0)'; $('#plt').textContent = titel || (Z ? `Runde ${Z.nr + 1} von ${Z.von}` : 'Gleich geht es los'); $('#plti').textContent = PTIPP[Math.random() * PTIPP.length | 0]; show(null); $('#hud').hidden = true; }
 function partyHin(L, ich) {
   const X = G.py; aufraeumen(X.dm); aufraeumen(X.r); X.dm = null; X.r = neuRennen(X.C, L, ich); X.lob = null; X.ab = 0; X.cy = X.ch = null; X.nz = X.wack = 0; X.ziel = -1; X.ang = null; X.angN = 0; $('#pfeed').textContent = ''; $('#pnamen').textContent = ''; $('#pzahl').className = ''; $('#ptinte').className = ''; $('#pang').hidden = true; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus();
@@ -3958,7 +4050,7 @@ function partyHin(L, ich) {
   G.keys = {}; G.yaw = 0; G.pitch = -.06; G.press = false; G.kick = 0; G.cut = 2; G.mode = 'play'; show(null); $('#hud').hidden = false; $('#hud').classList.add('pa'); document.body.classList.add('play'); waffeZeigen(me); $('#sunit').textContent = 'km/h'; A.start(); A.setMusic(THEMES[X.C.themen[0]].music); lock(); uhrAn(); if (!Store.d.pseen && !X.tut) $('#phint').className = 'on'; fokusPruefen();
 }
 // Liegt das Fenster nicht vorn, kommen keine Tasten an. Dann deutlich darum bitten.
-function fokusPruefen() { const X = G.py, da = document.hasFocus() || G.auto; $('#pklick').hidden = !(X && X.r && G.mode === 'play' && !da); $('#pklick').className = X && X.r && X.r.los ? 'klein' : ''; if (!$('#pklick').hidden) { document.title = X.r.los ? 'KANTE: Rennen läuft' : 'Klick hier: Rennen startet!'; } else document.title = 'KANTE'; return da; }
+function fokusPruefen() { const X = G.py, da = document.hasFocus() || G.auto; $('#pklick').hidden = !(X && X.r && G.mode === 'play' && !da); $('#pklick').className = X && X.r && X.r.los ? 'klein' : ''; if (!$('#pklick').hidden) { document.title = X.r.los ? 'Edge Runner: Rennen läuft' : 'Klick hier: Rennen startet!'; } else document.title = 'Edge Runner'; return da; }
 function imZiel(r, p) {
   const L = rang(r), pl = L.indexOf(p) + 1; if (p.id === r.ich) { A.play(pl === 1 ? 'best' : 'finish'); G.flash = .6; toast(G.py.tut ? 'Geschafft' : pl + '. Platz', fmtT(p.zeit) + (L.some(q => !q.fertig && !q.bot && !q.weg) ? ', die anderen laufen noch' : ''), 4000); $('#pwaffe').hidden = $('#pang').hidden = true; } else meldung(p, 'ist im Ziel, ' + pl + '. Platz'); if (!r.ab && !p.bot) r.ab = rennZeit(r);
 }
@@ -3974,7 +4066,7 @@ function partyWeiter() { const r = G.py.r; if (!r) return partyLeave(); if (!par
 function partyLeave() {
   const X = G.py, mitten = X.r && ['play', 'pause'].includes(G.mode) || G.mode === 'laden'; if (mitten && partyMehr()) { if (imHaus()) { G.pn.laeuft = false; G.pn.alle({ t: 'abbruch' }); } else G.pn.an(0, { t: 'raus' }); } partyMenuZeigen(); raumMelden();
 }
-function partyMenuZeigen() { const X = G.py; uhrAus(); X.serie = X.tut = X.lad = null; $('#hud').classList.remove('pa'); $('#phint').className = $('#toast').className = ''; $('#plade').hidden = $('#pklick').hidden = $('#pwarte').hidden = $('#pladen').hidden = $('#ptut').hidden = true; document.title = 'KANTE'; aufraeumen(X.r); aufraeumen(X.dm); X.r = X.dm = null; lobbyAuf(); showMenu(); const p = pset(), n = p.art === 'serie' ? 3 : p.n; if (!partyGast() && X.sk !== streckeKey(p.seed, n)) partyWahl(); }
+function partyMenuZeigen() { const X = G.py; uhrAus(); X.serie = X.tut = X.lad = null; $('#hud').classList.remove('pa'); $('#phint').className = $('#toast').className = ''; $('#plade').hidden = $('#pklick').hidden = $('#pwarte').hidden = $('#pladen').hidden = $('#ptut').hidden = true; document.title = 'Edge Runner'; aufraeumen(X.r); aufraeumen(X.dm); X.r = X.dm = null; lobbyAuf(); showMenu(); const p = pset(), n = p.art === 'serie' ? 3 : p.n; if (!partyGast() && X.sk !== streckeKey(p.seed, n)) partyWahl(); }
 // Läuft das Fenster im Hintergrund, hält der Browser die Bilder an. Ein Taktgeber rechnet dann weiter, damit das Rennen der anderen nicht stockt.
 function uhrAn() { if (G.pu) return; try { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' })); G.pu = new Worker(u); G.pu.onmessage = () => { const X = G.py, n = performance.now(); if (X && X.r && partyMehr() && n - last > 90) rennTick(X.r, n); }; } catch { G.pu = null; } }
 function uhrAus() { if (G.pu) { G.pu.terminate(); G.pu = null; } }
@@ -3997,24 +4089,25 @@ const sauber = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\
 function raumMelden() { const N = G.pn; if (!N || N.art !== 'host') return; const p = pset(); N.alle({ t: 'raum', P: mitspieler(), n: p.n, art: p.art, runden: p.runden, stark: p.stark, seed: p.seed, laeuft: N.laeuft ? 1 : 0 }); raumZeigen(); }
 function leuteLesen(P) { if (!Array.isArray(P) || P.length > PMAX) throw Error('Liste'); return P.map(q => ({ id: q.id | 0, name: sauber(q.name), look: lookOk(q.look), bot: q.bot ? 1 : 0, typ: clamp(q.typ | 0, 0, PTYP.length - 1) })); }
 const serLesen = s => s && zahlOk(s.nr, 0, 9) && zahlOk(s.von, 1, 9) ? { nr: s.nr | 0, von: s.von | 0 } : null, laenge = n => [2, 3, 5].includes(n) ? n : 3;
+const startZeit = N => { const n = performance.now(); return clamp(N.los - N.off, n - 600000, n + 30000); };   // eine unsinnige Zeit vom Gastgeber darf hier nichts einfrieren
 function partyPost(N, von, m) {
   const X = G.py, r = X && X.r;
   if (N.art === 'host') {
-    if (m.t === 'hallo') { if (m.v !== PVERS) { N.an(von, { t: 'nein' }); setTimeout(() => N.weg(von), 200); return; } N.namen[von] = sauber(m.name); N.looks[von] = lookOk(m.look); N.an(von, { t: 'du', id: von }); raumMelden(); stat(N.namen[von] + ' ist da'); A.play('cp'); dialogDa(N, von); return; }
-    if (m.t === 'look') { N.looks[von] = lookOk(m.look); N.namen[von] = sauber(m.name); raumMelden(); return; } if (m.t === 'bereit') { if (N.bereit) N.bereit.set(von, !!m.fo); return; } if (m.t === 'fertig') { if (N.fertig) N.fertig.add(von); return; } const p = r && r.P.get(von); if (!p) return;
+    if (m.t === 'hallo') { if (m.v !== PVERS) { N.an(von, { t: 'nein' }); setTimeout(() => N.weg(von), 200); return; } if ((N.hi || (N.hi = new Set())).has(von)) return; N.hi.add(von); N.namen[von] = sauber(m.name); N.looks[von] = lookOk(m.look); N.an(von, { t: 'du', id: von }); raumMelden(); stat(N.namen[von] + ' ist da'); A.play('cp'); dialogDa(N, von); return; }
+    if (m.t === 'look') { N.looks[von] = lookOk(m.look); N.namen[von] = sauber(m.name); if (!N.mz) N.mz = setTimeout(() => { N.mz = 0; if (G.pn === N) raumMelden(); }, 150); return; } if (m.t === 'bereit') { if (N.bereit) N.bereit.set(von, !!m.fo); return; } if (m.t === 'fertig') { if (N.fertig) N.fertig.add(von); return; } const p = r && r.P.get(von); if (!p) return;
     if (m.t === 'n') { const a = m.a === 'k' ? 'k' : 'm', i = m.i | 0, t = rennZeit(r); if (i >= 0 && i < r.frei[a].length && (a === 'm' ? muenzFrei(r, p, i, t + .1, .7) : r.frei.k[i] <= t + .1)) { const w = a === 'k' ? wahlWaffe(r, p) : 0; p.w = null; genommen(r, p, a, i, t, w); N.alle({ t: 'n', a, i, id: von, z: t, w }); } }
     else if (['s', 't', 'f', 'b'].includes(m.t)) { if (m.t === 't') { if (m.k === 'seife') m.an = von; else m.von = von; } else m.id = von; if (fremd(r, m)) N.alle(m, von); }
     else if (m.t === 'z' && !p.fertig && zahlOk(m.zeit, 20, 3600)) { p.fertig = true; p.zeit = m.zeit; p.top = zahlOk(m.top, 0, 90) ? m.top : 0; N.alle({ t: 'z', id: von, zeit: p.zeit, top: p.top }, von); imZiel(r, p); }
     else if (m.t === 'raus' && !p.weg) { ausscheiden(r, p, 'hat aufgegeben'); N.alle({ t: 'weg', id: von }, von); } return;
   }
   if (m.t === 'du') N.id = m.id | 0; else if (m.t === 'nein') stat('Ihr habt verschiedene Versionen des Spiels.', 1); else if (m.t === 'raum') { N.raum = { P: leuteLesen(m.P), n: laenge(m.n), art: m.art === 'serie' ? 'serie' : 'rennen', runden: m.runden === 5 ? 5 : 3, stark: clamp(m.stark | 0, 0, 2), seed: m.seed | 0, laeuft: !!m.laeuft }; raumZeigen(); }
-  else if (m.t === 'lade') gastLaden(N, leuteLesen(m.P), m.seed | 0, laenge(m.n), serLesen(m.ser)); else if (m.t === 'los') { if (!zahlOk(m.at, 0, 1e13)) return; N.los = m.at; if (r && N.geladen && !r.t0) { r.t0 = m.at - N.off; $('#pwarte').hidden = true; } }
+  else if (m.t === 'lade') gastLaden(N, leuteLesen(m.P), m.seed | 0, laenge(m.n), serLesen(m.ser)); else if (m.t === 'los') { if (!zahlOk(m.at, 0, 1e10)) return; N.los = m.at; if (r && N.geladen && !r.t0) { r.t0 = startZeit(N); $('#pwarte').hidden = true; } }
   else if (m.t === 'abbruch') { if (r || G.mode === 'laden') partyMenuZeigen(); stat('Der Gastgeber hat das Rennen beendet'); } if (!r) return;
   const p = r.P.get(m.id);
   if (m.t === 'n') { const a = m.a === 'k' ? 'k' : 'm', i = m.i | 0; if (p && i >= 0 && i < r.frei[a].length && zahlOk(m.z, 0, 4000)) genommen(r, p, a, i, m.z, waffeOk(m.w) ? m.w : 'turbo'); }
   else if (['s', 't', 'f', 'b'].includes(m.t)) fremd(r, m); else if (m.t === 'z') { if (p && !p.fertig && zahlOk(m.zeit, 20, 3600)) { p.fertig = true; p.zeit = m.zeit; p.top = m.top; imZiel(r, p); } }
   else if (m.t === 'weg') { if (p && p.id !== r.ich) ausscheiden(r, p, 'ist weg'); }
-  else if (m.t === 'ende' && Array.isArray(m.L) && ['play', 'pause'].includes(G.mode)) partyErgebnis(m.L.slice(0, PMAX).map(q => ({ id: q.id | 0, name: sauber(q.name), f: clamp(q.f | 0, 0, PFARBE.length - 1), bot: q.bot ? 1 : 0, zeit: zahlOk(q.zeit, 0, 4000) ? q.zeit : 0, d: +q.d || 0, top: zahlOk(q.top, 0, 90) ? q.top : 0, muenz: q.muenz | 0, tr: q.tr | 0, pkt: q.pkt | 0, ges: q.ges | 0 })), serLesen(m.ser));
+  else if (m.t === 'ende' && Array.isArray(m.L) && ['play', 'pause'].includes(G.mode)) partyErgebnis(m.L.slice(0, PMAX).map(q => ({ id: q.id | 0, name: sauber(q.name), f: clamp(q.f | 0, 0, PFARBE.length - 1), bot: q.bot ? 1 : 0, zeit: zahlOk(q.zeit, 20, 4000) ? q.zeit : 0, d: clamp(q.d | 0, -200, 20000), top: zahlOk(q.top, 0, 90) ? q.top : 0, muenz: clamp(q.muenz | 0, 0, 2000), tr: clamp(q.tr | 0, 0, 999), pkt: clamp(q.pkt | 0, 0, 99), ges: clamp(q.ges | 0, 0, 999) })), serLesen(m.ser));
 }
 function fremd(r, m) {   // Schuss, Treffer, Seife oder Block von einem anderen Rechner
   if (m.t === 's') { if (!waffeOk(m.k) || PWAFFE[m.k].art !== 'z' || !r.P.has(m.id) || !zahlOk(m.x, -500, 500) || !zahlOk(m.d, -200, 12000) || !zahlOk(m.y, -2500, 500) || !zahlOk(m.a, -9, 9) || !zahlOk(m.v, 10, 180)) return false; if (r.sch.length < 60) r.sch.push({ von: m.id, k: m.k, x: m.x, d: m.d, y: m.y, a: m.a, v: m.v, t: 0, z: m.z, mein: false }); return true; }
@@ -4025,7 +4118,7 @@ function fremd(r, m) {   // Schuss, Treffer, Seife oder Block von einem anderen 
 async function gastLaden(N, L, seed, n, ser) {
   const X = G.py; if (!X) return; if (!$('#hallo').hidden) $('#hlater').click(); N.los = 0; N.geladen = false; while (G.mode === 'load' && G.py === X) await new Promise(r => setTimeout(r, 60)); if (G.py !== X || !L.some(q => q.id === N.id)) return; X.tut = X.lad = null; X.serie = ser; if (!ser || !ser.nr) { X.rest = 0; X.kauf = []; } $('#pladen').hidden = true; ladeBild(ser);
   if (!await partyBau(seed, n) || G.pn !== N || !N.n) { $('#plade').hidden = true; return; } partyHin(L.map(q => ({ ...q, hier: q.id === N.id })), N.id); const r = X.r; if (!document.hasFocus()) A.play('zaehl');
-  if (!await warmWerden(X, r)) return; $('#plade').hidden = true; N.geladen = true; if (N.los) r.t0 = N.los - N.off; else { $('#pwarte').textContent = 'Warte auf die anderen'; $('#pwarte').hidden = false; }
+  if (!await warmWerden(X, r)) return; $('#plade').hidden = true; N.geladen = true; if (N.los) r.t0 = startZeit(N); else { $('#pwarte').textContent = 'Warte auf die anderen'; $('#pwarte').hidden = false; }
   const sag = () => N.an(0, { t: 'bereit', fo: fokusPruefen() ? 1 : 0 }); sag(); while (X.r === r && !r.t0) { await new Promise(r => setTimeout(r, 200)); sag(); } $('#pwarte').hidden = true;
 }
 
@@ -4102,7 +4195,7 @@ function kaufen(i) { const X = G.py, r = X.r, p = r && r.P.get(r.ich); if (!X.an
 function partyHud(r, dt) {
   const X = G.py, p = r.P.get(r.ich), S = p.S, v = kmh(Math.hypot(S.vx, S.vd)), t = r.t0 ? rennZeit(r) : 0; $('#time').textContent = fmtT(p.fertig ? p.zeit : Math.max(0, t)); if (t < 0) { const n = Math.ceil(-t); if (n !== X.zz && n <= 3) { X.zz = n; zahl(String(n), 900); A.play('zaehl'); } } else X.zz = 0; if (t > 11 && !Store.d.pseen && !X.tut) { $('#phint').className = ''; Store.d.pseen = 1; Store.save(); }
   const an = k => S[k] > S.t, g = S.ground && S.sl ? r.C.steig(S.x, S.d, Math.atan2(S.vx, S.vd)) : 0; $('#spd').textContent = v; $('#sbar').style.transform = `scaleX(${clamp(v / 210, 0, 1)})`; $('#hud').classList.toggle('fast', v > 105); $('#pmz').textContent = boerse(p);
-  $('#ptempo').textContent = an('rak') ? 'Rakete' : an('wirr') ? 'Lenkung verdreht!' : an('lahm') ? 'Ausgebremst' : an('schuhe') ? 'Goldschuhe: ' + Math.ceil(S.schuhe - S.t) : S.auf ? 'Rutschbahn' : S.sl && g > .04 ? 'Bergauf bremst das Rutschen' : S.sog ? 'Windschatten' : S.hilfe > .25 ? 'Aufholjagd: du bist schneller' : ''; $('#ptempo').className = an('wirr') || an('lahm') ? 'bad' : '';
+  $('#ptempo').textContent = an('rak') ? 'Rakete' : an('wirr') ? 'Lenkung verdreht!' : an('lahm') ? 'Ausgebremst' : an('schuhe') ? 'Goldschuhe: ' + Math.ceil(S.schuhe - S.t) : S.auf ? 'Rutschbahn' : S.sl && g > .04 ? 'Bergauf bremst das Rutschen' : S.sl && S.zz > PARTY.FREI ? 'Ohne Gefälle bremst das Rutschen' : S.sog ? 'Windschatten' : S.hilfe > .25 ? 'Aufholjagd: du bist schneller' : ''; $('#ptempo').className = an('wirr') || an('lahm') ? 'bad' : '';
   const F = $('#pfluss'), fl = S.t - S.flt < 3.4 && S.fl > 1 ? S.fl : 0; if (fl !== X.fz) { X.fz = fl; F.hidden = !fl; if (fl) { F.firstChild.textContent = 'Fluss ×' + fl; blink('#pfluss'); } } if (fl) F.lastChild.style.transform = `scaleX(${1 - (S.t - S.flt) / 3.4})`; $('#prem').style.setProperty('--k', clamp(1 - (p.remT - S.t) / 4, 0, 1)); $('#prem').classList.toggle('da', S.t >= p.remT); $('#ptinte').classList.toggle('on', an('tinte')); angebot(r, p); if (X.tut) tutBild(r, p);
   if (!$('#pklick').hidden && document.hasFocus()) fokusPruefen(); if ((X.hn = (X.hn || 0) + 1) % 8 !== 1) return; const L = rang(r).filter(q => !q.weg); $('#ppl').textContent = L.indexOf(p) + 1 + '.'; $('#pvon').textContent = 'von ' + L.length + (X.serie ? `, Runde ${X.serie.nr + 1} von ${X.serie.von}` : ''); const E = $('#prang'), B = $('#pbahn'); while (E.children.length < L.length) { const q = el('p'); q.append(el('span'), el('i')); E.append(q); } while (E.children.length > L.length) E.lastChild.remove(); while (B.children.length < L.length) B.append(el('b')); while (B.children.length > L.length) B.lastChild.remove();
   L.forEach((q, i) => { const e = E.children[i], D = Math.round(q.d - p.d), b = B.children[i]; e.className = q === p ? 'ich' : ''; e.style.setProperty('--f', PFARBE[q.f][0]); e.children[0].textContent = q.name; e.children[1].textContent = q.fertig ? fmtT(q.zeit) : q === p ? '' : (D < 0 ? '−' : '+') + Math.abs(D) + ' m'; b.style.left = clamp(q.d / r.C.L, 0, 1) * 100 + '%'; b.style.background = PFARBE[q.f][0]; b.className = q === p ? 'ich' : ''; });
@@ -4174,7 +4267,7 @@ function tabelle(E, L, ich, serie, C) {
 function partyErgebnis(L, ser) {
   const X = G.py, r = X.r; if (!r) return; const n = X.C.n, C = X.C, me = r.P.get(r.ich), ich = L.find(q => q.id === r.ich), pl = L.indexOf(ich) + 1, tut = X.tut, alt = Store.runs(partyKey(n))[0], neu = !tut && ich && ich.zeit && (!alt || ich.zeit < alt.t), p = pset(); let lohn = 0;
   if (ich && !G.auto) { if (tut) { if (!p.tut) lohn = 100; p.tut = 1; } else { if (ich.zeit) Store.add(partyKey(n), { t: ich.zeit, top: ich.top, mz: ich.muenz, pl, von: L.length, seed: C.seed, n: Store.d.name || 'Du', d: Date.now() }); lohn = ich.zeit ? (L.length > 1 ? PTALER[pl - 1] || 8 : 8) + (ich.muenz / 5 | 0) : 5; } p.geld += lohn; Store.save(); }
-  uhrAus(); $('#hud').classList.remove('pa'); $('#toast').className = ''; $('#pklick').hidden = $('#pwarte').hidden = $('#ptut').hidden = true; document.title = 'KANTE'; if (document.pointerLockElement) document.exitPointerLock(); A.update(0, false, false); X.rest = me ? boerse(me) : 0;
+  uhrAus(); $('#hud').classList.remove('pa'); $('#toast').className = ''; $('#pklick').hidden = $('#pwarte').hidden = $('#ptut').hidden = true; document.title = 'Edge Runner'; if (document.pointerLockElement) document.exitPointerLock(); A.update(0, false, false); X.rest = me ? boerse(me) : 0;
   if (ser && ser.nr < ser.von - 1) { const plus = ich ? 10 + 2 * pl : 0; X.rest += plus; return ladenZeigen(L, ser, lohn, r.ich, plus); }
   G.mode = 'result'; show('result'); $('#rc').hidden = true; $('#rm').className = 'medal'; $('#rm').textContent = ''; $('#rs').textContent = ''; $('#result').classList.add('pr'); const g = partyGast(), b = $('#again'); let platz = pl, Z = L; if (ser) { Z = L.slice().sort((a, b) => b.ges - a.ges); platz = Z.indexOf(ich) + 1; if (ich && !G.auto) { const extra = Math.round((PTALER[platz - 1] || 8) * 1.5); lohn += extra; p.geld += extra; Store.save(); } }
   const T = Math.max(...L.map(q => q.top)), M = Math.max(...L.map(q => q.muenz)), vm = L.filter(q => q.muenz === M && M > 0), nam = V => V.map(q => q.name).join(' und ');
@@ -4232,8 +4325,8 @@ const METER = .01905, LOCAL = ['localhost', '127.0.0.1'].includes(location.hostn
 // ── Speicher ──
 const Store = {
   d: { name: '', set: {}, maps: {} }, key: 'kante.v1',
-  load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && j.maps) this.d = { ...this.d, ...j }; } catch { } this.d.set = { sens: 2, steuer: 'ad', tsens: 1, tlook: 1, fx: 1, look: 'neon', glanz: 1, bal: true, kam: true, funk: true, pfeil: true, fov: 104, quality: 'hoch', res: 'auto', blur: .7, music: .45, sfx: .8, wind: .5, keys: true, trail: true, hand: true, tilt: true, assist: false, fps: false, invert: false, ...this.d.set }; },
-  save() { for (let i = 0; i < 12; i++) { try { localStorage.setItem(this.key, JSON.stringify(this.d)); return true; } catch { let big = null; for (const k in this.d.maps) for (const r of this.d.maps[k]) if (r.g && (!big || this.d.maps[k].indexOf(r) > big.i)) big = { r, i: this.d.maps[k].indexOf(r) }; if (!big) return false; delete big.r.g; } } return false; },
+  load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && j.maps) { koEcht(j); this.d = { ...this.d, ...j }; } } catch { } this.d.set = { sens: 2, steuer: 'ad', tsens: 1, tlook: 1, fx: 1, look: 'neon', glanz: 1, bal: true, kam: true, funk: true, pfeil: true, fov: 104, quality: 'hoch', res: 'auto', blur: .7, music: .45, sfx: .8, wind: .5, keys: true, trail: true, hand: true, tilt: true, assist: false, fps: false, invert: false, ...this.d.set }; },
+  save() { this.d.sig = koSiegel(this.d); for (let i = 0; i < 12; i++) { try { localStorage.setItem(this.key, JSON.stringify(this.d)); return true; } catch { let big = null; for (const k in this.d.maps) for (const r of this.d.maps[k]) if (r.g && (!big || this.d.maps[k].indexOf(r) > big.i)) big = { r, i: this.d.maps[k].indexOf(r) }; if (!big) return false; delete big.r.g; } } return false; },
   runs(id) { return this.d.maps[id] || (this.d.maps[id] = []); },
   add(id, run, endless) { const L = this.runs(id); L.push(run); L.sort(endless ? (a, b) => b.m - a.m || (b.near || 0) - (a.near || 0) : (a, b) => a.t - b.t); L.length = Math.min(L.length, 10); this.save(); return L.indexOf(run); }
 };
@@ -4249,7 +4342,7 @@ const nap = (() => { const c = new MessageChannel(), q = []; c.port1.onmessage =
 const paint = () => new Promise(r => { let q = 0; const f = () => { if (!q++) r(); }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 80); });
 const built = {};   // fertige Strecken samt Entwickler-Lauf
 function shot(id) { $('#shot').className = 'on'; for (const m of $('#shot').children) m.classList.toggle('on', m.dataset.id === id); }
-function busy(p) { $('#go').classList.toggle('busy', p < 1); $('#gobar').style.transform = `scaleX(${p})`; }
+function busy(p) { ladBalken(.45 + .4 * p); $('#go').classList.toggle('busy', p < 1); $('#gobar').style.transform = `scaleX(${p})`; }
 // Mapwechsel: sofort das Standbild zeigen, dahinter in kleinen Scheiben laden. Ein neuer Klick bricht das alte Laden ab.
 function choose(i) { const d = ALL[i], th = THEMES[d.id]; G.map = i; G.mode = 'load'; G.tn = null; G.py = null; if (!d.party) netzAus(); S = null; bot = built[d.id] ? built[d.id].bot : null; document.documentElement.style.setProperty('--acc', th.ui); shot(d.id); A.setMusic(th.music); A.update(0, false, false); if (d.endless && !G.seed) G.seed = daySeed(); show('menu'); if (document.pointerLockElement) document.exitPointerLock(); busy(.02); drawMenu(); }
 async function loadMap(i, seed) {
@@ -4260,7 +4353,7 @@ async function loadMap(i, seed) {
     await paint(); alive(); if (d.party) { clearGhosts(); G.spare = null; if (G.lateQ) { G.lateQ = 0; R.setQuality(Store.d.set.quality); } await partyLoad(tick, run); busy(1); G.reveal = 4; const want = G.want; G.want = false; if ($('#menu').hidden) G.mode = 'menu'; else showMenu(); if (want) startRun(); return; } if (d.tunnel) { await tick(.4); clearGhosts(); G.spare = null; tunLoad(); if (G.lateQ) { G.lateQ = 0; R.setQuality(Store.d.set.quality); } busy(1); G.ease = 0; G.reveal = 4; const want = G.want; if ($('#menu').hidden) G.mode = 'menu'; else showMenu(); if (want) startRun(); else songErinnern(); return; }
     let b = built[d.id];
     if (!b) { const t = buildMap(d.endless ? { ...d, seed: G.seed, lazy: true } : d); if (t.endless) await run(t.endless.fillG()); await tick(.08); b = { T: t, bot: await run(runBotG(t, {}, d.endless ? 40 : 200)) }; if (!d.endless) built[d.id] = b; }
-    T = b.T; bot = b.bot; clearGhosts(); G.spare = null; await R.load(T, d.id, tick, run); if (!G.primed) { G.primed = 1; resize(); const t0 = performance.now(), log = G.primeLog = []; await R.prime(async id => { log.push(id + ' ' + (performance.now() - t0 | 0)); await nap(); }); alive(); }
+    T = b.T; bot = b.bot; clearGhosts(); G.spare = null; await R.load(T, d.id, tick, run); if (!G.primed) { G.primed = 1; resize(); const t0 = performance.now(), log = G.primeLog = []; let pn = 0; await R.prime(async id => { ladBalken(.85 + .14 * (1 - .8 ** ++pn), 'Gleich geht es los'); log.push(id + ' ' + (performance.now() - t0 | 0)); await nap(); }); alive(); }
   } catch (e) { if (e === 'abbruch') return; throw e; }
   if (G.lateQ) { G.lateQ = 0; R.setQuality(Store.d.set.quality); }
   busy(1); G.attT = START[d.id]; G.ease = 0; G.reveal = 4; const want = G.want; if ($('#menu').hidden) { G.mode = 'menu'; menuRun(); } else showMenu(); if (want) startRun();
@@ -4489,7 +4582,7 @@ function bindUI() {
   const nm = $('#name'); nm.value = Store.d.name; nm.oninput = () => { Store.d.name = nm.value.trim().slice(0, 16); Store.save(); }; apply();
   const lk = v => { s.look = v; Store.save(); $('#looksel').value = v; $('#settings [data-k=look]').value = v; $('#looktxt').textContent = LOOKS[TUNLOOK[v]][2]; }; $('#looksel').onchange = e => { A.start(); A.play('ui'); lk(e.target.value); e.target.blur(); }; $('#settings [data-k=look]').addEventListener('change', e => { lk(e.target.value); });
   $('#stsel').onchange = e => { A.start(); A.play('ui'); Store.d.stufe = +e.target.value; Store.save(); G.rival = 'auto'; e.target.blur(); if (G.song) tunNeu(); else drawMenu(); };
-  songUI(); quizUI(); mausUI(); partyUI(); $('#fauf').hidden = true; touchUI(); steuerZeigen(); nameFragen();
+  songUI(); quizUI(); mausUI(); partyUI(); freundeUI(); touchUI(); kontoUI(); steuerZeigen();
   // Eingabe
   addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' && e.target.type === 'text') return; const k = e.code; if (k === 'KeyP' && !e.repeat && !e.ctrlKey && G.tn && !G.tn.cali && ['play', 'menu', 'pause'].includes(G.mode)) { steuerSetzen(s.steuer === 'maus' ? 'ad' : 'maus', true); return; } if (G.mode === 'play') { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) || (e.ctrlKey && k !== 'KeyR')) e.preventDefault(); if (e.repeat) return; if (k === 'Space') G.press = true; G.keys[k] = true; if (k === 'KeyR') resetRun(); if (G.py) { partyTaste(k); if (k === 'Escape' && !document.pointerLockElement) pause(); return; } if (k === 'KeyE' && S && !S.done) { if (S.cp && !T.endless) respawn(); else resetRun(); } if (k === 'KeyF') G.insp = R.time; if (k === 'KeyH') hint(); if (k === 'Escape' && !document.pointerLockElement) pause(); return; }
@@ -4511,18 +4604,23 @@ async function boot() {
   // Endlosstrecken werden seit Version 2 anders gebaut: alte Weiten bleiben, die alten Ghosts passen nicht mehr
   const v2 = () => { if ((Store.d.v || 1) < 2) { for (const r of Store.runs('perigaeum')) delete r.g; Store.d.v = 2; Store.save(); } };
   v2();
+  // Ein zweites Fenster hat gespeichert: Stand übernehmen, sonst überschreibt der nächste eigene Lauf Freunde und Taler. Einstellungen bleiben je Fenster.
+  addEventListener('storage', e => { if (e.key !== Store.key || !e.newValue) return; try { const { set, ...j } = JSON.parse(e.newValue); if (!j.maps || !koEcht(j)) return; Object.assign(Store.d, j); frMalen(); if (G.mode === 'menu' && !$('#menu').hidden) drawMenu(); } catch { } });
   // Läufe von einer anderen lokalen Adresse dazuholen, ohne doppelte
   if (LOCAL) fetch('/bestenliste').then(r => r.ok ? r.json() : null).then(j => { let n = 0; for (const m of ALL) if (!m.party) for (const r of (j && j.runs && j.runs[m.id]) || []) { const L = Store.runs(m.id); if (L.some(q => q.d === r.d)) continue; if (m.endless && !m.tunnel) delete r.g; L.push(r); L.sort(m.endless ? (a, b) => b.m - a.m : (a, b) => a.t - b.t); L.length = Math.min(L.length, 10); n++; } if (n) { Store.save(); if (G.mode === 'menu' || G.mode === 'load') drawMenu(); } }).catch(() => { });
   for (const m of ALL) if (SHOTS[m.id]) { const p = el('img'); p.alt = ''; p.dataset.id = m.id; p.src = SHOTS[m.id]; $('#shot').append(p); p.decode().catch(() => { }); }
   bindUI(); choose(0);
-  try { await paint(); const r = new Renderer($('#view')); r.setQuality(Store.d.set.quality); if (Store.d.set.res !== 'auto') r.scale = +Store.d.set.res; await r.warm(nap); R = r; }
-  catch (e) { console.error(e); $('#veil').className = 'on'; $('#ltxt').textContent = String(e.message) === 'webgl2' ? 'Dieser Browser bietet kein WebGL 2 mit Gleitkomma-Bildern. Bitte Chrome, Edge oder Firefox mit eingeschalteter Hardwarebeschleunigung nutzen.' : 'Die Grafik konnte nicht starten: ' + String(e.message || e).slice(0, 300); $('#veil').className = 'on err'; return; }
-  requestAnimationFrame(onFrame); const w = G.want, p = loadMap(G.map); G.want = w; await p;
+  try { await paint(); const r = new Renderer($('#view')); r.setQuality(Store.d.set.quality); if (Store.d.set.res !== 'auto') r.scale = +Store.d.set.res; let n = 0; ladBalken(.2, 'Grafik wird vorbereitet'); await r.warm(async () => { ladBalken(.2 + .25 * (1 - .93 ** ++n)); await nap(); }); R = r; ladBalken(.45, 'Strecke wird gebaut'); }
+  catch (e) { console.error(e); ladFertig(true); $('#veil').className = 'on'; $('#ltxt').textContent = String(e.message) === 'webgl2' ? 'Dieser Browser bietet kein WebGL 2 mit Gleitkomma-Bildern. Bitte Chrome, Edge oder Firefox mit eingeschalteter Hardwarebeschleunigung nutzen.' : 'Die Grafik konnte nicht starten: ' + String(e.message || e).slice(0, 300); $('#veil').className = 'on err'; return; }
+  requestAnimationFrame(onFrame); const w = G.want, p = loadMap(G.map); G.want = w; try { await p; } finally { ladFertig(); nameFragen(); }
 }
-window.KANTE = { TC, FR, frD, frMein, frLink, frLesen, frDazu, frEinladen, frAnnehmen, frBei, frReden, frAngebot, frPost, frSiegel, frMalen, get TOUCH() { return TOUCH; }, stufFrei, tunBegin, PartyNetz, codeLesen, codePacken, partyStart, partyBau, partyDemo, partyFrame, partyNach, partyHud, rennTick, rennZeit, rang, schiessen, nutzen, rempeln, kaufen, pset, mitspieler, garderobe, gardTab, lobbyAuf, partyTutorial, ladenMalen, partyErgebnis, partyHin, laufTreffer, LaufKarte, PARTY, STUFEN, stufe, quizLesen, quizText, QuizCourse, QUIZBSP, tunStep, newTun, quizBot, songAnalyse, songLesen, songWahl, songListe, SONGS, tippTakt, ytAnalyse, taktKern, ALL, tunTick, get A() { return A; }, G, skip(s) { for (let i = 0; i < s * 128 && S && G.mode === 'play'; i++) { if (G.dead) respawn(); if (T.endless) T.endless.update(S.idx, 3); step(); } G.cut = 2; }, get S() { return S; }, get T() { return T; }, get R() { return R; }, get bot() { return bot; }, startRun, loadMap, Store, begin, THEMES, MAPS };
+document.documentElement.dataset.an = 1;   // das Skript läuft
+// Zugriff von außen gibt es nur auf dem eigenen Rechner, für Tests. Online kommt die Konsole nicht an den Spielstand.
+if (LOCAL) window.KANTE = { LAD, startZeit, koHash, koText, koLesen, koNehmen, TC, FR, frD, frMein, frLink, frLesen, frDazu, frEinladen, frAnnehmen, frBei, frInfo, frReden, frAngebot, frPost, frSiegel, frMalen, get TOUCH() { return TOUCH; }, stufFrei, tunBegin, PartyNetz, codeLesen, codePacken, partyStart, partyBau, partyDemo, partyFrame, partyNach, partyHud, rennTick, rennZeit, rang, schiessen, nutzen, rempeln, kaufen, pset, mitspieler, garderobe, gardTab, lobbyAuf, partyTutorial, ladenMalen, partyErgebnis, partyHin, laufTreffer, LaufKarte, PARTY, STUFEN, stufe, quizLesen, quizText, QuizCourse, QUIZBSP, tunStep, newTun, quizBot, songAnalyse, songLesen, songWahl, songListe, SONGS, tippTakt, ytAnalyse, taktKern, ALL, tunTick, get A() { return A; }, G, skip(s) { for (let i = 0; i < s * 128 && S && G.mode === 'play'; i++) { if (G.dead) respawn(); if (T.endless) T.endless.update(S.idx, 3); step(); } G.cut = 2; }, get S() { return S; }, get T() { return T; }, get R() { return R; }, get bot() { return bot; }, startRun, loadMap, Store, begin, THEMES, MAPS };
 boot();
 
 })();
 </script>
+<script>if(!document.documentElement.dataset.an){var b=document.getElementById("btxt");b.textContent="Dein Browser kann das Spiel nicht starten. Bitte nimm eine aktuelle Fassung von Chrome, Edge, Firefox oder Safari.";document.getElementById("bl").style.display="none"}</script>
 </body>
 </html>
