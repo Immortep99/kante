@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tvPR9spi7nrqi+hU6Wy0gzAJfhIUqrFeDsSexDCefHs='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HcmEbSGF1TXfXjkGMWKblAOC/iBUWD/T/EdwzWI3rUA='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -69,9 +69,13 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
 .skin canvas{width:100%;height:auto}.skin span{color:#ffd666;font-size:14px}
 .skin.an{border-color:var(--akz)}
 .reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#code{font-size:26px;font-weight:800;letter-spacing:.1em;user-select:text;-webkit-user-select:text}
-.fz{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 0;border-top:1px solid #252d45}
-.fz .klein{margin-right:auto}
+#fbox,.fk-teil{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.fk-teil,.fk-teil>div{width:100%}
+.fk-k{background:#1b2133;border:1px solid #2b3450;border-radius:10px;padding:7px 14px;font-weight:700}.fk-k:hover{border-color:var(--akz)}
+.fk-haupt{background:linear-gradient(90deg,var(--akz),#6d8bff);border-color:transparent}.fk-leise{font-size:13px;color:var(--dim)}
+.fk-klein{font-size:12px;color:var(--dim)}.fk-warn{color:#ffb35c}.fk-meld{color:var(--akz2)}
+.fk-z{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.fk-teil .fk-z input{flex:1;min-width:200px}
+.fk-f{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid #252d45}
+.fk-n{margin-right:auto}.fk-n span{display:block}.fk-n b:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a4460;margin-right:8px}.fk-f.da .fk-n b:before{background:#4ade80}
 @media (max-width:860px){
  body{overflow:auto;height:auto;min-height:100dvh}
  #start,#spiel{height:auto;min-height:100dvh}
@@ -92,7 +96,7 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
     <h1><b>100</b> Games</h1>
     <span class="muenzen" id="muenzen"></span>
     <button class="knopf" data-auf="laden">🎨 Skins</button>
-    <button class="knopf" data-auf="freunde">👥 Freunde</button>
+    <button class="knopf" data-auf="freunde">👥 Freunde<span id="fzahl"></span></button>
     <button class="knopf" data-auf="einstellungen">⚙ Ton</button>
   </header>
   <div class="zwei">
@@ -137,14 +141,7 @@ h1 b{background:linear-gradient(90deg,var(--akz),var(--akz2));-webkit-background
 
 <div class="fenster" id="freunde" hidden><div class="kasten">
   <div class="reihe"><h2 style="margin-right:auto">Freunde</h2><button class="knopf" data-zu>Schließen</button></div>
-  <label class="reihe">Dein Name <input id="name" maxlength="16" autocomplete="off"></label>
-  <div class="reihe"><span class="klein">DEIN CODE</span><span id="code"></span><button class="knopf" id="kopieren">Einladungslink kopieren</button></div>
-  <div class="reihe"><input id="fcode" placeholder="Code oder Link deines Freundes" style="flex:1;min-width:200px" autocomplete="off"><button class="knopf" id="dazu">Hinzufügen</button></div>
-  <p class="klein" id="fmeldung"></p>
-  <div id="anfragen"></div>
-  <div id="fliste"></div>
-  <p class="klein" id="dienst"></p>
-  <p class="klein">Ihr tragt euch gegenseitig ein. Die Verbindung geht direkt von Browser zu Browser; vermittelt wird sie über den freien Dienst PeerJS. Deine Freunde sehen deinen Namen und deine Bestwerte, und wie bei jeder direkten Verbindung deine Internetadresse.</p>
+  <div id="fbox"></div>
 </div></div>
 
 <div class="fenster" id="einstellungen" hidden><div class="kasten" style="width:min(420px,100%)">
@@ -841,22 +838,23 @@ class Schaumschlacht {
   }
 }
 
-// ───────────────────────── Schluckloch: ein hungriges Loch räumt die Hafeninsel leer ─────────────────────────
-const LOCH_KIPP = .74, LOCH_RASTER = 300, LOCH_STRASSE = 84, LOCH_BLOECKE = 6, LOCH_WELT = LOCH_RASTER * LOCH_BLOECKE + LOCH_STRASSE, LOCH_ZEIT = 120, LOCH_START = 21;
+// ───────────────────────── Sinkhole: ein hungriges Loch räumt die Inselstadt leer ─────────────────────────
+const LOCH_KIPP = .74, LOCH_RASTER = 300, LOCH_STRASSE = 84, LOCH_BLOECKE = 10, LOCH_WELT = LOCH_RASTER * LOCH_BLOECKE + LOCH_STRASSE, LOCH_ZEIT = 120, LOCH_START = 21;
 // r = Radius am Boden (muss ins Loch passen), v = Punkte und Wachstum
 const LOCH_DINGE = {
   poller: { r: 5, v: 1, name: 'Poller' }, mensch: { r: 7, v: 2, name: 'Spaziergänger' }, laterne: { r: 9, v: 3, name: 'Laternen' }, kiste: { r: 11, v: 3, name: 'Kisten' },
   bank: { r: 14, v: 4, name: 'Bänke' }, busch: { r: 17, v: 5, name: 'Büsche' }, baum: { r: 22, v: 8, name: 'Bäume' }, auto: { r: 27, v: 12, name: 'Autos' },
-  stand: { r: 32, v: 18, name: 'Marktstände' }, haus: { r: 44, v: 40, name: 'Häuser' }, turm: { r: 62, v: 110, name: 'Hochhäuser' }
+  stand: { r: 32, v: 18, name: 'Marktstände' }, bus: { r: 38, v: 28, name: 'Busse' }, haus: { r: 44, v: 40, name: 'Häuser' }, kran: { r: 52, v: 70, name: 'Kräne' }, turm: { r: 62, v: 110, name: 'Hochhäuser' }
 };
 const LOCH_ARTEN = Object.keys(LOCH_DINGE);
-const LOCH_GEGNER = [['Gullinchen', '#fb7185'], ['Kellergeist', '#a78bfa'], ['Baugrube', '#fbbf24'], ['Mampfred', '#4ade80'], ['Tiefgarage', '#38bdf8'], ['Schlundine', '#f472b6']];
-const lochBilder = new Map();
-// Fertige Bilder in doppelter Auflösung; Fußpunkt liegt bei (80, 170) in einem Feld von 160 × 210
-function lochBild(art, v) {
-  const key = art + v; let cv = lochBilder.get(key); if (cv) return cv;
-  cv = document.createElement('canvas'); cv.width = 320; cv.height = 420;
-  const g = cv.getContext('2d'); g.scale(2, 2); g.translate(80, 170);
+const LOCH_GEGNER = [['Abyss', '#fb7185'], ['Vortex', '#a78bfa'], ['Crater', '#fbbf24'], ['Chasm', '#4ade80'], ['Quarry', '#38bdf8'], ['Cavern', '#f472b6'], ['Maelstrom', '#fb923c'], ['Rift', '#c4b5fd'], ['Trench', '#a3e635'], ['Ravine', '#f87171'], ['Hollow', '#67e8f9']];
+const LOCH_VARIANTEN = { poller: 1, mensch: 4, laterne: 1, kiste: 1, bank: 1, busch: 2, baum: 3, auto: 8, stand: 3, bus: 4, haus: 4, kran: 2, turm: 3 };
+const LOCH_BODEN = { park: '#5fa57a', wohnen: '#86b27c', markt: '#cda98c', turm: '#8e95bd', sport: '#6fb38a', bau: '#c9a878' };
+// Spielfläche im Seitenverhältnis des Fensters: quer viel Breite, hochkant schmaler, damit die Schrift lesbar bleibt
+function lochMass(w, h) { const a = clamp(w / h || 1.6, .42, 2.4), W = Math.round(a < 1 ? 500 + (a - .42) * 650 : 877 * Math.sqrt(a)); return [W, Math.round(W / a)]; }
+// Malt ein Bild in doppelter Auflösung; Fußpunkt liegt bei (80, 170) in einem Feld von 160 × 210
+function lochMale(g, art, v) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 320, 420); g.scale(2, 2); g.translate(80, 170);
   const oval = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 6.283); g.fill(); };
   const eck = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const kasten = (w, t, h, vorn, dach) => {
@@ -874,6 +872,14 @@ function lochBild(art, v) {
     const c = ['#ef4444', '#f8fafc', '#22c1c3', '#facc15'][v % 4], quer = v < 4; g.fillStyle = 'rgba(10,14,40,.3)';
     if (quer) { g.beginPath(); g.roundRect(-26, -10, 56, 23, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-27, -15, 54, 23, 6); g.fill(); eck(-27, 1, 54, 2, 'rgba(0,0,0,.25)'); g.fillStyle = '#1e2a4d'; g.beginPath(); g.roundRect(-15, -23, 29, 18, 5); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-13, -25, 25, 11, 4); g.fill(); oval(-15, 8, 5, 5, '#141a30'); oval(15, 8, 5, 5, '#141a30'); }
     else { g.beginPath(); g.roundRect(-11, -20, 28, 45, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-14, -26, 28, 46, 7); g.fill(); g.fillStyle = '#1e2a4d'; g.beginPath(); g.roundRect(-11, -20, 22, 29, 5); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-10, -18, 20, 17, 4); g.fill(); eck(-11, 15, 6, 3, '#fff3c4'); eck(5, 15, 6, 3, '#fff3c4'); }
+  } else if (art === 'bus') {
+    const c = ['#f59e0b', '#e11d48'][v % 2]; g.fillStyle = 'rgba(10,14,40,.3)';
+    if (v < 2) { g.beginPath(); g.roundRect(-42, -12, 90, 29, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-44, -30, 88, 42, 6); g.fill(); eck(-44, 4, 88, 3, 'rgba(0,0,0,.25)'); for (let i = 0; i < 6; i++) eck(-39 + i * 13.4, -11, 11, 11, '#1e2a4d'); eck(-40, -27, 80, 12, 'rgba(255,255,255,.28)'); oval(-26, 12, 6, 6, '#141a30'); oval(26, 12, 6, 6, '#141a30'); }
+    else { g.beginPath(); g.roundRect(-14, -34, 36, 74, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(-18, -48, 36, 82, 6); g.fill(); eck(-13, -42, 26, 52, 'rgba(255,255,255,.28)'); eck(-14, 15, 28, 11, '#1e2a4d'); eck(-15, 29, 7, 3, '#fff3c4'); eck(8, 29, 7, 3, '#fff3c4'); }
+  } else if (art === 'kran') {
+    const s = v % 2 ? -1 : 1, u = kasten(60, 50, 12, '#8b8fa8', '#b9bdd2'); eck(-7, u - 150, 14, 146, '#f2b21d');
+    g.strokeStyle = '#a86f0c'; g.lineWidth = 1.6; g.beginPath(); for (let y = 0; y < 10; y++) { g.moveTo(-6, u - 6 - y * 14); g.lineTo(6, u - 20 - y * 14); } g.stroke();
+    eck(s > 0 ? -34 : -72, u - 158, 106, 9, '#ffc93c'); eck(s > 0 ? -36 : 18, u - 152, 18, 16, '#5b6285'); eck(-9, u - 148, 18, 14, '#1e2a4d'); g.beginPath(); g.moveTo(58 * s, u - 150); g.lineTo(58 * s, u - 92); g.stroke(); eck(58 * s - 9, u - 92, 18, 10, '#c0553a');
   } else if (art === 'stand') {
     const c = ['#f43f5e', '#0ea5e9', '#22c55e'][v % 3], u = kasten(50, 36, 24, '#4a3350', '#fff'); eck(-22, u - 13, 44, 4, '#f59e0b');
     for (let i = 0; i < 5; i++) { eck(-27 + i * 10.8, -u - 28, 10.8, u * 2 + 8, i % 2 ? '#fff7ed' : c); oval(-21.6 + i * 10.8, u - 20, 5.4, 4, i % 2 ? '#fff7ed' : c); }
@@ -889,50 +895,90 @@ function lochBild(art, v) {
       eck(-6, u - 19, 12, 19, '#5a3b34'); for (const x of [-25, 13]) { eck(x, u - 25, 12, 12, '#fff'); eck(x + 1.5, u - 23.5, 9, 9, '#ffd977'); }
     }
   }
-  lochBilder.set(key, cv); return cv;
+}
+// Alle Bilder eng beschnitten auf einem Blatt, alle Blocksorten als Bodenkacheln; dazu jeweils halbe Größe für weites Herauszoomen
+let lochBlatt = null;
+function lochHalb(cv) { const h = document.createElement('canvas'); h.width = cv.width / 2; h.height = cv.height / 2; const g = h.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, h.width, h.height); return h; }
+function lochVorrat() {
+  if (lochBlatt) return lochBlatt;
+  const tmp = document.createElement('canvas'); tmp.width = 320; tmp.height = 420; const tg = tmp.getContext('2d', { willReadFrequently: true });
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 2048; const g = cv.getContext('2d'), teile = {}; let px = 4, py = 4, zeile = 0;
+  for (const art of LOCH_ARTEN.slice().reverse()) for (let v = 0; v < LOCH_VARIANTEN[art]; v++) {
+    lochMale(tg, art, v); const p = tg.getImageData(0, 0, 320, 420).data; let a = 320, b = 420, c = 0, d = 0;
+    for (let i = 3, k = 0; i < p.length; i += 4, k++) if (p[i]) { const x = k % 320, y = k / 320 | 0; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; d = y; }
+    a &= ~1; b &= ~1; const w = (c - a + 2) & ~1, h = (d - b + 2) & ~1;
+    if (px + w + 4 > 1024) { px = 4; py += zeile + 4; zeile = 0; }
+    g.drawImage(tmp, a, b, w, h, px, py, w, h); teile[art + v] = { x: px, y: py, w, h, ox: a / 2 - 80, oy: b / 2 - 170 }; px += w + 4; zeile = Math.max(zeile, h);
+  }
+  const boden = {}, K = LOCH_KIPP, hoch = LOCH_RASTER * K;
+  for (const art in LOCH_BODEN) {
+    const b = document.createElement('canvas'); b.width = LOCH_RASTER * 2; b.height = hoch * 2; const q = b.getContext('2d'); q.scale(2, 2);
+    q.fillStyle = '#4a527a'; q.fillRect(0, 0, LOCH_RASTER, hoch); q.fillStyle = 'rgba(255,236,170,.5)';
+    for (let i = 0; i < 7; i++) { q.fillRect(92 + i * 30, 42 * K - 1, 14, 2.5); q.fillRect(41, (92 + i * 30) * K, 2.5, 14 * K); }
+    q.fillStyle = 'rgba(255,255,255,.3)'; for (let i = 0; i < 6; i++) { q.fillRect(87, (6 + i * 13) * K, 14, 6 * K); q.fillRect(6 + i * 13, 87 * K, 6, 14 * K); }
+    const platte = (x, y, w, h, r, c) => { q.fillStyle = c; q.beginPath(); q.roundRect(x, y, w, h, r); q.fill(); };
+    for (const o of [-hoch, 0]) { platte(84, 84 * K + 4 + o, 216, 216 * K, 12, '#343b60'); platte(84, 84 * K + o, 216, 216 * K, 12, '#a9afd0'); platte(106, 106 * K + o, 172, 172 * K, 8, LOCH_BODEN[art]); }
+    const mx = 192, my = 192 * K;
+    if (art === 'park') { q.fillStyle = 'rgba(255,240,200,.35)'; q.fillRect(mx - 86, my - 5, 172, 10); q.fillRect(mx - 6, my - 86 * K, 12, 172 * K); q.fillStyle = '#dfe6f5'; q.beginPath(); q.ellipse(mx, my, 21, 15, 0, 0, 6.283); q.fill(); q.fillStyle = '#4bb3d4'; q.beginPath(); q.ellipse(mx, my, 17, 12, 0, 0, 6.283); q.fill(); }
+    if (art === 'sport') { q.strokeStyle = 'rgba(255,255,255,.8)'; q.lineWidth = 2; q.strokeRect(mx - 64, my - 40, 128, 80); q.beginPath(); q.moveTo(mx, my - 40); q.lineTo(mx, my + 40); q.moveTo(mx + 18, my); q.ellipse(mx, my, 18, 13, 0, 0, 6.283); q.stroke(); q.strokeRect(mx - 64, my - 18, 18, 36); q.strokeRect(mx + 46, my - 18, 18, 36); }
+    if (art === 'bau') { q.fillStyle = 'rgba(110,74,44,.35)'; for (const [x, y, w] of [[-50, -34, 26], [44, 30, 30], [-34, 36, 20], [52, -32, 18]]) { q.beginPath(); q.ellipse(mx + x, my + y, w, w * .55, 0, 0, 6.283); q.fill(); } }
+    boden[art] = [b, lochHalb(b)];
+  }
+  return lochBlatt = { teile, blatt: [cv, lochHalb(cv)], boden };
 }
 
 class Schluckloch {
   constructor(env) {
-    this.env = env; this.W = 600; this.H = 700; this.over = false; this.score = 0; this.endeText = '';
+    this.env = env; const c = document.querySelector(env.demo ? '#demo' : '#feld')?.getBoundingClientRect(), da = c && c.width > 50 && c.height > 50;
+    [this.W, this.H] = da ? lochMass(c.width, c.height) : lochMass(innerWidth, innerHeight); this.vorrat = lochVorrat(); this.over = false; this.score = 0; this.endeText = '';
     this.tasten = { l: 0, r: 0, o: 0, u: 0 }; this.beginn();
   }
   beginn() {
-    this.fx = new Effekte(); this.zeit = LOCH_ZEIT; this.t = 0; this.score = 0; this.maus = null; this.lustArt = null; this.lustZeit = 12; this.tonSperre = 0; this.zoom = 1.5; this.stadt();
-    const platz = [[1, 1], [3, 1], [5, 2], [5, 5], [2, 5], [1, 3]], namen = LOCH_GEGNER.slice().sort(() => Math.random() - .5);
+    this.fx = new Effekte(); this.zeit = LOCH_ZEIT; this.t = 0; this.score = 0; this.maus = null; this.lustArt = null; this.lustZeit = 12; this.tonSperre = 0; this.stadt();
+    const platz = [[5, 5], [1, 1], [5, 1], [9, 1], [3, 3], [7, 3], [1, 5], [9, 5], [3, 8], [7, 8], [1, 9], [9, 9]], namen = LOCH_GEGNER.slice().sort(() => Math.random() - .5);
     this.loecher = platz.map(([a, b], i) => ({
       x: a * LOCH_RASTER + 42, y: b * LOCH_RASTER + 42, vx: 0, vy: 0, masse: 0, R: LOCH_START, punkte: 0, tot: 0, schutz: 3, denk: 0, zx: 0, zy: 0,
-      name: i ? namen[i - 1][0] : 'Du', farbe: i ? namen[i - 1][1] : '#7dfce0', tempo: i ? .74 + i * .025 : 1, ich: !i
+      name: i ? namen[i - 1][0] : 'Du', farbe: i ? namen[i - 1][1] : '#7dfce0', tempo: i ? .74 + i * .014 : 1, ich: !i
     }));
-    this.ich = this.loecher[0]; this.rang = this.loecher.slice(); this.kamX = this.ich.x; this.kamY = this.ich.y; this.stufe = this.passt(this.ich);
-    this.fx.text(300, 250, 'FUTTERZEIT!', '#ffe066', 42);
+    this.ich = this.loecher[0]; this.rang = this.loecher.slice(); this.zoom = this.zielZoom(); [this.kamX, this.kamY] = this.zielKam(); this.stufe = this.passt(this.ich);
+    this.fx.text(this.W / 2, this.H * .34, 'FUTTERZEIT!', '#ffe066', 42);
   }
   stadt() {
     this.dinge = []; this.bloecke = [];
-    const setz = (art, x, y, v = rnd(12), mehr) => { const d = { art, x, y, v, r: LOCH_DINGE[art].r, fall: 0, weg: 0, ...mehr }; d.sx = x; d.sy = y; this.dinge.push(d); };
+    const setz = (art, x, y, v, mehr) => { const d = { art, x, y, v, r: LOCH_DINGE[art].r, fall: 0, weg: 0, b: this.vorrat.teile[art + v], ...mehr }; d.sx = x; d.sy = y; this.dinge.push(d); };
     for (let by = 0; by < LOCH_BLOECKE; by++) for (let bx = 0; bx < LOCH_BLOECKE; bx++) {
-      const x = bx * LOCH_RASTER + LOCH_STRASSE + 108, y = by * LOCH_RASTER + LOCH_STRASSE + 108, art = ['wohnen', 'park', 'markt', 'turm', 'wohnen', 'park'][(bx + by * 2 + (by > 2 ? 1 : 0)) % 6];
-      this.bloecke.push({ x, y, art });
+      const x = bx * LOCH_RASTER + LOCH_STRASSE + 108, y = by * LOCH_RASTER + LOCH_STRASSE + 108, art = ['wohnen', 'park', 'markt', 'turm', 'wohnen', 'bau', 'park', 'sport'][(bx * 3 + by * 5) % 8];
+      this.bloecke.push(art);
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         setz('laterne', x + a * 98, y + b * 98, 0);
         if (art === 'wohnen') setz('haus', x + a * 46, y + b * 46, rnd(4));
         if (art === 'park') { setz('baum', x + a * 62, y + b * 58, rnd(3)); setz('busch', x + a * 28, y + b * 66, rnd(2)); setz('bank', x + a * 24, y + b * 24, 0); }
         if (art === 'markt') { setz('stand', x + a * 48, y + b * 46, rnd(3)); setz('kiste', x + a * 14, y + b * 78, 0); setz('kiste', x + a * 84, y + b * 14, 0); }
+        if (art === 'sport') { setz('baum', x + a * 78, y + b * 74, rnd(3)); setz('bank', x + a * 34, y + b * 70, 0); setz('mensch', x + a * (15 + rnd(40)), y + b * (10 + rnd(35)), rnd(4)); }
+        if (art === 'bau') { setz('kiste', x + a * 74, y + b * 66, 0); setz('kiste', x + a * 52, y + b * 72, 0); setz('kiste', x + a * 76, y + b * 34, 0); setz('poller', x + a * 30, y + b * 76, 0); }
         if (art === 'turm') { setz('busch', x + a * 78, y + b * 72, rnd(2)); setz('kiste', x + a * 78, y + b * 40, 0); }
       }
       if (art === 'turm') setz('turm', x, y, rnd(3));
+      if (art === 'bau') setz('kran', x, y, rnd(2));
       if (art === 'markt') setz('baum', x, y, rnd(3));
       for (let i = -2; i <= 2; i++) { setz('poller', x + i * 34, y + 102, 0); if (i) setz('poller', x - 102, y + i * 34, 0); }
       for (let i = 0; i < 3; i++) { const quer = rnd(2); setz('mensch', x + (quer ? rnd(160) - 80 : 94), y + (quer ? 92 : rnd(160) - 80), rnd(4), { quer, tempo: (rnd(2) ? 1 : -1) * (12 + rnd(14)), von: (quer ? x : y) - 90, bis: (quer ? x : y) + 90 }); }
     }
-    for (let i = 0; i <= LOCH_BLOECKE; i++) for (let k = 0; k < 5; k++) {
+    for (let i = 0; i <= LOCH_BLOECKE; i++) for (let k = 0; k < 8; k++) {
       const s = k % 2 ? 1 : -1, m = i * LOCH_RASTER + 42, o = 100 + k * 370 + rnd(120), f = 45 + rnd(40);
+      if (k === i % 8) { setz('bus', o, m + s * 19, rnd(2), { quer: 1, tempo: s * f, von: 50, bis: LOCH_WELT - 50, ring: 1 }); setz('bus', m - s * 19, o, 2 + rnd(2), { quer: 0, tempo: s * f, von: 50, bis: LOCH_WELT - 50, ring: 1 }); continue; }
       setz('auto', o, m + s * 19, rnd(4), { quer: 1, tempo: s * f, von: 30, bis: LOCH_WELT - 30, ring: 1 });
       if (k % 2 === 0 || i % 2) setz('auto', m - s * 19, o, 4 + rnd(4), { quer: 0, tempo: s * f, von: 30, bis: LOCH_WELT - 30, ring: 1 });
     }
   }
   passt(l) { let n = 0; while (n < LOCH_ARTEN.length && LOCH_DINGE[LOCH_ARTEN[n]].r < l.R * .92) n++; return n; }
-  bild(x, y) { return [300 + (x - this.kamX) * this.zoom, 375 + (y - this.kamY) * LOCH_KIPP * this.zoom]; }
+  // Kamera: Ausschnitt wächst mit dem Loch und bleibt möglichst auf der Insel
+  zielZoom() { return Math.sqrt(this.W * this.H / 770000) * (this.env.demo ? 1.25 : 1) * clamp(Math.pow(LOCH_START / this.ich.R, .32), .58, 1); }
+  zielKam() {
+    const m = (p, halb) => halb * 2 > LOCH_WELT + 240 ? LOCH_WELT / 2 : clamp(p, halb - 120, LOCH_WELT + 120 - halb);
+    return [m(this.ich.x, this.W / 2 / this.zoom), m(this.ich.y, this.H / 2 / this.zoom / LOCH_KIPP)];
+  }
+  bild(x, y) { return [this.W / 2 + (x - this.kamX) * this.zoom, this.H / 2 + (y - this.kamY) * LOCH_KIPP * this.zoom]; }
   zeig(x, y) { if (Number.isFinite(x) && Number.isFinite(y)) this.maus = [x, y]; }
   klick(x, y) { this.zeig(x, y); }
   taste(code, unten) {
@@ -960,17 +1006,17 @@ class Schluckloch {
     if (!l.ich) return;
     const [x, y] = this.bild(l.x, l.y);
     if (p > 2) this.fx.text(x + rnd(40) - 20, y - 20 - l.R * this.zoom * .6, '+' + p, p > a.v ? '#ffe066' : '#fff', clamp(15 + p * .3, 16, 38));
-    if (a.v >= 40) { this.fx.ruettel = Math.min(1, a.v / 110); this.fx.funken(x, y, '#e8d5b5', 22); }
+    if (a.v >= 40) { this.fx.ruettel = Math.min(.5, a.v / 220); this.fx.funken(x, y, '#e8d5b5', 14); }
     if (!this.env.demo && this.tonSperre <= 0) { this.tonSperre = .06; const f = 620 / Math.sqrt(a.r / 5); Ton.ton(f, .14, 'sine', .13, 0, f * .45); }
     const s = this.passt(l);
-    if (s > this.stufe) { this.stufe = s; this.fx.text(300, 210, `Jetzt passen ${LOCH_DINGE[LOCH_ARTEN[s - 1]].name}!`, l.farbe, 28); this.fx.ring(x, y, l.farbe, l.R * this.zoom); if (!this.env.demo) Ton.bonus(); }
+    if (s > this.stufe) { this.stufe = s; this.fx.text(this.W / 2, this.H * .3, `Jetzt passen ${LOCH_DINGE[LOCH_ARTEN[s - 1]].name}!`, l.farbe, 28); this.fx.ring(x, y, l.farbe, l.R * this.zoom); if (!this.env.demo) Ton.bonus(); }
   }
   schluckLoch(g, k) {
     const p = 30 + Math.round(k.masse * .25); g.punkte += p; this.wachse(g, 10 + k.masse * .2);
     k.tot = 3; k.vx = k.vy = 0; const [x, y] = this.bild(k.x, k.y);
-    if (g.ich || k.ich) { this.fx.funken(x, y, k.farbe, 40, 260); this.fx.ruettel = 1; if (!this.env.demo) g.ich ? Ton.bonus() : Ton.weg(); }
+    if (g.ich || k.ich) { this.fx.funken(x, y, k.farbe, 24, 200); this.fx.ruettel = .6; if (!this.env.demo) g.ich ? Ton.bonus() : Ton.weg(); }
     if (g.ich) this.fx.text(x, y - 40, `${k.name} verschluckt! +${p}`, '#ffe066', 24);
-    if (k.ich) this.fx.text(300, 300, `${g.name} hat dich verschluckt`, '#ff8f8f', 26);
+    if (k.ich) this.fx.text(this.W / 2, this.H * .42, `${g.name} hat dich verschluckt`, '#ff8f8f', 26);
   }
   zurueck(l) {
     let best = -1;
@@ -988,14 +1034,14 @@ class Schluckloch {
   }
   ordne() { this.rang.sort((a, b) => b.punkte - a.punkte); this.score = this.ich.punkte; }
   update(dt) {
-    dt = Math.min(dt, 1 / 30); this.fx.step(dt); if (this.over) return;
+    dt = Math.min(dt, .05); this.fx.step(dt); if (this.over) return;
     this.t += dt; this.zeit -= dt; this.tonSperre -= dt;
     if (this.zeit <= 0) { this.zeit = 0; return this.schluss(); }
     if (!this.env.demo && this.zeit < 10 && Math.ceil(this.zeit) !== Math.ceil(this.zeit + dt)) Ton.klick();
     // Heißhunger: eine Sorte zählt zeitweise dreifach
     if ((this.lustZeit -= dt) <= 0) {
       if (this.lustArt) { this.lustArt = null; this.lustZeit = 10; }
-      else { const n = clamp(this.passt(this.ich), 3, LOCH_ARTEN.length); this.lustArt = LOCH_ARTEN[n - 1 - rnd(3)]; this.lustZeit = 12; this.fx.text(300, 170, `Heißhunger: ${LOCH_DINGE[this.lustArt].name} ×3`, '#ffe066', 28); if (!this.env.demo) Ton.ton(740, .2, 'sine', .12); }
+      else { const n = clamp(this.passt(this.ich), 3, LOCH_ARTEN.length); this.lustArt = LOCH_ARTEN[n - 1 - rnd(3)]; this.lustZeit = 12; this.fx.text(this.W / 2, this.H * .25, `Heißhunger: ${LOCH_DINGE[this.lustArt].name} ×3`, '#ffe066', 28); if (!this.env.demo) Ton.ton(740, .2, 'sine', .12); }
     }
     for (const l of this.loecher) {
       if (l.tot) { if ((l.tot -= dt) <= 0) this.zurueck(l); continue; }
@@ -1005,17 +1051,18 @@ class Schluckloch {
         const k = this.tasten; ax = k.r - k.l; ay = k.u - k.o;
         if (!ax && !ay && this.maus) { const [x, y] = this.bild(l.x, l.y); ax = (this.maus[0] - x) / 55; ay = (this.maus[1] - y) / 55 / LOCH_KIPP; if (Math.hypot(ax, ay) < .15) ax = ay = 0; }
       } else { if ((l.denk -= dt) <= 0) this.denke(l); ax = (l.zx - l.x) / 25; ay = (l.zy - l.y) / 25; }
-      const n = Math.max(1, Math.hypot(ax, ay)), v = (135 + l.R * 1.1) * l.tempo, f = Math.min(1, dt * 9);
+      const n = Math.max(1, Math.hypot(ax, ay)), v = (160 + l.R * 1.1) * l.tempo, f = 1 - Math.exp(-dt * 9);
       l.vx += (ax / n * v - l.vx) * f; l.vy += (ay / n * v - l.vy) * f;
       l.x = clamp(l.x + l.vx * dt, 10, LOCH_WELT - 10); l.y = clamp(l.y + l.vy * dt, 10, LOCH_WELT - 10);
     }
+    const rMax = Math.max(...this.loecher.map(l => l.tot ? 0 : l.R)) * .92;
     for (const d of this.dinge) {
       if (d.weg) {
         if ((d.weg -= dt) <= 0) { d.weg = 0; if (this.loecher.some(l => Math.hypot(l.x - d.sx, l.y - d.sy) < l.R + d.r + 60)) d.weg = 2; else { d.x = d.sx; d.y = d.sy; d.neu = .4; } }
         continue;
       }
       if (d.fall) {
-        d.fall += dt * (d.r > 30 ? 1.7 : 2.6); const l = d.loch, z = Math.min(1, dt * 9); d.x += (l.x - d.x) * z; d.y += (l.y - d.y) * z;
+        d.fall += dt * (d.r > 30 ? 1.7 : 2.6); const l = d.loch, z = 1 - Math.exp(-dt * 9); d.x += (l.x - d.x) * z; d.y += (l.y - d.y) * z;
         if (d.fall >= 1 || l.tot) { d.fall = 0; d.loch = null; d.weg = 28 + rnd(15); }
         continue;
       }
@@ -1024,7 +1071,7 @@ class Schluckloch {
         const a = d.quer ? 'x' : 'y'; d[a] += d.tempo * dt;
         if (d.tempo > 0 ? d[a] > d.bis : d[a] < d.von) { if (d.ring) { d[a] = d.tempo > 0 ? d.von : d.bis; d.neu = .4; } else d.tempo = -d.tempo; }
       }
-      for (const l of this.loecher) {
+      if (d.r <= rMax) for (const l of this.loecher) {
         if (l.tot || d.r > l.R * .92) continue;
         const dx = d.x - l.x, dy = d.y - l.y, w = l.R - d.r * .35; if (dx * dx + dy * dy < w * w) { this.friss(l, d); break; }
       }
@@ -1032,36 +1079,35 @@ class Schluckloch {
     for (const a of this.loecher) for (const b of this.loecher)
       if (a !== b && !a.tot && !b.tot && !b.schutz && a.R > b.R * 1.1 && Math.hypot(a.x - b.x, a.y - b.y) < a.R - b.R * .25) this.schluckLoch(a, b);
     this.ordne();
-    const i = this.ich, z = Math.min(1, dt * 6); this.zoom += (clamp(1.55 * Math.pow(LOCH_START / i.R, .55), .62, 1.55) - this.zoom) * Math.min(1, dt * 2);
-    this.kamX += (i.x - this.kamX) * z; this.kamY += (i.y - this.kamY) * z;
+    this.zoom += (this.zielZoom() - this.zoom) * (1 - Math.exp(-dt * 2));
+    const [kx, ky] = this.zielKam(), z = 1 - Math.exp(-dt * 7); this.kamX += (kx - this.kamX) * z; this.kamY += (ky - this.kamY) * z;
   }
   ding(g, d) {
-    const y = d.y * LOCH_KIPP, b = lochBild(d.art, d.v % 12);
-    if (!d.fall && !d.neu) { g.drawImage(b, d.x - 80, y - 170, 160, 210); return; }
+    const y = d.y * LOCH_KIPP, b = d.b, f = this.halb ? .5 : 1, bl = this.vorrat.blatt[this.halb];
+    if (!d.fall && !d.neu) { g.drawImage(bl, b.x * f, b.y * f, b.w * f, b.h * f, d.x + b.ox, y + b.oy, b.w / 2, b.h / 2); return; }
     const s = d.fall ? 1 - d.fall * .35 : 1 - d.neu * 2.5;
-    g.save(); g.translate(d.x, y + (d.fall ? d.fall * d.fall * (d.r * 2.4 + 30) : 0)); if (d.fall) g.rotate((d.v % 2 ? 1 : -1) * d.fall * .5); g.scale(s, s); g.drawImage(b, -80, -170, 160, 210); g.restore();
+    g.save(); g.translate(d.x, y + (d.fall ? d.fall * d.fall * (d.r * 2.4 + 30) : 0)); if (d.fall) g.rotate((d.v % 2 ? 1 : -1) * d.fall * .5); g.scale(s, s); g.drawImage(bl, b.x * f, b.y * f, b.w * f, b.h * f, b.ox, b.oy, b.w / 2, b.h / 2); g.restore();
   }
   draw(g) {
-    const K = LOCH_KIPP, Z = this.zoom, W = LOCH_WELT, sch = 'Bahnschrift, "Segoe UI", sans-serif';
-    g.save(); g.beginPath(); g.roundRect(0, 0, 600, 700, 18); g.clip();
-    g.fillStyle = '#1b4a70'; g.fillRect(0, 0, 600, 700);
+    // Fenster gedreht oder vergrößert: ab dem nächsten Bild passt die Fläche wieder genau
+    const [nw, nh] = lochMass(g.canvas.width, g.canvas.height);
+    if (Math.abs(nw - this.W) > 1 || Math.abs(nh - this.H) > 1) { if (this.maus) this.maus = [this.maus[0] * nw / this.W, this.maus[1] * nh / this.H]; this.W = nw; this.H = nh; }
+    const K = LOCH_KIPP, Z = this.zoom, W = LOCH_WELT, B = this.W, H = this.H, sch = 'Bahnschrift, "Segoe UI", sans-serif';
+    this.halb = Z * g.getTransform().a <= 1.15 ? 1 : 0;
+    g.save(); g.beginPath(); g.rect(0, 0, B, H); g.clip();
+    g.fillStyle = '#1b4a70'; g.fillRect(0, 0, B, H);
     g.save();
-    if (this.fx.ruettel && !this.over) g.translate((Math.random() - .5) * this.fx.ruettel * 10, (Math.random() - .5) * this.fx.ruettel * 10);
-    g.translate(300, 375); g.scale(Z, Z); g.translate(-this.kamX, -this.kamY * K);
-    const x0 = this.kamX - 300 / Z, x1 = this.kamX + 300 / Z, y0 = this.kamY - 375 / Z / K, y1 = this.kamY + 325 / Z / K;
-    // Insel, Straßen, Blöcke
+    if (this.fx.ruettel && !this.over) g.translate(Math.sin(this.t * 47) * this.fx.ruettel * 4, Math.cos(this.t * 39) * this.fx.ruettel * 4);
+    g.translate(B / 2, H / 2); g.scale(Z, Z); g.translate(-this.kamX, -this.kamY * K);
+    const x0 = this.kamX - B / 2 / Z, x1 = this.kamX + B / 2 / Z, y0 = this.kamY - H / 2 / Z / K, y1 = this.kamY + H / 2 / Z / K;
+    // Insel, darauf die vorgemalten Kacheln aus Straße und Block
     g.fillStyle = '#123451'; g.beginPath(); g.roundRect(-34, -34 * K + 20, W + 68, (W + 68) * K, 40); g.fill();
     g.fillStyle = '#d8bd8a'; g.beginPath(); g.roundRect(-34, -34 * K, W + 68, (W + 68) * K, 40); g.fill();
     g.fillStyle = '#4a527a'; g.fillRect(0, 0, W, W * K);
-    g.strokeStyle = 'rgba(255,236,170,.5)'; g.lineWidth = 2.5; g.setLineDash([16, 18]); g.beginPath();
-    for (let i = 0; i <= LOCH_BLOECKE; i++) { const m = i * LOCH_RASTER + 42; if (m > x0 && m < x1) { g.moveTo(m, 0); g.lineTo(m, W * K); } if (m > y0 && m < y1) { g.moveTo(0, m * K); g.lineTo(W, m * K); } }
-    g.stroke(); g.setLineDash([]);
-    for (const b of this.bloecke) {
-      if (b.x + 110 < x0 || b.x - 110 > x1 || b.y + 110 < y0 || b.y - 110 > y1) continue;
-      g.fillStyle = '#343b60'; g.beginPath(); g.roundRect(b.x - 108, (b.y - 108) * K + 4, 216, 216 * K, 12); g.fill();
-      g.fillStyle = '#a9afd0'; g.beginPath(); g.roundRect(b.x - 108, (b.y - 108) * K, 216, 216 * K, 12); g.fill();
-      g.fillStyle = { park: '#5fa57a', wohnen: '#86b27c', markt: '#cda98c', turm: '#8e95bd' }[b.art]; g.beginPath(); g.roundRect(b.x - 86, (b.y - 86) * K, 172, 172 * K, 8); g.fill();
-      if (b.art === 'park') { g.fillStyle = '#4bb3d4'; g.beginPath(); g.ellipse(b.x, b.y * K, 17, 12, 0, 0, 6.283); g.fill(); }
+    const N = LOCH_BLOECKE, C = LOCH_RASTER, q = this.halb ? 1 : 2;
+    for (let j = Math.max(0, Math.floor(y0 / C)); j <= N && j * C < y1; j++) for (let i = Math.max(0, Math.floor(x0 / C)); i <= N && i * C < x1; i++) {
+      const w = i < N ? C : LOCH_STRASSE, h = (j < N ? C : LOCH_STRASSE) * K, art = this.bloecke[Math.min(j, N - 1) * N + Math.min(i, N - 1)];
+      g.drawImage(this.vorrat.boden[art][this.halb], 0, 0, w * q, h * q, i * C, j * C * K, w, h);
     }
     // Löcher: Schacht, dann was gerade hineinfällt, bis zum vorderen Rand abgeschnitten
     const da = this.loecher.filter(l => !l.tot && l.x + l.R > x0 - 20 && l.x - l.R < x1 + 20 && l.y + l.R > y0 - 20 && l.y - l.R < y1 + 20).sort((a, b) => a.R - b.R);
@@ -1070,7 +1116,8 @@ class Schluckloch {
       g.globalAlpha = l.schutz ? .55 + Math.sin(this.t * 14) * .25 : 1;
       g.fillStyle = l.farbe; g.beginPath(); g.ellipse(l.x, y, R + 4, (R + 4) * K, 0, 0, 6.283); g.fill();
       g.globalAlpha = 1; g.fillStyle = '#4b3550'; g.beginPath(); g.ellipse(l.x, y, R, R * K, 0, 0, 6.283); g.fill();
-      g.save(); g.clip(); g.fillStyle = '#2a1c38'; g.beginPath(); g.ellipse(l.x, y + R * .16, R, R * K, 0, 0, 6.283); g.fill(); g.fillStyle = '#0a0714'; g.beginPath(); g.ellipse(l.x, y + R * .34, R, R * K, 0, 0, 6.283); g.fill(); g.restore();
+      // Schnittfläche zweier Ovale direkt als Pfad, das spart je Loch eine teure Abschneidemaske
+      for (const [s, c] of [[.16, '#2a1c38'], [.34, '#0a0714']]) { const a = Math.asin(s / 2 / K); g.fillStyle = c; g.beginPath(); g.ellipse(l.x, y, R, R * K, 0, a, Math.PI - a); g.ellipse(l.x, y + R * s, R, R * K, 0, Math.PI + a, 6.2832 - a); g.fill(); }
     }
     for (const l of da) {
       let offen = false;
@@ -1080,32 +1127,36 @@ class Schluckloch {
       }
       if (offen) g.restore();
     }
-    const sicht = this.dinge.filter(d => !d.weg && !d.fall && d.x > x0 - 70 && d.x < x1 + 70 && d.y > y0 - 50 && d.y < y1 + 200).sort((a, b) => a.y - b.y);
+    this.dinge.sort((a, b) => a.y - b.y); const sicht = this.dinge.filter(d => !d.weg && !d.fall && d.x > x0 - 70 && d.x < x1 + 70 && d.y > y0 - 50 && d.y < y1 + 200);
     for (const d of sicht) this.ding(g, d);
     if (this.lustArt) {
-      g.fillStyle = '#ffe066'; g.beginPath(); const h = { turm: 160, haus: 75, baum: 60, laterne: 58, stand: 56 }[this.lustArt] || 36, w = Math.sin(this.t * 7) * 4;
+      g.fillStyle = '#ffe066'; g.beginPath(); const h = { turm: 160, haus: 75, baum: 60, laterne: 58, stand: 56, bus: 46, kran: 172 }[this.lustArt] || 36, w = Math.sin(this.t * 7) * 4;
       for (const d of sicht) if (d.art === this.lustArt) { const y = d.y * K - h + w; g.moveTo(d.x - 7, y - 10); g.lineTo(d.x + 7, y - 10); g.lineTo(d.x, y); }
       g.fill();
     }
     // Umriss und Name liegen über den Häusern, damit man jedes Loch findet
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    for (const l of da) { g.globalAlpha = .75; g.strokeStyle = l.farbe; g.lineWidth = 2.5 / Z; g.beginPath(); g.ellipse(l.x, l.y * K, l.R + 3, (l.R + 3) * K, 0, 0, 6.283); g.stroke(); }
+    g.globalAlpha = 1; g.restore();
+    // Namen in fester Schriftgröße: mitzoomende Größen müssten in jedem Bild neu gerastert werden
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `700 15px ${sch}`; g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,30,.75)';
     for (const l of da) {
-      const gefahr = !l.ich && l.R > this.ich.R * 1.1;
-      g.globalAlpha = .75; g.strokeStyle = l.farbe; g.lineWidth = 2.5 / Z; g.beginPath(); g.ellipse(l.x, l.y * K, l.R + 3, (l.R + 3) * K, 0, 0, 6.283); g.stroke(); g.globalAlpha = 1;
-      g.font = `700 ${15 / Z}px ${sch}`; g.lineWidth = 4 / Z; g.strokeStyle = 'rgba(8,10,30,.75)'; const s = (gefahr ? '⚠ ' : '') + l.name, y = (l.y + l.R) * K + 15 / Z; g.strokeText(s, l.x, y); g.fillStyle = gefahr ? '#ffb4a8' : '#fff'; g.fillText(s, l.x, y);
+      const gefahr = !l.ich && l.R > this.ich.R * 1.1, s = (gefahr ? '⚠ ' : '') + l.name, [x, y] = this.bild(l.x, l.y + l.R);
+      g.strokeText(s, x, y + 15); g.fillStyle = gefahr ? '#ffb4a8' : '#fff'; g.fillText(s, x, y + 15);
     }
-    g.restore();
     this.fx.draw(g); this.anzeige(g, sch); g.restore();
   }
   anzeige(g, sch) {
-    const feldchen = (x, y, w, h) => { g.fillStyle = 'rgba(10,13,38,.68)'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); };
+    const feldchen = (x, y, w, h) => { g.fillStyle = 'rgba(10,13,38,.82)'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); };
     const s = Math.ceil(this.zeit), knapp = s <= 10; g.textBaseline = 'middle';
-    feldchen(250, 10, 100, 40); g.textAlign = 'center'; g.font = `800 26px ${sch}`; g.fillStyle = knapp ? '#ff8f8f' : '#fff'; g.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 300, 31);
-    if (this.lustArt) { feldchen(195, 56, 210, 26); g.font = `700 14px ${sch}`; g.fillStyle = '#ffe066'; g.fillText(`${LOCH_DINGE[this.lustArt].name} ×3  (${Math.ceil(this.lustZeit)} s)`, 300, 70); }
-    feldchen(424, 10, 166, 132);
-    this.rang.forEach((l, i) => {
-      const y = 25 + i * 20.5; g.font = `${l.ich ? 800 : 600} 14px ${sch}`; g.fillStyle = l.farbe; g.globalAlpha = l.tot ? .45 : 1;
-      g.textAlign = 'left'; g.fillText(`${i + 1}. ${l.name}`, 434, y); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(zahlText(l.punkte), 580, y);
+    const B = this.W, H = this.H, M = B / 2, ly = B < 720 ? 150 : 56;
+    feldchen(M - 50, 10, 100, 40); g.textAlign = 'center'; g.font = `800 26px ${sch}`; g.fillStyle = knapp ? '#ff8f8f' : '#fff'; g.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, M, 31);
+    if (this.lustArt) { feldchen(M - 105, ly, 210, 26); g.font = `700 14px ${sch}`; g.fillStyle = '#ffe066'; g.fillText(`${LOCH_DINGE[this.lustArt].name} ×3  (${Math.ceil(this.lustZeit)} s)`, M, ly + 14); }
+    feldchen(B - 176, 10, 166, 132);
+    // Die besten sechs; wer weiter hinten liegt, steht in der letzten Zeile
+    const eigen = this.rang.indexOf(this.ich), zeilen = [0, 1, 2, 3, 4, Math.max(5, eigen)];
+    zeilen.forEach((i, z) => {
+      const l = this.rang[i], y = 25 + z * 20.5; g.font = `${l.ich ? 800 : 600} 14px ${sch}`; g.fillStyle = l.farbe; g.globalAlpha = l.tot ? .45 : 1;
+      g.textAlign = 'left'; g.fillText(`${i + 1}. ${l.name}`, B - 166, y); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(zahlText(l.punkte), B - 20, y);
     }); g.globalAlpha = 1;
     // Fortschritt bis zur nächsten Sorte
     const n = this.passt(this.ich), naechst = LOCH_DINGE[LOCH_ARTEN[n]];
@@ -1113,9 +1164,9 @@ class Schluckloch {
     const von = n ? LOCH_DINGE[LOCH_ARTEN[n - 1]].r : 0, q = naechst ? clamp((this.ich.R * .92 - von) / (naechst.r - von), 0, 1) : 1;
     g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(20, 38, 156, 7); g.fillStyle = this.ich.farbe; g.fillRect(20, 38, 156 * q, 7);
     // Kleine Inselkarte
-    feldchen(10, 606, 84, 84); const f = 76 / LOCH_WELT;
-    for (const l of this.loecher) if (!l.tot) { g.fillStyle = l.farbe; g.beginPath(); g.arc(14 + l.x * f, 610 + l.y * f, Math.max(2.5, l.R * f * 1.4), 0, 6.283); g.fill(); if (l.ich) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); } }
-    if (this.ich.tot && !this.over) { g.textAlign = 'center'; g.font = `800 22px ${sch}`; g.fillStyle = '#fff'; g.fillText(`Weiter in ${Math.ceil(this.ich.tot)} …`, 300, 420); }
+    feldchen(10, H - 124, 114, 114); const f = 106 / LOCH_WELT;
+    for (const l of this.loecher) if (!l.tot) { g.fillStyle = l.farbe; g.beginPath(); g.arc(14 + l.x * f, H - 120 + l.y * f, Math.max(2.5, l.R * f * 1.4), 0, 6.283); g.fill(); if (l.ich) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); } }
+    if (this.ich.tot && !this.over) { g.textAlign = 'center'; g.font = `800 22px ${sch}`; g.fillStyle = '#fff'; g.fillText(`Weiter in ${Math.ceil(this.ich.tot)} …`, M, H * .58); }
   }
 }
 
@@ -1590,9 +1641,9 @@ class Lagerrobbi {
   }
 }
 
-// ───────────────────────── Glimmlinge: leuchtende Raupen in der Mooshöhle ─────────────────────────
+// ───────────────────────── Serpent Arena: leuchtende Raupen in der Mooshöhle ─────────────────────────
 const GLIMM_FARBEN = [['#ffb347', '#b3541e'], ['#7dfcb0', '#1f8a5b'], ['#ff7eb6', '#9c2f6b'], ['#8fd3ff', '#2f5fa8'], ['#d7a6ff', '#6a3fb0'], ['#f4f06a', '#8f8a1a'], ['#ff8a70', '#a12f3a'], ['#8ff0e6', '#1f7480']];
-const GLIMM_NAMEN = ['Brummel', 'Fussel', 'Knorpel', 'Zwirbel', 'Mooshilde', 'Krümel', 'Nudelbert', 'Schlurf', 'Tapsi', 'Wackelpeter', 'Pilzgeist', 'Funzel', 'Raupert', 'Lumina', 'Kringel', 'Borstel'];
+const GLIMM_NAMEN = ['Brummel', 'Fussel', 'Knorpel', 'Zwirbel', 'Mooshilde', 'Krümel', 'Nudelbert', 'Schlurf', 'Tapsi', 'Wackelpeter', 'Pilzgeist', 'Funzel', 'Raupert', 'Lumina', 'Kringel', 'Borstel', 'Schnurbel', 'Flimmer', 'Moosbert', 'Wusel', 'Glühbert', 'Zappel', 'Farnella', 'Knuffel'];
 const GLIMM_ABSTAND = 8, GLIMM_TAU = Math.PI * 2;
 const glimmWinkel = a => { a = (a + Math.PI) % GLIMM_TAU; return (a < 0 ? a + GLIMM_TAU : a) - Math.PI; };
 const glimmBilder = {};
@@ -1619,17 +1670,24 @@ function glimmBoden() {
 }
 
 class Glimmlinge {
-  constructor(env) { this.env = env; this.W = 600; this.H = 700; this.over = false; this.start(); if (!env.demo) env.hinweis('Antippen oder Leertaste: Sprint (kostet Länge)'); }
+  constructor(env) { this.env = env; this.format(); this.over = false; this.start(); if (!env.demo) env.hinweis('Antippen oder Leertaste: Sprint (kostet Länge)'); }
+  // Quer am PC, hochkant am Handy; folgt auch dem Drehen des Geräts
+  format() {
+    const quer = this.env.demo ? innerWidth > 860 : innerWidth > innerHeight, W = quer ? 1100 : this.env.demo ? 700 : 600, H = quer ? 700 : this.env.demo ? 620 : 960;
+    if (W === this.W && H === this.H) return;
+    this.W = W; this.H = H; this.mausX = this.mausY = null;
+  }
+  zoomZiel() { return clamp(1.2 - this.ich.r * .022, .66, 1) * .85; }
   start() {
-    this.fx = new Effekte(); this.score = 0; this.t = 0; this.zoom = 1; this.radius = this.env.demo ? 1000 : 1500; this.punkteSoll = this.env.demo ? 260 : 520;
+    this.fx = new Effekte(); this.score = 0; this.t = 0; this.radius = this.env.demo ? 1200 : 2000; this.punkteSoll = this.env.demo ? 370 : 920;
     this.links = this.rechts = this.lauf = 0; this.tippT = 0; this.zeigWeg = 0; this.mausX = this.mausY = null; this.totT = 0; this.opfer = 0; this.rangT = 0; this.tonT = 0;
-    this.futter = []; this.wuermer = [];
+    this.futter = []; this.wuermer = []; this.goldSoll = this.env.demo ? 5 : 7;
     for (let i = 0; i < this.punkteSoll; i++) this.streue();
-    for (let i = 0; i < 4; i++) this.goldfliege();
+    for (let i = 0; i < this.goldSoll; i++) this.goldfliege();
     this.ich = this.neuerWurm('Du', 0, 40, 0, 0); this.ich.ki = this.env.demo;
-    const n = this.env.demo ? 8 : 15;
+    const n = this.env.demo ? 11 : 24;
     for (let i = 0; i < n; i++) this.neuerBot(i);
-    this.cx = this.ich.x; this.cy = this.ich.y; this.rangliste();
+    this.cx = this.ich.x; this.cy = this.ich.y; this.zoom = this.zoomZiel(); this.rangliste();
   }
   ort(rand = 60) { const a = Math.random() * GLIMM_TAU, r = Math.sqrt(Math.random()) * (this.radius - rand); return [Math.cos(a) * r, Math.sin(a) * r]; }
   streue() { const [x, y] = this.ort(30); this.futter.push({ x, y, w: 1, f: GLIMM_FARBEN[rnd(8)][0], ph: Math.random() * 6 }); }
@@ -1748,7 +1806,7 @@ class Glimmlinge {
     w.tot = true;
     const n = clamp(Math.floor(w.p.length / 2), 6, 60), wert = Math.max(1, w.m * .7 / n);
     for (let i = 0; i < n; i++) { const p = w.p[Math.floor(i / n * w.p.length)]; this.futter.push({ x: p.x + (Math.random() - .5) * w.r * 1.6, y: p.y + (Math.random() - .5) * w.r * 1.6, w: wert, f: w.farbe[i % 5 ? 0 : 1], ph: Math.random() * 6 }); }
-    const sichtbar = Math.hypot(w.x - this.cx, w.y - this.cy) < 500 / this.zoom;
+    const sichtbar = Math.hypot(w.x - this.cx, w.y - this.cy) < Math.hypot(this.W, this.H) / 2 / this.zoom + 60;
     if (sichtbar) { for (let i = 0; i < 5; i++) { const p = w.p[Math.floor(i / 5 * w.p.length)]; this.fx.funken(p.x, p.y, w.farbe[0], 9); } this.fx.ring(w.x, w.y, w.farbe[0], w.r * 2); }
     if (w === this.ich) {
       this.totT = 1.3; this.fx.ruettel = 1; const platz = this.rang.indexOf(w) + 1;
@@ -1761,7 +1819,7 @@ class Glimmlinge {
   }
   rangliste() { this.rang = this.wuermer.slice().sort((a, b) => b.m - a.m); }
   update(dt) {
-    dt = clamp(dt, 0, 1 / 30); this.fx.step(dt);
+    dt = clamp(dt, 0, 1 / 30); this.format(); this.fx.step(dt);
     if (this.over) return;
     this.t += dt; this.tonT -= dt; this.zeigWeg *= Math.exp(-7 * dt);
     for (const w of this.wuermer) this.bewege(w, dt);
@@ -1776,26 +1834,35 @@ class Glimmlinge {
     for (const [w, o] of tote) this.zerfalle(w, o);
     if (tote.length) { this.wuermer = this.wuermer.filter(w => !w.tot); for (const [w] of tote) if (w !== this.ich) this.neuerBot(w.nr); this.rangliste(); }
     let gold = 0, n = 0; for (const f of this.futter) if (!f.weg) { this.futter[n++] = f; if (f.gold) gold++; } this.futter.length = n;
-    if (gold < 4) this.goldfliege();
+    if (gold < this.goldSoll) this.goldfliege();
     for (let i = 0; i < 4 && this.futter.length < this.punkteSoll; i++) this.streue();
     if (this.futter.length > this.punkteSoll + 450) this.futter.splice(0, this.futter.length - this.punkteSoll - 450);
     if ((this.rangT -= dt) <= 0) { this.rangT = .5; this.rangliste(); }
-    this.cx = this.ich.x; this.cy = this.ich.y; this.zoom += (clamp(1.2 - this.ich.r * .022, .66, 1) - this.zoom) * Math.min(1, dt * 2);
+    this.cx = this.ich.x; this.cy = this.ich.y; this.zoom += (this.zoomZiel() - this.zoom) * Math.min(1, dt * 2);
     if (this.ich.tot && (this.totT -= dt) <= 0) { if (this.env.demo) this.start(); else { this.over = true; Ton.ende(); } }
   }
-  wurm(g, w) {
-    const p = w.p, n = p.length, r = w.r, spitz = Math.min(7, n - 1), schritt = n > 90 ? 2 : 1;
+  wurm(g, w, x0, y0, x1, y1) {
+    const p = w.p, n = p.length, r = w.r, spitz = Math.min(7, n - 1), schritt = n > 90 ? 2 : 1, rd = r * 2 + 8;
+    const drin = q => q.x > x0 - rd && q.x < x1 + rd && q.y > y0 - rd && q.y < y1 + rd, kopf = drin(w), ende = drin(p[0]) || drin(p[spitz]);
+    // Nur das Stück zwischen erstem und letztem sichtbaren Punkt zeichnen
+    let von = n - 1, bis = spitz; if (!kopf) while (von - schritt > spitz && !drin(p[von])) von -= schritt;
+    if (!ende) while (bis < von && !drin(p[bis])) bis++;
+    if (!kopf && !ende && bis >= von) return;
+    const ganz = von === n - 1; if (!ganz) von = Math.min(n - 1, von + schritt); bis = Math.max(spitz, bis - 2);
     if (w.schutz) g.globalAlpha = .55 + Math.sin(this.t * 14) * .2;
     const schwanz = plus => { g.beginPath(); for (let i = 0; i < spitz; i++) { const q = r * (.35 + .65 * i / 7) + plus; g.moveTo(p[i].x + q, p[i].y); g.arc(p[i].x, p[i].y, q, 0, GLIMM_TAU); } g.fill(); };
     // Der Pfad beginnt am Kopf, so wandern die Ringe mit dem Körper mit
-    g.beginPath(); g.moveTo(w.x, w.y); for (let i = n - 1; i > spitz; i -= schritt) g.lineTo(p[i].x, p[i].y); g.lineTo(p[spitz].x, p[spitz].y);
+    g.beginPath(); if (ganz) g.moveTo(w.x, w.y); else g.moveTo(p[von].x, p[von].y);
+    for (let i = von; i > bis; i -= schritt) g.lineTo(p[i].x, p[i].y); g.lineTo(p[bis].x, p[bis].y);
     g.lineJoin = 'round'; g.lineCap = 'round';
     if (w.rennt) { const alt = g.globalAlpha; g.globalAlpha = .25; g.strokeStyle = w.farbe[0]; g.lineWidth = r * 3.4; g.stroke(); g.globalAlpha = alt; }
     g.strokeStyle = '#07110f'; g.lineWidth = r * 2 + 5; g.stroke();
     g.strokeStyle = w.farbe[0]; g.lineWidth = r * 2; g.stroke();
-    g.lineCap = 'butt'; g.strokeStyle = w.farbe[1]; g.lineWidth = r * 1.8; g.setLineDash([r * .45, r * 1.15]); g.stroke(); g.setLineDash([]);
+    g.lineCap = 'butt'; g.strokeStyle = w.farbe[1]; g.lineWidth = r * 1.8; g.setLineDash([r * .45, r * 1.15]);
+    g.lineDashOffset = ganz ? 0 : Math.hypot(w.x - p[n - 1].x, w.y - p[n - 1].y) + (n - 1 - von) * GLIMM_ABSTAND; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
     g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = r * .5; g.stroke();
-    g.fillStyle = '#07110f'; schwanz(2.5); g.fillStyle = w.farbe[0]; schwanz(0);
+    if (ende) { g.fillStyle = '#07110f'; schwanz(2.5); g.fillStyle = w.farbe[0]; schwanz(0); }
+    if (!kopf) { g.globalAlpha = 1; return; }
     // Kopf mit Fühlern
     g.save(); g.translate(w.x, w.y); g.rotate(w.a);
     const wipp = Math.sin(this.t * 7 + w.mut * 9) * r * .2;
@@ -1814,14 +1881,16 @@ class Glimmlinge {
     if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 14, (Math.random() - .5) * this.fx.ruettel * 14);
     g.scale(z, z); g.translate(-this.cx, -this.cy);
     if (!this.muster) this.muster = g.createPattern(glimmBoden(), 'repeat');
-    g.beginPath(); g.arc(0, 0, R, 0, GLIMM_TAU); g.fillStyle = this.muster || '#12241f'; g.fill();
     const bx = W / 2 / z + 30, by = H / 2 / z + 30, x0 = this.cx - bx, x1 = this.cx + bx, y0 = this.cy - by, y1 = this.cy + by;
+    const weit = Math.hypot(bx, by); g.fillStyle = this.muster || '#12241f';
     // Dornenrand, nur wenn er im Bild ist
-    if (Math.hypot(this.cx, this.cy) + Math.hypot(bx, by) > R) {
+    if (Math.hypot(this.cx, this.cy) + weit <= R) g.fillRect(x0, y0, bx * 2, by * 2);
+    else {
+      g.beginPath(); g.arc(0, 0, R, 0, GLIMM_TAU); g.fill();
       g.strokeStyle = 'rgba(255,70,90,.22)'; g.lineWidth = 44; g.stroke(); g.strokeStyle = '#c23a50'; g.lineWidth = 7; g.stroke();
-      const n = Math.round(R / 5), mitte = Math.atan2(this.cy, this.cx); g.fillStyle = '#c23a50'; g.beginPath();
+      const n = Math.round(R / 5), mitte = Math.atan2(this.cy, this.cx), bogen = weit < R ? Math.asin(weit / R) + .02 : 4; g.fillStyle = '#c23a50'; g.beginPath();
       for (let i = 0; i < n; i++) {
-        const a = i / n * GLIMM_TAU; if (Math.abs(glimmWinkel(a - mitte)) > 1) continue;
+        const a = i / n * GLIMM_TAU; if (Math.abs(glimmWinkel(a - mitte)) > bogen) continue;
         const b = 9 / R; g.moveTo(Math.cos(a - b) * R, Math.sin(a - b) * R); g.lineTo(Math.cos(a) * (R - 22), Math.sin(a) * (R - 22)); g.lineTo(Math.cos(a + b) * R, Math.sin(a + b) * R);
       }
       g.fill();
@@ -1832,7 +1901,7 @@ class Glimmlinge {
       g.drawImage(glimmPunkt(f.f), f.x - q, f.y - q, q * 2, q * 2);
       if (f.gold) { const s = 5 + Math.abs(Math.sin(this.t * 22 + f.ph)) * 7; g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(f.x - 7, f.y - 6, s, 4, .6, 0, GLIMM_TAU); g.ellipse(f.x + 7, f.y - 6, s, 4, -.6, 0, GLIMM_TAU); g.fill(); }
     }
-    for (const w of this.wuermer) if (w.x1 > x0 && w.x0 < x1 && w.y1 > y0 && w.y0 < y1) this.wurm(g, w);
+    for (const w of this.wuermer) if (w.x1 > x0 - w.r && w.x0 < x1 + w.r && w.y1 > y0 - w.r && w.y0 < y1 + w.r) this.wurm(g, w, x0, y0, x1, y1);
     this.fx.draw(g);
     g.restore();
     // Rangliste
@@ -1852,20 +1921,28 @@ class Glimmlinge {
   }
 }
 
-// ───────────────────────── Kleckskönig: Tintenkleckse auf Rechenpapier ─────────────────────────
-const KLECKS_WELT = 3000, KLECKS_KRUEMEL = 520, KLECKS_DISTELN = 16, KLECKS_TEILE = 8;
+// ───────────────────────── Ink Arena: Tintenkleckse auf Rechenpapier ─────────────────────────
+const KLECKS_WELT = 4200, KLECKS_KRUEMEL = 1000, KLECKS_DISTELN = 30, KLECKS_TEILE = 8;
 const KLECKS_FARBEN = ['#d9483b', '#e08a1e', '#3f9a4f', '#8b4fc0', '#c23f86', '#1f8f93', '#8a5a34', '#5d6b7d', '#b3a01c', '#4d57c9', '#d2694f', '#2f7a63'];
-const KLECKS_NAMEN = ['Tintus', 'Patzer', 'Sudelheini', 'Löschblatt', 'Krakel', 'Schmierfink', 'Tuschelo', 'Kritzelkarl', 'Farbklops', 'Spritzer', 'Federkiel', 'Pinselina'];
+const KLECKS_NAMEN = ['Tintus', 'Patzer', 'Sudelheini', 'Löschblatt', 'Krakel', 'Schmierfink', 'Tuschelo', 'Kritzelkarl', 'Farbklops', 'Spritzer', 'Federkiel', 'Pinselina', 'Kobalt', 'Sepia', 'Zinnober', 'Indigo', 'Graphit', 'Karmin', 'Ocker', 'Tusche'];
 const KLECKS_STREU = ['#e2574c', '#f0a030', '#49a862', '#4a8fd6', '#a566cf'];
 const klecksRadius = m => 4.5 * Math.sqrt(m);
 class Klecksspiel {
   constructor(env) {
-    this.env = env; this.W = 600; this.H = 700; this.over = false; this.score = 0; this.neu();
+    this.env = env; this.W = 600; this.H = 700; this.over = false; this.score = 0; this.format(); this.neu();
+  }
+  // Bildausschnitt an die Form der Zeichenfläche anpassen: am PC quer, am Handy hochkant
+  format() {
+    const r = document.querySelector(this.env.demo ? '#demo' : '#feld')?.getBoundingClientRect();
+    const v = r && r.width > 50 && r.height > 50 ? r.width / r.height : innerWidth > innerHeight ? 1.57 : .8, a = clamp(v, .55, 1.9);
+    const W = a >= 1 ? Math.round(700 * a) : 600, H = a >= 1 ? 700 : Math.round(600 / a);
+    if (W === this.W && H === this.H) return;
+    this.zx += (W - this.W) / 2; this.zy += (H - this.H) / 2; this.W = W; this.H = H;
   }
   neu() {
     const W = KLECKS_WELT;
     this.fx = new Effekte(); this.flecken = []; this.t = 0; this.punkte = 0; this.gross = 20; this.platz = 99; this.erster = false; this.gewarnt = false;
-    this.zx = 300; this.zy = 200; this.l = this.r = this.o = this.u = 0; this.tasten = false; this.listeT = 0;
+    this.zx = this.W / 2; this.zy = this.H * .3; this.l = this.r = this.o = this.u = 0; this.tasten = false; this.listeT = 0;
     this.krumen = Array.from({ length: KLECKS_KRUEMEL }, () => this.krume({}));
     this.alle = [];
     this.ich = { name: this.env.demo ? 'Blaubart' : 'Du', farbe: '#2456a8', ki: this.env.demo, zellen: [], zielX: W / 2, zielY: W / 2, denk: 0 };
@@ -1873,10 +1950,10 @@ class Klecksspiel {
     this.disteln = [];
     for (let i = 0; i < KLECKS_DISTELN; i++) this.disteln.push(this.distel({}));
     KLECKS_NAMEN.forEach((name, i) => {
-      const b = { name, farbe: KLECKS_FARBEN[i], ki: true, zellen: [], zielX: 0, zielY: 0, denk: i * .02, warte: 0 };
-      this.alle.push(b); this.setze(b, i === 0 ? 170 : i < 4 ? 60 + rnd(40) : 14 + rnd(22));
+      const b = { name, farbe: KLECKS_FARBEN[i % KLECKS_FARBEN.length], ki: true, zellen: [], zielX: 0, zielY: 0, denk: i * .02, warte: 0 };
+      this.alle.push(b); this.setze(b, i === 0 ? 170 : i < 6 ? 60 + rnd(40) : 14 + rnd(22));
     });
-    this.kx = this.ky = W / 2; this.zoom = 1.4; this.liste = []; this.rangliste();
+    this.kx = this.ky = W / 2; this.zoom = 1.1; this.liste = []; this.rangliste();
   }
   krume(k) { k.x = 15 + Math.random() * (KLECKS_WELT - 30); k.y = 15 + Math.random() * (KLECKS_WELT - 30); k.f = rnd(KLECKS_STREU.length); return k; }
   // Möglichst freie Stelle suchen
@@ -1894,7 +1971,7 @@ class Klecksspiel {
   setze(s, m, x, y) { if (x === undefined) [x, y] = this.frei(); const c = this.zelle(x, y, m); c.schutz = s === this.ich ? 5 : 2; s.zellen = [c]; s.zielX = x; s.zielY = y; }
   masse(s) { let m = 0; for (const c of s.zellen) m += c.m; return m; }
 
-  aufKnopf(x, y) { return Math.hypot(x - 535, y - 635) < 48; }
+  aufKnopf(x, y) { return Math.hypot(x - this.W + 65, y - this.H + 65) < 48; }
   zeig(x, y) { if (y === undefined || this.aufKnopf(x, y)) return; this.zx = x; this.zy = y; this.tasten = false; }
   klick(x, y) { if (this.aufKnopf(x, y)) this.teilen(this.ich); else this.zeig(x, y); }
   taste(code, unten) {
@@ -1921,7 +1998,7 @@ class Klecksspiel {
   // Eine Distel zersprengt den Klecks in mehrere Stücke
   platzen(s, c) {
     const n = Math.min(KLECKS_TEILE - s.zellen.length, 6);
-    this.fleck(c.x, c.y, c.r * 1.3, s.farbe); this.fx.funken(c.x, c.y, s.farbe, 22, 260);
+    this.fleck(c.x, c.y, c.r * 1.3, s.farbe); if (Math.abs(c.x - this.kx) < this.W / this.zoom && Math.abs(c.y - this.ky) < this.H / this.zoom) this.fx.funken(c.x, c.y, s.farbe, 22, 260);
     if (n > 0) {
       const teil = c.m * .55 / n, a0 = Math.random() * 6.283;
       c.m *= .45; c.r = klecksRadius(c.m); c.warte = 13;
@@ -2028,25 +2105,25 @@ class Klecksspiel {
     this.liste = this.alle.filter(s => s.zellen.length).map(s => ({ s, m: this.masse(s) })).sort((a, b) => b.m - a.m);
     this.platz = this.liste.findIndex(e => e.s === this.ich) + 1;
     if (this.platz === 1 && !this.erster && this.t > 5) {
-      this.erster = true; this.punkte += 200; const c = this.ich.zellen[0]; this.schrift(c.x, c.y - c.r, 'KLECKSKÖNIG! +200', '#ffe066', 34); if (!this.env.demo) Ton.bonus();
+      this.erster = true; this.punkte += 200; const c = this.ich.zellen[0]; this.schrift(c.x, c.y - c.r, 'GRÖSSTER KLECKS! +200', '#ffe066', 34); if (!this.env.demo) Ton.bonus();
     }
   }
   kamera(dt) {
     const z = this.ich.zellen; if (!z.length) return;
     let m = 0, x = 0, y = 0, r = 0; for (const c of z) { m += c.m; x += c.x * c.m; y += c.y * c.m; r += c.r; }
     x /= m; y /= m; let weit = 0; for (const c of z) weit = Math.max(weit, Math.hypot(c.x - x, c.y - y) + c.r);
-    const ziel = clamp(Math.min(1.4 * Math.pow(20 / Math.max(20, r), .45), 270 / weit), .3, 1.4), k = 1 - Math.exp(-6 * dt);
+    const ziel = clamp(Math.min(1.1 * Math.pow(20 / Math.max(20, r), .42), Math.min(this.W, this.H) * .42 / weit), .25, 1.1), k = 1 - Math.exp(-6 * dt);
     this.kx += (x - this.kx) * k; this.ky += (y - this.ky) * k; this.zoom += (ziel - this.zoom) * (1 - Math.exp(-2 * dt));
   }
   update(dt) {
-    dt = Math.min(dt, .05); this.fx.step(dt); this.t += dt;
+    dt = Math.min(dt, .05); this.format(); this.fx.step(dt); this.t += dt;
     for (const f of this.flecken) f.t -= dt; if (this.flecken.length && this.flecken[0].t <= 0) this.flecken.shift();
     const ich = this.ich;
     if (!ich.ki && ich.zellen.length) {
       if (this.tasten) {
         const dx = this.r - this.l, dy = this.u - this.o, l = Math.hypot(dx, dy);
         ich.zielX = this.kx + (l ? dx / l * 900 : 0); ich.zielY = this.ky + (l ? dy / l * 900 : 0);
-      } else { ich.zielX = this.kx + (this.zx - 300) / this.zoom; ich.zielY = this.ky + (this.zy - 350) / this.zoom; }
+      } else { ich.zielX = this.kx + (this.zx - this.W / 2) / this.zoom; ich.zielY = this.ky + (this.zy - this.H / 2) / this.zoom; }
     }
     for (const s of this.alle) {
       if (!s.zellen.length) { if (s !== ich && (s.warte -= dt) <= 0) this.setze(s, 14 + rnd(20 + Math.min(100, this.t * .5))); continue; }
@@ -2079,6 +2156,8 @@ class Klecksspiel {
   klecks(g, c, s) {
     const r = c.r, x = c.x, y = c.y, bild = r * this.zoom;
     g.globalAlpha = c.schutz > 0 ? .55 + Math.sin(this.t * 12) * .2 : 1;
+    // Winzige Kleckse ohne Wabern und Gesicht: spart viel Zeichenzeit
+    if (bild < 7) { g.fillStyle = s.farbe; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.globalAlpha = 1; return; }
     this.umriss(g, x, y, r, c.ph, bild > 40 ? 20 : 12, .05); g.fillStyle = s.farbe; g.fill(); g.strokeStyle = 'rgba(20,20,45,.45)'; g.lineWidth = Math.max(2, r * .07); g.stroke();
     // Glanzbogen und Augen in Laufrichtung
     g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineCap = 'round'; g.lineWidth = r * .1; g.beginPath(); g.arc(x, y, r * .74, 3.5, 4.5); g.stroke();
@@ -2091,31 +2170,32 @@ class Klecksspiel {
       g.fillStyle = '#f2b91d'; g.strokeStyle = '#7a5600'; g.lineWidth = r * .04; const k = r * .42, o = y - r * .86; g.beginPath(); g.moveTo(x - k, o); g.lineTo(x - k * 1.15, o - k); g.lineTo(x - k * .5, o - k * .5); g.lineTo(x, o - k * 1.2); g.lineTo(x + k * .5, o - k * .5); g.lineTo(x + k * 1.15, o - k); g.lineTo(x + k, o); g.closePath(); g.fill(); g.stroke();
     }
     if (bild > 17) {
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `700 ${Math.max(11 / this.zoom, r * .25)}px Bahnschrift, "Segoe UI", sans-serif`; g.fillText(s.name, x, y + r * .28);
-      if (bild > 32) { g.font = `600 ${r * .19}px Bahnschrift, "Segoe UI", sans-serif`; g.fillText(String(Math.round(c.m)), x, y + r * .55); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `700 ${Math.round(Math.max(11 / this.zoom, r * .25))}px Bahnschrift, "Segoe UI", sans-serif`; g.fillText(s.name, x, y + r * .28);
+      if (bild > 32) { g.font = `600 ${Math.round(r * .19)}px Bahnschrift, "Segoe UI", sans-serif`; g.fillText(String(Math.round(c.m)), x, y + r * .55); }
     }
     g.globalAlpha = 1;
   }
   draw(g) {
-    const W = KLECKS_WELT, z = this.zoom, hw = 300 / z, hh = 350 / z, x0 = this.kx - hw, x1 = this.kx + hw, y0 = this.ky - hh, y1 = this.ky + hh;
+    const W = KLECKS_WELT, z = this.zoom, B = this.W, H = this.H, hw = B / 2 / z, hh = H / 2 / z, x0 = this.kx - hw, x1 = this.kx + hw, y0 = this.ky - hh, y1 = this.ky + hh;
     const da = (x, y, r) => x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1;
-    g.save(); g.beginPath(); g.roundRect(0, 0, 600, 700, 18); g.clip();
-    g.fillStyle = '#6d4a30'; g.fillRect(0, 0, 600, 700);
-    g.save(); g.translate(300, 350);
+    g.save(); g.beginPath(); g.rect(0, 0, B, H); g.clip();
+    g.fillStyle = '#6d4a30'; g.fillRect(0, 0, B, H);
+    g.save(); g.translate(B / 2, H / 2);
     if (this.fx.ruettel) g.translate((Math.random() - .5) * this.fx.ruettel * 12, (Math.random() - .5) * this.fx.ruettel * 12);
     g.scale(z, z); g.translate(-this.kx, -this.ky);
     // Papier mit Kästchen
     g.fillStyle = '#f6f0df'; g.fillRect(0, 0, W, W);
     const ax = Math.max(0, x0), bx = Math.min(W, x1), ay = Math.max(0, y0), by = Math.min(W, y1);
-    g.strokeStyle = 'rgba(80,130,190,.24)'; g.lineWidth = 1 / z; g.beginPath();
-    for (let x = Math.ceil(ax / 50) * 50; x <= bx; x += 50) { g.moveTo(x, ay); g.lineTo(x, by); }
-    for (let y = Math.ceil(ay / 50) * 50; y <= by; y += 50) { g.moveTo(ax, y); g.lineTo(bx, y); }
+    g.strokeStyle = 'rgba(80,130,190,.24)'; g.lineWidth = 1 / z; g.beginPath(); const ka = z < .5 ? 100 : 50;
+    for (let x = Math.ceil(ax / ka) * ka; x <= bx; x += ka) { g.moveTo(x, ay); g.lineTo(x, by); }
+    for (let y = Math.ceil(ay / ka) * ka; y <= by; y += ka) { g.moveTo(ax, y); g.lineTo(bx, y); }
     g.stroke(); g.strokeStyle = '#c9564a'; g.lineWidth = 6; g.strokeRect(0, 0, W, W);
     for (const f of this.flecken) if (da(f.x, f.y, f.r)) { g.globalAlpha = clamp(f.t / 7, 0, 1) * .22; g.fillStyle = f.farbe; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); for (let i = 0; i < 7; i++) { const a = f.ph + i * .9, q = f.r * (1.15 + (i % 3) * .16), k = f.r * (.1 + (i % 2) * .08); g.moveTo(f.x + Math.cos(a) * q + k, f.y + Math.sin(a) * q); g.arc(f.x + Math.cos(a) * q, f.y + Math.sin(a) * q, k, 0, 6.283); } g.fill(); }
     g.globalAlpha = 1;
+    const krumen = this.krumen.filter(k => da(k.x, k.y, 7));
     KLECKS_STREU.forEach((farbe, i) => {
       g.fillStyle = farbe; g.beginPath();
-      for (const k of this.krumen) if (k.f === i && da(k.x, k.y, 7)) { g.moveTo(k.x, k.y - 7); g.lineTo(k.x + 6, k.y + 4); g.lineTo(k.x - 6, k.y + 4); g.closePath(); }
+      for (const k of krumen) if (k.f === i) { g.moveTo(k.x, k.y - 7); g.lineTo(k.x + 6, k.y + 4); g.lineTo(k.x - 6, k.y + 4); g.closePath(); }
       g.fill();
     });
     this.krone = this.liste.length ? this.liste[0].s : null;
@@ -2131,29 +2211,32 @@ class Klecksspiel {
     }
     for (; i < zellen.length; i++) this.klecks(g, ...zellen[i]);
     this.fx.draw(g); g.restore();
-    this.anzeige(g); g.restore();
+    this.anzeige(g);
+    // Runde Ecken erst am Schluss ausstanzen, das ist billiger als eine runde Maske
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); g.rect(-1, -1, B + 2, H + 2); g.roundRect(0, 0, B, H, 18); g.fill('evenodd'); g.restore();
   }
   anzeige(g) {
     const schrift = (gr, dick = 700) => g.font = `${dick} ${gr}px Bahnschrift, "Segoe UI", sans-serif`;
-    const oben = this.liste.slice(0, 5); if (this.platz > 5) oben.push(this.liste[this.platz - 1]);
-    g.fillStyle = 'rgba(30,34,58,.78)'; g.beginPath(); g.roundRect(412, 12, 176, 34 + oben.length * 20, 12); g.fill();
-    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#ffe066'; schrift(15); g.fillText('Größte Kleckse', 424, 29);
+    const B = this.W, H = this.H, quer = B > H, top = quer ? 8 : 5, oben = this.liste.slice(0, top); if (this.platz > top) oben.push(this.liste[this.platz - 1]);
+    g.fillStyle = 'rgba(30,34,58,.78)'; g.beginPath(); g.roundRect(B - 188, 12, 176, 34 + oben.length * 20, 12); g.fill();
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#ffe066'; schrift(15); g.fillText('Größte Kleckse', B - 176, 29);
     schrift(14, 600);
     oben.forEach((e, i) => {
-      const y = 50 + i * 20, n = i < 5 ? i + 1 : this.platz; g.fillStyle = e.s === this.ich ? '#9cc4ff' : '#eef1fa';
-      g.textAlign = 'left'; g.fillText(`${n}. ${e.s.name}`, 424, y); g.textAlign = 'right'; g.fillText(zahlText(e.m), 578, y);
+      const y = 50 + i * 20, n = i < top ? i + 1 : this.platz; g.fillStyle = e.s === this.ich ? '#9cc4ff' : '#eef1fa';
+      g.textAlign = 'left'; g.fillText(`${n}. ${e.s.name}`, B - 176, y); g.textAlign = 'right'; g.fillText(zahlText(e.m), B - 22, y);
     });
     g.fillStyle = 'rgba(30,34,58,.78)'; g.beginPath(); g.roundRect(12, 12, 132, 32, 12); g.fill();
     g.fillStyle = '#eef1fa'; g.textAlign = 'left'; schrift(16); g.fillText(`Größe ${zahlText(this.masse(this.ich))}`, 24, 29);
     // Übersichtskarte
-    g.fillStyle = 'rgba(30,34,58,.6)'; g.beginPath(); g.roundRect(12, 598, 90, 90, 10); g.fill();
-    const k = 82 / KLECKS_WELT;
-    for (const e of this.liste) { const c = e.s.zellen[0]; if (!c || (e.s !== this.ich && e.m < 100)) continue; g.fillStyle = e.s === this.ich ? '#fff' : e.s.farbe; g.beginPath(); g.arc(16 + c.x * k, 602 + c.y * k, e.s === this.ich ? 4 : clamp(Math.sqrt(e.m) * .25, 2.5, 7), 0, 6.283); g.fill(); }
+    const gr = quer ? 130 : 90;
+    g.fillStyle = 'rgba(30,34,58,.6)'; g.beginPath(); g.roundRect(12, H - 12 - gr, gr, gr, 10); g.fill();
+    const k = (gr - 8) / KLECKS_WELT;
+    for (const e of this.liste) { const c = e.s.zellen[0]; if (!c || (e.s !== this.ich && e.m < 100)) continue; g.fillStyle = e.s === this.ich ? '#fff' : e.s.farbe; g.beginPath(); g.arc(16 + c.x * k, H - 8 - gr + c.y * k, e.s === this.ich ? 4 : clamp(Math.sqrt(e.m) * .25, 2.5, 7), 0, 6.283); g.fill(); }
     if (this.env.demo) return;
     const kann = this.ich.zellen.length < KLECKS_TEILE && this.ich.zellen.some(c => c.m >= 36);
-    g.globalAlpha = kann ? .92 : .4; g.fillStyle = '#2456a8'; g.beginPath(); g.arc(535, 635, 44, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(522, 624, 11, 0, 6.283); g.fill(); g.beginPath(); g.arc(548, 624, 11, 0, 6.283); g.fill();
-    g.textAlign = 'center'; schrift(16); g.fillText('Teilen', 535, 652); g.globalAlpha = 1;
+    g.globalAlpha = kann ? .92 : .4; g.fillStyle = '#2456a8'; g.beginPath(); g.arc(B - 65, H - 65, 44, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(B - 78, H - 76, 11, 0, 6.283); g.fill(); g.beginPath(); g.arc(B - 52, H - 76, 11, 0, 6.283); g.fill();
+    g.textAlign = 'center'; schrift(16); g.fillText('Teilen', B - 65, H - 48); g.globalAlpha = 1;
   }
 }
 
@@ -2340,125 +2423,343 @@ class Steinbrecher {
 
 // ── Die Spiele der Sammlung. Ein neues Spiel braucht nur eine Klasse und eine Zeile hier. ──
 const SPIELE = [
-  { id: 'zahlen', name: 'Zahlenschmiede', kurz: 'Kacheln schieben und verschmelzen, mit Funden und Boni.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Gleiche Zahlen verschmelzen. Funde landen rechts im Bonusfach.', klasse: Schmiede, muenze: 40 },
-  { id: 'petri', name: 'Petrischale', kurz: 'Kugeln in die Schale werfen, gleiche verschmelzen.', hilfe: 'Maus oder A/D zum Zielen, Klick oder Leertaste zum Werfen. Bleibt etwas über der Linie liegen, ist Schluss.', klasse: Petrischale, muenze: 40 },
-  { id: 'schlange', name: 'Leuchtschlange', kurz: 'Fressen, wachsen, nicht anstoßen.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Goldene Punkte zählen fünffach, verschwinden aber wieder.', klasse: Schlange, muenze: 10 },
-  { id: 'paare', name: 'Paarsuche', kurz: 'Karten aufdecken und Paare finden.', hilfe: 'Zwei Karten anklicken. Jeder Fehlversuch kostet einen Versuch; die Felder werden von Runde zu Runde größer.', klasse: Paarsuche, muenze: 50 },
-  { id: 'steine', name: 'Steinbrecher', kurz: 'Ball, Schläger, Mauer. Mit Extras.', hilfe: 'Maus oder A/D zum Bewegen, Klick oder Leertaste zum Abschlagen. Fallende Extras auffangen.', klasse: Steinbrecher, muenze: 30 },
-  { id: 'quallen', name: 'Quallenalarm', kurz: 'Wehre die Weltraumquallen ab, Welle für Welle.', hilfe: 'Maus oder WASD / Pfeiltasten zum Steuern (am Handy ziehen), die Kanone feuert selbst. Klick oder Leertaste zündet den Blitz.', klasse: Quallenalarm, muenze: 60 },
-  { id: 'robbi', name: 'Lagerrobbi', kurz: 'Schiebe alle Kisten auf ihre Plätze.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Kisten lassen sich nur schieben, nicht ziehen. Z nimmt einen Schritt zurück, R startet das Lager neu.', klasse: Lagerrobbi, muenze: 50 },
-  { id: 'blasen', name: 'Schaumschlacht', kurz: 'Seifenblasen abschießen, ab drei gleichen platzen sie.', hilfe: 'Mit Maus oder Finger zielen und tippen (oder A/D und Leertaste). Tippen auf die Wanne tauscht die Blase.', klasse: Schaumschlacht, muenze: 100 },
-  { id: 'glimm', name: 'Glimmlinge', kurz: 'Als Leuchtraupe wachsen und andere austricksen.', hilfe: 'Mit Maus oder Finger die Richtung zeigen (oder A/D). Antippen oder Leertaste zum Sprinten. Fremde Körper und der Dornenrand sind tödlich.', klasse: Glimmlinge, muenze: 20 },
-  { id: 'klecks', name: 'Kleckskönig', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
-  { id: 'loch', name: 'Schluckloch', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 }
+  { id: 'zahlen', name: 'Double Up', kurz: 'Kacheln schieben und verschmelzen, mit Funden und Boni.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Gleiche Zahlen verschmelzen. Funde landen rechts im Bonusfach.', klasse: Schmiede, muenze: 40 },
+  { id: 'petri', name: 'Drop & Merge', kurz: 'Kugeln in die Schale werfen, gleiche verschmelzen.', hilfe: 'Maus oder A/D zum Zielen, Klick oder Leertaste zum Werfen. Bleibt etwas über der Linie liegen, ist Schluss.', klasse: Petrischale, muenze: 40 },
+  { id: 'schlange', name: 'Classic Snake', kurz: 'Fressen, wachsen, nicht anstoßen.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Goldene Punkte zählen fünffach, verschwinden aber wieder.', klasse: Schlange, muenze: 10 },
+  { id: 'paare', name: 'Match Pairs', kurz: 'Karten aufdecken und Paare finden.', hilfe: 'Zwei Karten anklicken. Jeder Fehlversuch kostet einen Versuch; die Felder werden von Runde zu Runde größer.', klasse: Paarsuche, muenze: 50 },
+  { id: 'steine', name: 'Brickbreaker', kurz: 'Ball, Schläger, Mauer. Mit Extras.', hilfe: 'Maus oder A/D zum Bewegen, Klick oder Leertaste zum Abschlagen. Fallende Extras auffangen.', klasse: Steinbrecher, muenze: 30 },
+  { id: 'quallen', name: 'Jellyfish Attack', kurz: 'Wehre die Weltraumquallen ab, Welle für Welle.', hilfe: 'Maus oder WASD / Pfeiltasten zum Steuern (am Handy ziehen), die Kanone feuert selbst. Klick oder Leertaste zündet den Blitz.', klasse: Quallenalarm, muenze: 60 },
+  { id: 'robbi', name: 'Warehouse', kurz: 'Schiebe alle Kisten auf ihre Plätze.', hilfe: 'Pfeiltasten oder WASD (am Handy wischen). Kisten lassen sich nur schieben, nicht ziehen. Z nimmt einen Schritt zurück, R startet das Lager neu.', klasse: Lagerrobbi, muenze: 50 },
+  { id: 'blasen', name: 'Bubble Shooter', kurz: 'Seifenblasen abschießen, ab drei gleichen platzen sie.', hilfe: 'Mit Maus oder Finger zielen und tippen (oder A/D und Leertaste). Tippen auf die Wanne tauscht die Blase.', klasse: Schaumschlacht, muenze: 100 },
+  { id: 'glimm', name: 'Serpent Arena', kurz: 'Als Leuchtraupe wachsen und andere austricksen.', hilfe: 'Mit Maus oder Finger die Richtung zeigen (oder A/D). Antippen oder Leertaste zum Sprinten. Fremde Körper und der Dornenrand sind tödlich.', klasse: Glimmlinge, muenze: 20 },
+  { id: 'klecks', name: 'Ink Arena', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
+  { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 }
 ];
 
-// ───────────────────────── Freunde: direkte Leitung von Browser zu Browser ─────────────────────────
-// Der freie Dienst PeerJS vermittelt nur das erste Verbindungsangebot (er nimmt nur echte WebRTC-Angebote an),
-// danach reden die zwei direkt. Übertragen werden nur Name und Bestwerte, und nur an bestätigte Freunde.
-const DIENST = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', ADR = 'ec100-';
-const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const zufall = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => ABC[b % 32]).join('');
-const codeSauber = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-const codeSchoen = c => c.replace(/(.{4})(?=.)/g, '$1-');
-const nameSauber = s => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16);
+// ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
+// Diese Datei liegt gleichlautend in 100Games/src und Shooter/src. Änderungen immer in beiden machen.
+// Vorlage ist KANTE/src/57-freunde.js: gleicher Schlüssel, gleiche Liste (localStorage 'kante.v1', Feld fr), gleiche Nachrichten, gleiche Prüfungen.
+// Unterschiede: Hier wird nie ein vorhandener Schlüssel ersetzt, es gibt keine Einladungen in Spielrunden, und ein verdecktes Fenster gibt die Leitung ab.
+const Freunde = (() => {
+const FURL = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', FSEITE = 'https://immortep99.github.io/kante/', FABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FMAX = 40, FGILT = 30 * 60000, FOFFEN = 8, FEC = { name: 'ECDH', namedCurve: 'P-256' };
+const FSTUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const FR = { da: 0, stand: 'aus', P: new Map(), V: new Map(), W: new Map(), paar: new Map(), weg: new Set(), zahl: new Map(), meine: new Set(), sid: Math.random().toString(36).slice(2), meldung: '', st: '' };   // P: Adressen beim Dienst, V: Freunde mit Leitung, W: Leitungen im Aufbau
+let H = { spiel: '', name: () => '', nenne() { }, lage: () => '', info() { }, neu() { }, ton() { }, daten: null, alte: null };   // was das jeweilige Spiel beisteuert, siehe start()
 
-const Freunde = {
-  ws: null, offen: false, stand: 'aus', leitungen: new Map(), anfragen: new Map(), uhr: 0, neu: () => { },
-  code() { if (!/^[A-Z2-9]{12}$/.test(Store.d.ich)) { Store.d.ich = zufall(12); Store.save(); } return Store.d.ich; },
-  an() {
-    if (this.ws) return;
-    this.stand = 'verbindet';
-    let tok; try { tok = sessionStorage.ectok || (sessionStorage.ectok = zufall(16)); } catch { tok = this.tok || (this.tok = zufall(16)); }
-    let ws; try { ws = this.ws = new WebSocket(`${DIENST}&id=${ADR}${this.code()}&token=${tok}`); } catch { this.stand = 'nicht erreichbar'; return; }
-    ws.onmessage = e => {
-      if (typeof e.data !== 'string' || e.data.length > 20000) return;
-      let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (!m) return;
-      if (m.type === 'OPEN') { this.offen = true; this.stand = 'bereit'; this.anrufen(); this.neu(); }
-      else if (m.type === 'ID-TAKEN') { this.stand = 'schon in einem anderen Fenster offen'; this.neu(); }
-      else if (m.type === 'OFFER') this.angebot(m).catch(() => { });
-      else if (m.type === 'ANSWER') this.antwort(m).catch(() => { });
-    };
-    ws.onclose = () => { this.ws = null; this.offen = false; if (this.stand === 'bereit' || this.stand === 'verbindet') this.stand = 'getrennt'; this.neu(); };
-    clearInterval(this.uhr);
-    this.uhr = setInterval(() => {
-      if (!this.ws) return this.an();
-      if (this.offen) { try { this.ws.send('{"type":"HEARTBEAT"}'); } catch { } this.anrufen(); }
-    }, 20000);
+// ── Bausteine wie in der Vorlage ──
+const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, istObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const sauber = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0]/g, '').trim().slice(0, 16) || 'Gast', nameOk = s => typeof s === 'string' && s.trim() ? sauber(s) : '';
+const frHex = B => [...new Uint8Array(B)].map(b => b.toString(16).padStart(2, '0')).join(''), frBytes = t => new TextEncoder().encode(t), frB64 = B => btoa(String.fromCharCode(...B)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), frHer = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const frZufall = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => FABC[b & 31]).join('');
+const frForm = (t, n) => { try { return typeof t === 'string' && t.length === Math.ceil(n * 4 / 3) && /^[\w-]+$/.test(t) && frHer(t).length === n && frB64(frHer(t)) === t ? t : ''; } catch { return ''; } };   // genau eine Schreibweise je Wert
+const frPk = t => frForm(t, 65) && frHer(t)[0] === 4 ? t : '', frKeyForm = k => k && typeof k === 'object' && frForm(k.x, 32) && frForm(k.y, 32) && frForm(k.d, 32) ? { x: k.x, y: k.y, d: k.d } : null;
+
+// ── Lager: der Spielstand von Edge Runner ──
+// Gelesen wird immer frisch, geschrieben nur das Feld fr. Alles andere kommt unverändert aus dem Speicher zurück.
+// Kennt diese Fassung das Format nicht, schreibt sie nichts (sperre).
+const koHash = t => { let a = 0x9e3779b9, b = 0x7f4a7c15; t = 'er|' + t.length + '|' + t + '|surf und renn'; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36); };
+const koSiegel = d => { const p = obj(d.party), h = obj(p.hat), g = p.lila === undefined && p.gruen === undefined ? [p.geld | 0] : [p.lila | 0, p.gruen | 0]; return koHash(JSON.stringify([...g, h.s, h.z, h.l, d.frei | 0, p.tut ? 1 : 0])); };
+// Stände, die Edge Runner selbst zurückweist, würde es samt unserer Änderung überschreiben. Also dort nichts eintragen.
+const koEcht = d => 'sig' in d ? d.sig === koSiegel(d) : !(['geld', 'lila', 'gruen'].reduce((a, k) => a + (obj(d.party)[k] | 0), 0) > 5000);
+const klon = o => JSON.parse(JSON.stringify(o)), leer = f => { for (const k of ['L', 'alt', 'ei']) if (!f[k]) f[k] = []; return f; };
+function frFormat(f) {   // nur, was Edge Runner heute schreibt. Die Umstellung noch älterer Listen macht Edge Runner selbst.
+  if (f === undefined) return true; if (!istObj(f) || 'code' in f || 'nein' in f) return false; for (const k of ['L', 'alt', 'ei']) if (f[k] !== undefined && !Array.isArray(f[k])) return false;
+  if (f.key !== undefined && f.key !== null && !frKeyForm(f.key)) return false; const L = f.L || []; if (L.length && !f.key) return false;
+  return L.every(q => istObj(q) && frPk(q.pk) && /^f[0-9a-f]{32}$/.test(q.id) && ['ok', 'raus', 'rein'].includes(q.st) && (q.name === undefined || typeof q.name === 'string')) && (f.alt || []).every(n => typeof n === 'string') && (f.ei || []).every(e => istObj(e) && typeof e.code === 'string' && Number.isFinite(e.bis));
+}
+const wert = (b, o, t) => JSON.stringify(b) === JSON.stringify(o) ? t : o;   // was nur eine Seite geändert hat, gilt
+function menge(b, o, t, k, beide, frisch) {   // Dazugekommenes beider Seiten bleibt, Entferntes bleibt entfernt
+  const M = L => new Map(L.map(q => [k(q), q])), B = M(b), O = M(o), T = M(t), R = []; for (const [i, q] of O) if (T.has(i)) R.push(beide ? beide(B.get(i), q, T.get(i)) : q); else if (!B.has(i) || frisch && frisch(i)) R.push(q); for (const [i, q] of T) if (!O.has(i) && !B.has(i)) R.push(q); return R;
+}
+const Lager = {
+  key: 'kante.v1', fr: leer({}), name: '', teil: true, raw: null, basis: '{}', sperre: '', voll: 0, neuT: new Map(),
+  pruef(s) { if (s === null) return null; const j = JSON.parse(s); if (!istObj(j) || !istObj(j.maps) || !koEcht(j) || !frFormat(j.fr)) throw 0; return j; },
+  lesen() {   // { s, j }: Text und Inhalt, j ist null, wenn es noch keinen Spielstand gibt
+    let s; try { s = localStorage.getItem(this.key); } catch { this.sperre = 'speicher'; return null; } try { const j = this.pruef(s); this.sperre = ''; return { s, j }; } catch { this.sperre = 'format'; return null; }
   },
-  freund(code) { return Store.d.freunde.find(f => f.code === code); },
-  online(code) { const l = this.leitungen.get(code); return !!(l && l.k.readyState === 'open'); },
-  dazu(text) {
-    const code = codeSauber(String(text).split('freund=').pop());
-    if (code.length !== 12) return 'Der Code hat zwölf Zeichen.';
-    if (code === this.code()) return 'Das ist dein eigener Code.';
-    if (!this.freund(code)) {
-      if (Store.d.freunde.length >= 30) return 'Deine Liste ist voll.';
-      const a = this.anfragen.get(code);
-      Store.d.freunde.push({ code, name: a ? a.name : '', best: {} }); Store.save();
-    }
-    this.anfragen.delete(code);
-    this.an(); this.anrufen(); this.neu();
-    return 'Hinzugefügt. Sobald ihr beide online seid und euch eingetragen habt, seht ihr eure Bestwerte.';
+  misch(b, t) {
+    const o = this.fr; b = leer(klon(b)); t = leer(klon(t)); const ko = o.key && o.key.d, kt = t.key && t.key.d;
+    if (kt && ko !== kt) { for (const k in o) delete o[k]; Object.assign(o, t); return; }   // im Speicher liegt schon ein anderer Schlüssel: der gilt immer
+    for (const k of new Set([...Object.keys(o), ...Object.keys(t)])) if (!['key', 'L', 'alt', 'ei', 'an'].includes(k)) { if (k in t) o[k] = t[k]; else delete o[k]; }   // unbekannte Felder gehören Edge Runner
+    const n = Date.now(); o.L = menge(b.L, o.L, t.L, q => q.id, (x, p, q) => {
+      x = x || {}; const st = p.st !== x.st && q.st !== x.st && (p.st === 'ok' || q.st === 'ok') ? 'ok' : wert(x.st, p.st, q.st), name = wert(x.name, p.name, q.name) || '', w = wert(x.w, p.w, q.w), zu = Math.max(p.zu || 0, q.zu || 0);
+      Object.assign(p, q, { st, name }); if (w) p.w = w; else delete p.w; if (zu) p.zu = zu; return p;
+    }, id => n - (this.neuT.get(id) || 0) < 3000);
+    o.ei = menge(b.ei, o.ei, t.ei, q => q.code).filter(e => !FR.weg.has(e.code)); o.alt = menge(b.alt, o.alt, t.alt, q => q); const an = wert(b.an, o.an, t.an); if (an === undefined) delete o.an; else o.an = an;
   },
-  weg(code) {
-    Store.d.freunde = Store.d.freunde.filter(f => f.code !== code); Store.save();
-    const l = this.leitungen.get(code); if (l) this.zu(l);
-    this.anfragen.delete(code); this.neu();
+  nimm(r, b) { this.name = r.j ? nameOk(r.j.name) : ''; this.teil = !r.j || obj(r.j.set).teil !== false; if (r.s === this.raw) return; const t = r.j && r.j.fr || {}; if (r.j) { this.misch(b || JSON.parse(this.basis), t); this.basis = JSON.stringify(t); } this.raw = r.s; },
+  holen() { const r = this.lesen(); if (r) this.nimm(r); return !!r; },
+  save() {   // lesen, mischen und schreiben ohne Pause dazwischen
+    const r = this.lesen(); if (!r) return false; this.nimm(r); const j = r.j || { name: '', set: {}, maps: {} }, f = JSON.stringify(this.fr); if (r.j && JSON.stringify(r.j.fr) === f) return true;
+    j.fr = JSON.parse(f); try { if (!frFormat(j.fr)) return false; const s = JSON.stringify(j); localStorage.setItem(this.key, s); this.raw = s; this.basis = f; this.voll = 0; return true; } catch { this.voll = 1; return false; }
   },
-  funk(m) { if (this.offen) try { this.ws.send(JSON.stringify(m)); } catch { } },
-  anrufen() { if (!this.offen) return; for (const f of Store.d.freunde) if (!this.online(f.code)) this.ruf(f.code).catch(() => { }); },
-  leitung(code, cid) {
-    const alt = this.leitungen.get(code); if (alt) this.zu(alt);
-    const pc = new RTCPeerConnection({ iceServers: STUN }), l = { code, cid, pc, k: null, n: 0, t: 0 };
-    l.k = pc.createDataChannel('ec100', { negotiated: true, id: 0 });
-    this.leitungen.set(code, l);
-    l.k.onopen = () => { this.sag(l, this.meinStand()); this.neu(); };
-    l.k.onclose = () => this.zu(l);
-    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) this.zu(l); };
-    l.k.onmessage = e => {
-      const jetzt = Date.now(); if (jetzt - l.t > 1000) { l.t = jetzt; l.n = 0; }
-      if (++l.n > 10 || typeof e.data !== 'string' || e.data.length > 2000) return this.zu(l);
-      let m; try { m = JSON.parse(e.data); } catch { return; }
-      const f = this.freund(code);
-      if (!f || !m || m.t !== 'stand') return;
-      f.name = nameSauber(m.name);
-      f.best = {};
-      for (const s of SPIELE) { const v = m.best && m.best[s.id]; if (Number.isFinite(v) && v > 0 && v < 1e13) f.best[s.id] = Math.floor(v); }
-      Store.save(); this.neu();
-    };
-    return l;
-  },
-  zu(l) { if (this.leitungen.get(l.code) === l) this.leitungen.delete(l.code); if (l.tot) return; l.tot = true; setTimeout(() => l.pc.close(), 50); this.neu(); },
-  sag(l, m) { if (l.k && l.k.readyState === 'open') try { l.k.send(JSON.stringify(m)); } catch { } },
-  meinStand() { return { t: 'stand', name: nameSauber(Store.d.name) || 'Spieler', best: Store.d.best }; },
-  melden() { for (const l of this.leitungen.values()) this.sag(l, this.meinStand()); },
-  sammeln: pc => new Promise(ok => { if (pc.iceGatheringState === 'complete') return ok(); setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') ok(); }); }),
-  async ruf(code) {
-    const cid = 'dc_' + zufall(16), l = this.leitung(code, cid);
-    await l.pc.setLocalDescription(await l.pc.createOffer()); await this.sammeln(l.pc);
-    if (this.leitungen.get(code) !== l) return;
-    this.funk({ type: 'OFFER', dst: ADR + code, payload: { sdp: l.pc.localDescription.toJSON(), type: 'data', connectionId: cid, label: cid, reliable: true, serialization: 'json', browser: 'chrome', metadata: { n: nameSauber(Store.d.name) || 'Spieler' } } });
-  },
-  async angebot(m) {
-    const p = m.payload, code = String(m.src || '').slice(ADR.length);
-    if (!String(m.src).startsWith(ADR) || !/^[A-Z2-9]{12}$/.test(code) || !p || !p.sdp || p.sdp.type !== 'offer' || String(p.sdp.sdp).length > 9000 || !/^dc_\w{8,40}$/.test(p.connectionId)) return;
-    if (!this.freund(code)) { // Unbekannt: nur als Anfrage zeigen, noch nichts preisgeben
-      if (this.anfragen.size < 10) { this.anfragen.set(code, { name: nameSauber(p.metadata && p.metadata.n) || 'Unbekannt' }); this.neu(); }
-      return;
-    }
-    if (this.online(code)) return;
-    const l = this.leitung(code, p.connectionId);
-    await l.pc.setRemoteDescription(p.sdp); await l.pc.setLocalDescription(await l.pc.createAnswer()); await this.sammeln(l.pc);
-    this.funk({ type: 'ANSWER', dst: m.src, payload: { sdp: l.pc.localDescription.toJSON(), type: 'data', connectionId: p.connectionId, browser: 'chrome' } });
-  },
-  async antwort(m) {
-    const p = m.payload, l = this.leitungen.get(String(m.src || '').slice(ADR.length));
-    if (l && p && l.cid === p.connectionId && p.sdp && p.sdp.type === 'answer' && l.pc.signalingState === 'have-local-offer') await l.pc.setRemoteDescription(p.sdp);
+  bild: f => JSON.stringify([obj(f.key).d, (f.L || []).map(q => q.id + q.st).sort(), (f.ei || []).map(e => e.code).sort(), (f.alt || []).slice().sort()]),
+  fremd(alt) {   // ein anderes Fenster hat gespeichert. alt ist der gemeinsame Ausgangspunkt
+    const r = this.lesen(); if (!r) return; let b; try { b = (this.pruef(alt) || {}).fr || {}; } catch { } this.nimm(r, b);
+    if (r.j && this.bild(r.j.fr || {}) !== this.bild(this.fr)) { const n = Date.now(); if (n - (this.nt || 0) > 10000) { this.nt = n; this.nn = 0; } if (this.nn++ < 5) { clearTimeout(this.nu); this.nu = setTimeout(() => this.save(), 150 + Math.random() * 350); } }   // gleichzeitig geschrieben: Fehlendes nachtragen
   }
 };
+const frD = () => Lager.fr, meinName = () => Lager.name || nameOk(H.name()) || 'Gast';
+const frGeht = () => typeof RTCPeerConnection !== 'undefined' && typeof WebSocket !== 'undefined' && !!(window.crypto && crypto.subtle);
+function frAlt(f, name) { name = sauber(name); if (f.alt.length < FMAX && !f.alt.includes(name)) f.alt.push(name); }
+
+// ── Schlüssel ──
+const frOeff = pk => crypto.subtle.importKey('raw', frHer(pk), FEC, false, []), frId = async pk => { await frOeff(pk); return 'f' + frHex(await crypto.subtle.digest('SHA-256', frHer(pk))).slice(0, 32); };   // wirft, wenn der Punkt nicht auf der Kurve liegt
+async function frMac(geheim, info) { return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: frBytes(info) }, await crypto.subtle.importKey('raw', geheim, 'HKDF', false, ['deriveKey']), { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign', 'verify']); }
+const frSiegel = async (K, ...t) => frHex(await crypto.subtle.sign('HMAC', K, frBytes(t.join('|')))), frStimmt = async (K, m, ...t) => typeof m === 'string' && /^[0-9a-f]{64}$/.test(m) && crypto.subtle.verify('HMAC', K, Uint8Array.from(m.match(/../g), h => parseInt(h, 16)), frBytes(t.join('|')));
+const frAdr = async (K, ...t) => 'kante' + (await frSiegel(K, 'adresse', ...t)).slice(0, 32), frNeuAdr = () => 'kante' + frHex(crypto.getRandomValues(new Uint8Array(16)));
+async function frKeyLaden(s) {   // prüft auch, ob der öffentliche Teil wirklich zum privaten gehört
+  const priv = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', ...s }, FEC, false, ['deriveBits']), pk = frB64([4, ...frHer(s.x), ...frHer(s.y)]), id = await frId(pk), e = await crypto.subtle.generateKey(FEC, false, ['deriveBits']);
+  const [a, b] = await Promise.all([crypto.subtle.deriveBits({ name: 'ECDH', public: e.publicKey }, priv, 256), crypto.subtle.deriveBits({ name: 'ECDH', public: await frOeff(pk) }, e.privateKey, 256)]); if (frHex(a) !== frHex(b)) throw Error('Schlüssel passt nicht'); return { d: s.d, pk, id, priv };
+}
+async function frSchluesselNeu() { const p = await crypto.subtle.generateKey(FEC, true, ['deriveBits']), { x, y, d } = await crypto.subtle.exportKey('jwk', p.privateKey); return { x, y, d }; }
+// Der eigene Schlüssel. Neu entsteht er nur, wenn im Speicher noch keiner und kein Freund steht. Ein vorhandener, der sich nicht laden lässt, bleibt liegen.
+function frSchluessel() {
+  const s = frD().key; if (FR.k && s && FR.k.d === s.d) return Promise.resolve(FR.k);
+  const da = async () => { if (!Lager.holen()) throw Error('Die Freundesliste lässt sich nicht lesen.'); const s = frD().key; if (!s && frD().L.length) throw Error('Zu dieser Freundesliste fehlt der Schlüssel.'); return s ? frKeyLaden(frKeyForm(s)) : null; };
+  const los = async () => { let k = await da(); if (k) return k; const n = await frSchluesselNeu(); k = await da(); if (k) return k; frD().key = n; if (!Lager.save()) { delete frD().key; throw Error('Dein Browser konnte die Freundesliste nicht speichern.'); } return da(); };
+  return FR.kp || (FR.kp = (navigator.locks ? navigator.locks.request('kante-schluessel', los) : los()).then(k => FR.k = k).finally(() => FR.kp = null));
+}
+function frFremdWeg() { for (const c of [...FR.V.values()]) if (!frBei(c.id) && !c.ade) { c.ade = 1; frSag(c, { t: 'nein' }); setTimeout(() => frWeg(c), 100); } }   // steht nicht mehr in der Liste, auch wenn ein anderes Fenster ihn gestrichen hat
+async function frPaar(pk) {   // Geheimnis einer Freundschaft und die beiden Adressen, unter denen sich genau diese zwei finden
+  const k = await frSchluessel(), n = k.pk + pk; if (FR.paar.has(n)) return FR.paar.get(n);
+  const K = await frMac(await crypto.subtle.deriveBits({ name: 'ECDH', public: await frOeff(pk) }, k.priv, 256), 'edge-runner/freund/2|' + [k.pk, pk].sort().join('|')), id = await frId(pk), q = { K, id, mein: await frAdr(K, k.id), an: await frAdr(K, id) }; FR.paar.set(n, q); return q;
+}
+
+// ── Einladung ── 32 Zeichen: 4 Ablaufminute, 16 Zufall (80 Bit), 12 Prüfsumme über den Schlüssel des Einladenden (60 Bit)
+const frPfand = async (s, pk) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', frBytes('edge-runner/einladung/2|' + s + '|' + pk)))].slice(0, 12).map(b => FABC[b & 31]).join('');
+const frEinKey = async code => { const K = await frMac(frBytes(code), 'edge-runner/einladung/2'); return { K, adr: await frAdr(K) }; };
+const frAusText = t => { t = String(t || ''); const m = t.match(/#freund=([\w-]+)/i); return (m ? m[1] : t).toUpperCase().replace(/[\s-]/g, ''); }, frLesen = t => { const c = frAusText(t); return c.length === 32 && [...c].every(z => FABC.includes(z)) ? c : ''; }, frAltCode = t => { const c = String(t || '').split('freund=').pop().toUpperCase().replace(/[\s-]/g, ''); return c.length === 12 && [...c].every(z => FABC.includes(z)); };
+const frRest = code => { const n = [...code.slice(0, 4)].reduce((a, z) => a * 32 + FABC.indexOf(z), 0) - Math.floor(Date.now() / 60000) & 0xfffff; return n > 0x7ffff ? n - 0x100000 : n; };   // Minuten nach der eigenen Uhr, nur für Hinweise
+const frGilt = e => !!e && !!frLesen(e.code) && e.bis > Date.now() && e.bis <= Date.now() + FGILT && !FR.weg.has(e.code), frOffen = () => frD().ei.filter(frGilt), frZeig = () => frOffen().find(e => e.code === FR.zeig);
+const frLink = code => (location.protocol !== 'https:' ? FSEITE : location.origin + location.pathname) + '#freund=' + code;
+async function frEinladung() {
+  const k = await frSchluessel(), D = frD(); if (D.L.length >= FMAX) throw Error('Deine Liste ist voll.'); if (frOffen().length >= FOFFEN) throw Error('Du hast schon acht offene Einladungen. Zieh sie zurück oder warte kurz.'); const bis = Date.now() + FGILT, m = Math.floor(bis / 60000), s = [15, 10, 5, 0].map(i => FABC[m >> i & 31]).join('') + frZufall(16), code = s + await frPfand(s, k.pk);
+  const E = frD(); E.ei = [...frOffen(), { code, bis }]; FR.meine.add(code); FR.zeig = code; Lager.save(); frSoll(); return code;
+}
+function frZurueckziehen() { for (const e of frD().ei) FR.weg.add(e.code); frD().ei = []; Lager.save(); for (const c of [...FR.W.values()]) if (c.ein && !c.ruf) frWeg(c); frSoll(); frMalen(); }
+const frBei = id => frD().L.find(f => f.id === id), frGleich = f => { const k = n => n.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(), L = f.name ? frD().L.filter(q => q.name && k(q.name) === k(f.name)) : []; return [...L.filter(q => q.st === 'ok'), ...L.filter(q => q.st !== 'ok')]; };
+const frName = f => { const i = frGleich(f).findIndex(q => q.id === f.id); return f.name ? f.name + (i > 0 ? ' (' + (i + 1) + ')' : '') : 'Neuer Freund'; };   // gleiche Namen bleiben unterscheidbar
+const frSpar = () => { FR.spT = FR.spT || setTimeout(() => { FR.spT = 0; Lager.save(); }, 3000); };
+function frEintrag(pk, id, st) { const D = frD(); let f = frBei(id); if (!f) { if (D.L.length >= FMAX) return null; Lager.neuT.set(id, Date.now()); D.L.push(f = { pk, id, name: '', st }); } else if (f.st !== 'ok' && f.st !== st) f.st = 'ok'; Lager.save(); return f; }
+
+// ── Vermittlung ──
+// Nur ein Fenster dieses Browsers verbindet sich, über alle drei Spiele hinweg. Schließt es, übernimmt das nächste.
+const frSchloss = async () => { if (FR.schloss || !navigator.locks) return true; try { return await new Promise((ok, no) => { navigator.locks.request('kante-freunde', { ifAvailable: true }, l => { ok(!!l); if (l) return new Promise(r => FR.schloss = r); }).catch(no); }); } catch { return true; } };
+const frLos = () => { if (FR.schloss) { FR.schloss(); FR.schloss = null; } };
+// Edge Runner fragt nur alle paar Sekunden nach, ob die Leitung frei ist. Ein verdecktes Fenster gibt sie deshalb ab, außer eine hier erstellte Einladung läuft noch.
+const frBleibt = () => !document.hidden || !!FR.loes || frOffen().some(e => FR.meine.has(e.code));
+async function frAn() {
+  if (!frGeht() || Lager.sperre || !frD().an || FR.da) return; clearTimeout(FR.uhr); if (!frBleibt()) { FR.stand = 'ruht'; return; } FR.stand = 'sucht'; if (!await frSchloss()) { FR.stand = 'doppelt'; FR.uhr = setTimeout(frAn, 4000); frMalen(); return; }
+  if (FR.da) return; if (!frD().an || Lager.sperre || !frBleibt()) { FR.stand = 'ruht'; return frLos(); } FR.da = 1; frSoll(); frMalen();
+}
+// Für jeden Freund ohne Leitung und für jede offene Einladung gibt es beim Dienst eine eigene Adresse. Wer eine kennt, kennt damit keine andere.
+async function frSoll() {
+  if (!FR.da || FR.soll) return; FR.soll = 1;
+  try {
+    const Z = new Map(); for (const f of [...frD().L]) if (!FR.V.has(f.id)) { const q = await frPaar(f.pk).catch(() => null); if (q && q.id === f.id) Z.set(q.mein, { f: f.id }); } for (const e of frOffen()) Z.set((await frEinKey(e.code)).adr, { ein: e.code });
+    if (!FR.da) return; for (const po of [...FR.P.values()]) if (!Z.has(po.adr) && !po.loes) frPostenZu(po); let n = 0; for (const [adr, w] of Z) if (!FR.P.has(adr) && n++ < 4) frPosten(adr, w);
+  } catch { } finally { FR.soll = 0; frStand(); }
+}
+function frStand() { const Q = [...FR.P.values()].filter(p => !p.loes), s = !FR.da ? FR.stand : !Q.length || Q.some(p => p.auf) ? 'an' : Q.every(p => p.belegt) ? 'doppelt' : Q.some(p => p.warte) ? 'weg' : 'sucht'; if (s !== FR.stand) { FR.stand = s; frMalen(); } }
+function frPosten(adr, w) { const po = { adr, auf: 0, warte: 0, ...w }; FR.P.set(adr, po); frWaehl(po); return po; }
+function frPostenZu(po) { if (FR.P.get(po.adr) === po) FR.P.delete(po.adr); po.zu = 1; po.auf = 0; clearTimeout(po.uhr); const w = po.ws; po.ws = null; if (w) w.close(); }
+function frWaehl(po) {
+  if (po.zu) return; let tok = '', w, belegt = 0; try { tok = sessionStorage.frt || (sessionStorage.frt = frZufall(16)); } catch { tok = FR.tok || (FR.tok = frZufall(16)); } try { w = po.ws = new WebSocket(`${FURL}&id=${po.adr}&token=${tok}`); } catch { return; }
+  const auf = () => { if (po.ws !== w || po.auf || belegt) return; po.auf = 1; po.warte = 0; po.belegt = 0; frStand(); if (po.f) frRuf(po); else if (po.los) po.los(); }; w.onopen = () => setTimeout(auf, 3000);   // kennt der Dienst uns noch, meldet er sich nicht noch einmal
+  w.onmessage = e => { if (po.ws !== w || typeof e.data !== 'string' || e.data.length > 20000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return;
+    if (m.type === 'OPEN') auf(); else if (m.type === 'ID-TAKEN') belegt = 1; else if (m.type === 'EXPIRE') { for (const c of [...FR.W.values()]) if (c.ruf && c.po === po && c.an === m.src) frWeg(c); }
+    else if (m.type === 'OFFER') frAngebot(po, m).catch(() => { }); else if (m.type === 'ANSWER') { const c = m.payload && FR.W.get(m.payload.connectionId), s = c && frSdp(m.payload.sdp, 'answer'); if (c && c.ruf && c.po === po && c.an === m.src && s && frFp(s) && c.pc.signalingState === 'have-local-offer') c.pc.setRemoteDescription(s).catch(() => frWeg(c)); } };
+  w.onclose = () => { if (po.ws !== w) return; po.ws = null; po.auf = 0; po.belegt = belegt; if (po.loes) return frLoesEnde('Der Dienst ist gerade nicht erreichbar. Versuch es gleich noch einmal.'); po.warte = Math.min(60, (po.warte || 2) * 2); clearTimeout(po.uhr); po.uhr = setTimeout(() => frWaehl(po), po.warte * 1000); frStand(); };
+}
+// Alle Leitungen schließen. Den letzten Kontakt gleich speichern, damit danach kein Nachzügler mehr schreibt.
+function frHalt(stand) {
+  const C = [...FR.V.values(), ...FR.W.values()]; for (const c of FR.V.values()) { frSag(c, { t: 'tschuess' }); frGesehen(c); c.still = 1; } if (FR.V.size || FR.spT) { clearTimeout(FR.spT); FR.spT = 0; Lager.save(); }
+  clearTimeout(FR.uhr); FR.da = 0; FR.stand = stand; if (FR.loes) clearTimeout(FR.loes.uhr); FR.loes = null; for (const po of [...FR.P.values()]) frPostenZu(po); FR.V.clear(); FR.W.clear(); frLos(); setTimeout(() => { for (const c of C) frWeg(c); }, 150); frMalen();
+}
+const frFunk = (po, m) => { if (po.ws && po.ws.readyState === 1) po.ws.send(JSON.stringify(m)); };
+const frSdp = (s, art) => s && s.type === art && typeof s.sdp === 'string' && s.sdp.length < 9000 ? { type: art, sdp: s.sdp } : null, frFp = d => { const F = [...(d && d.sdp || '').matchAll(/fingerprint:\s*(\S+)\s+(\S+)/gi)].map(m => (m[1] + ' ' + m[2]).toUpperCase()); return F.length && new Set(F).size === 1 && /^SHA-256 [\dA-F]{2}(:[\dA-F]{2}){31}$/.test(F[0]) ? F[0] : ''; };   // mehrere verschiedene Abdrücke in einer Beschreibung sind ein Trick
+function frRufen(alle) { const n = Date.now(); for (const po of FR.P.values()) if (po.f && po.auf && n - (po.rufT || 0) > (alle ? 20000 : 180000)) frRuf(po); }   // wer später kommt, ruft an
+
+// ── Leitung ──
+function frLeitung(po, an, cid, ruf, K, id) {
+  const pc = new RTCPeerConnection({ iceServers: FSTUN }), c = { po, an, cid, ruf, K, id, ein: po.ein || '', pc, n: frZufall(26), t: Date.now(), ok: 0 }; c.k = pc.createDataChannel('kante-freund', { negotiated: true, id: 0 }); FR.W.set(cid, c); c.frist = setTimeout(() => { if (FR.V.get(c.id) !== c) frWeg(c); }, 20000);
+  c.k.onopen = () => { if (ruf) frSag(c, { t: 'h1', n: c.n }); }; c.k.onclose = () => frWeg(c); pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) frWeg(c); };
+  let kette = Promise.resolve(); c.k.onmessage = e => { const jetzt = Date.now(); c.t = jetzt; if (jetzt - (c.fz || 0) > 1000) { c.fz = jetzt; c.fn1 = 0; } if (++c.fn1 > 30) return frWeg(c); if (typeof e.data !== 'string' || e.data.length > 3000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') kette = kette.then(() => frPost(c, m)).catch(() => frWeg(c)); }; return c;
+}
+const frSammeln = pc => new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') r(); }); });
+async function frRuf(po) { po.rufT = Date.now(); const f = frBei(po.f); if (!f || FR.V.has(f.id) || [...FR.W.values()].some(c => c.id === f.id && c.ruf)) return; const q = await frPaar(f.pk).catch(() => null); if (q && !po.zu) await frAnruf(po, q.K, q.an, f.id); }
+// Der Beweis im Angebot deckt Absender, Ziel und die ganze Beschreibung samt Fingerabdruck. Der Dienst kann nichts davon austauschen.
+async function frAnruf(po, K, an, id) {
+  const cid = 'dc_' + frZufall(16), c = frLeitung(po, an, cid, true, K, id);
+  try { await c.pc.setLocalDescription(await c.pc.createOffer()); await frSammeln(c.pc); if (!FR.W.has(cid)) return; const sdp = c.pc.localDescription.sdp; frFunk(po, { type: 'OFFER', dst: an, payload: { sdp: { type: 'offer', sdp }, type: 'data', connectionId: cid, metadata: { k: await frSiegel(K, 'ruf', po.adr, an, cid, sdp) }, label: cid, reliable: true, serialization: 'json', browser: 'chrome' } }); } catch { frWeg(c); }
+}
+async function frAngebot(po, m) {
+  const p = m.payload, s = p && frSdp(p.sdp, 'offer'), von = m.src, cid = p && p.connectionId, voll = () => { const R = [...FR.W.values()].filter(c => !c.ruf && !c.ein === !po.ein); return FR.W.has(cid) || R.length >= (po.ein ? 12 : 24) || R.filter(c => c.po === po || c.id && c.id === po.f).length >= (po.ein ? 4 : 2); }; if (po.loes || !s || !frFp(s) || !/^kante[0-9a-f]{32}$/.test(von) || !/^dc_\w{8,40}$/.test(cid) || von === po.adr || voll()) return;
+  let q, f; if (po.ein) { if (!frOffen().some(e => e.code === po.ein)) return; q = await frEinKey(po.ein); } else { f = frBei(po.f); if (!f) return; q = await frPaar(f.pk); if (q.an !== von) return; }
+  if (!p.metadata || !await frStimmt(q.K, p.metadata.k, 'ruf', von, po.adr, cid, s.sdp)) return;   // kein Freund und keine gültige Einladung: gar nicht erst antworten
+  if (po.zu || voll()) return; const c = frLeitung(po, von, cid, false, q.K, f ? f.id : ''); try { await c.pc.setRemoteDescription(s); await c.pc.setLocalDescription(await c.pc.createAnswer()); await frSammeln(c.pc); frFunk(po, { type: 'ANSWER', dst: von, payload: { sdp: { type: 'answer', sdp: c.pc.localDescription.sdp }, type: 'data', connectionId: cid, browser: 'chrome' } }); } catch { frWeg(c); }
+}
+function frSag(c, m) { if (c && c.k.readyState === 'open') try { c.k.send(JSON.stringify(m)); return true; } catch { } return false; }
+function frGesehen(c) { const f = frBei(c.id); if (!f) return false; f.zu = c.t; return true; }
+function frWeg(c) {
+  clearTimeout(c.frist); FR.W.delete(c.cid); if (c.tot) return; c.tot = 1; setTimeout(() => c.pc.close(), 60); if (FR.loes && FR.loes.po === c.po && !c.ok) frLoesEnde(c.grund || (c.pc.remoteDescription ? 'Die Verbindung zu deinem Freund kam nicht zustande. Versuch es noch einmal oder lass dir eine neue Einladung schicken.' : frStill(FR.loes.code)));
+  if (!c.still && c.id && FR.V.get(c.id) === c) { if (frGesehen(c)) frSpar(); FR.V.delete(c.id); setTimeout(frSoll, c.ade ? 0 : 1000 + Math.random() * 2000); frMalen(); }   // die Adresse beim Dienst geht wieder auf, und damit wird neu angerufen
+}
+// Beide beweisen sich gegenseitig ihr Geheimnis. Die Fingerabdrücke der Leitung gehen mit ein, damit sich niemand dazwischensetzen kann.
+async function frPost(c, m) {
+  if (c.tot) return; if (c.ok) return frReden(c, m); const L = [frFp(c.pc.localDescription), frFp(c.pc.remoteDescription)], fp = (c.ruf ? L : L.reverse()).join('/'), n = typeof m.n === 'string' && /^[2-9A-Z]{26}$/.test(m.n) ? m.n : ''; if (L.includes('')) return frWeg(c); if (c.ein) return frTausch(c, m, n, fp);
+  if (m.t === 'h1' && !c.ruf && !c.h && n) { c.h = 1; c.fn = n; frSag(c, { t: 'h2', n: c.n, m: await frSiegel(c.K, 'h2', n, c.n, fp) }); }
+  else if (m.t === 'h2' && c.ruf && !c.h && n) { c.h = 1; if (!await frStimmt(c.K, m.m, 'h2', c.n, n, fp)) return frWeg(c); frSag(c, { t: 'h3', m: await frSiegel(c.K, 'h3', c.n, n, fp) }); frFertig(c); }
+  else if (m.t === 'h3' && !c.ruf && c.h === 1) { c.h = 2; if (!await frStimmt(c.K, m.m, 'h3', c.fn, c.n, fp)) return frWeg(c); frFertig(c); } else frWeg(c);
+}
+// Einlösen: erst die Einladung beweisen, dann die Schlüssel zeigen, dann beweisen, dass man den privaten Teil dazu hat
+async function frTausch(c, m, n, fp) {
+  const ich = await frSchluessel(), pk = frPk(m.pk), gilt = () => !c.tot && frOffen().some(e => e.code === c.ein);
+  if (m.t === 'h1' && !c.ruf && !c.h && n) { c.h = 1; c.fn = n; if (!gilt()) return frWeg(c); frSag(c, { t: 'e2', n: c.n, pk: ich.pk, m: await frSiegel(c.K, 'e2', n, c.n, fp, ich.pk) }); }
+  else if (m.t === 'e2' && c.ruf && !c.h && n) {
+    c.h = 1; c.fn = n; if (!pk || pk === ich.pk || !await frStimmt(c.K, m.m, 'e2', c.n, n, fp, pk) || await frPfand(c.ein.slice(0, 20), pk) !== c.ein.slice(20)) { c.grund = 'Die Gegenseite konnte sich nicht ausweisen. Lass dir eine neue Einladung schicken.'; return frWeg(c); }
+    c.pk = pk; c.q = await frPaar(pk); frSag(c, { t: 'e3', pk: ich.pk, m: await frSiegel(c.K, 'e3', c.n, n, fp, ich.pk), f: await frSiegel(c.q.K, 'e3', c.n, n, fp) });
+  } else if (m.t === 'e3' && !c.ruf && c.h === 1) {
+    c.h = 2; if (!pk || pk === ich.pk || !await frStimmt(c.K, m.m, 'e3', c.fn, c.n, fp, pk)) return frWeg(c); const q = await frPaar(pk); if (!await frStimmt(q.K, m.f, 'e3', c.fn, c.n, fp)) return frWeg(c); const f = await frSiegel(q.K, 'e4', c.fn, c.n, fp);
+    if (!gilt()) return frWeg(c); const neu = !frBei(q.id); if (!frEintrag(pk, q.id, 'rein')) return frWeg(c); FR.weg.add(c.ein); const D = frD(); D.ei = D.ei.filter(e => e.code !== c.ein); Lager.save();   // ab hier ist die Einladung verbraucht
+    c.id = q.id; c.neu = neu; frSag(c, { t: 'e4', f }); frFertig(c); frSoll(); frMalen();
+  } else if (m.t === 'e4' && c.ruf && c.h === 1 && c.q) {
+    c.h = 2; if (!await frStimmt(c.q.K, m.f, 'e4', c.n, c.fn, fp) || c.tot) return frWeg(c); if (!frEintrag(c.pk, c.q.id, 'raus')) { c.grund = 'Deine Liste ist voll.'; return frWeg(c); }
+    c.id = c.q.id; frFertig(c); if (U.neu) U.neu.value = ''; frLoesEnde('Einladung eingelöst. Jetzt muss dein Freund dich nur noch annehmen.');
+  } else frWeg(c);
+}
+function frFertig(c) { if (c.tot) return; c.ok = 1; frIch(c); }
+const frText = t => String(t || '').replace(/[^\wäöüÄÖÜß .:-]/g, '').slice(0, 30), frLage = () => frText(H.lage());
+function frIch(c) { const f = frBei(c.id), s = f ? f.st : ''; frSag(c, { t: 'ich', name: s === 'ok' || s === 'raus' ? meinName() : '', sid: FR.sid, st: s === 'ok' ? frLage() : '', fr: s }); }   // wer noch nicht angenommen ist, erfährt nichts
+function frReden(c, m) {
+  const D = frD(), f = frBei(c.id); if (!f) return frWeg(c);
+  if (m.t === 'ich') {
+    const jetzt = Date.now(), z = FR.zahl.get(c.id) || { t: 0, n: 0 }; if (jetzt - z.t > 10000) { z.t = jetzt; z.n = 0; } FR.zahl.set(c.id, z); if (++z.n > 8) return;   // je Freund, nicht je Leitung
+    const name = sauber(m.name), alt = FR.V.get(c.id), war = f.name, warSt = f.st; c.sid = String(m.sid).slice(0, 20); c.lage = frText(m.st);
+    // Haben sich beide gleichzeitig angerufen, bleibt auf beiden Seiten dieselbe Leitung
+    const ich = FR.k ? FR.k.id : ''; if (alt && alt !== c) { if (alt.sid === c.sid && (alt.ruf ? ich : c.id) < (c.ruf ? ich : c.id)) return frWeg(c); FR.V.set(c.id, c); frWeg(alt); } const neu = !alt; FR.V.set(c.id, c); FR.W.delete(c.cid); clearTimeout(c.frist); if (neu) frSoll();
+    // Angenommen wird nur durch Tippen auf „Annehmen“. Was die Gegenseite über sich behauptet, macht aus einer Anfrage nie einen Freund.
+    if (m.name) f.name = name; if (f.st === 'rein' && c.neu) { c.neu = 0; frInfo(frName(f), 'möchte dein Freund sein' + (frGleich(f).length > 1 ? '. Du hast schon einen Freund mit diesem Namen' : '')); }
+    else if (f.st === 'raus' && (m.fr === 'ok' || m.fr === 'raus')) { f.st = 'ok'; FR.meldung = ''; frInfo(frName(f), 'ist jetzt dein Freund'); frIch(c); } else if (f.st === 'ok' && m.fr === 'rein') f.st = 'raus'; else if (f.st === 'ok' && neu && m.fr === 'ok') frInfo(frName(f), 'ist online');
+    c.beide = f.st === 'ok' && m.fr === 'ok'; if (f.st !== 'ok') delete f.w; if (neu) { f.zu = jetzt; frSpar(); } if (c.beide && H.daten && !c.holT) { c.holT = 1; frSag(c, { t: H.daten.art + '-hol' }); }
+    if (f.st === 'ok' && f.name) D.alt = D.alt.filter(n => n.toLowerCase() !== f.name.toLowerCase()); if (f.st !== warSt) Lager.save(); else if (f.name !== war) frSpar(); frMalen(); return;
+  }
+  if (FR.V.get(c.id) !== c) return; if (m.t === 'p') { const l = frText(m.st); if (l !== c.lage) { c.lage = l; frMalen(); } return; }
+  if (m.t === 'tschuess') { c.ade = 1; return frWeg(c); } if (m.t === 'nein') { const name = frName(f); c.ade = 1; D.L.splice(D.L.indexOf(f), 1); FR.meldung = f.st === 'raus' ? 'Deine Anfrage wurde abgelehnt.' : name + ' ist nicht mehr in deiner Liste.'; Lager.save(); frWeg(c); frMalen(); return; } if (f.st !== 'ok') return;
+  if (m.t === 'werte') { if (m.aus && c.beide && f.w) { delete f.w; Lager.save(); } return; }   // Bestwerte aus Edge Runner verwaltet Edge Runner. Nur die Bitte, sie zu löschen, gilt überall.
+  if (m.t === 'ein') { if (Date.now() - c.einT < 2000) return; c.einT = Date.now(); frSag(c, { t: 'ab', nr: m.nr | 0 }); frInfo(frName(f), 'wollte dich in Edge Runner einladen'); return; }   // Spielrunden gibt es hier nicht, also gleich absagen
+  if (H.daten && m.t === H.daten.art + '-hol') { c.dWill = 1; return; } if (H.daten && m.t === H.daten.art && c.beide) { const n = Date.now(); if (n - (c.dz || 0) > 60000) { c.dz = n; c.dn = 0; } if (++c.dn <= 24) { H.daten.nimm(c.id, obj(m.w)); frMalen(); } }
+}
+// Zusätzliche Werte des Spiels, etwa Bestwerte: nur an bestätigte Freunde und nur, wenn deren Fenster danach gefragt hat. Edge Runner überliest diese Nachrichten.
+function frDaten() {
+  if (!H.daten || !FR.V.size) return; const n = Date.now(), m = { t: H.daten.art, w: Lager.teil ? H.daten.mein() : {} }, s = JSON.stringify(m); if (s.length > 2800) return;
+  for (const c of FR.V.values()) if (c.dWill && c.beide && (frBei(c.id) || {}).st === 'ok' && c.dText !== s && n - (c.dT || 0) >= 3000 && frSag(c, m)) { c.dText = s; c.dT = n; }
+}
+
+// ── Liste ändern ──
+const frStill = code => frRest(code) < 0 ? 'Diese Einladung ist abgelaufen. Lass dir eine neue schicken.' : 'Niemand antwortet. Dein Freund muss das Spiel gerade offen haben. Ist die Einladung schon benutzt, brauchst du eine neue.';
+function frLoesEnde(text) { const l = FR.loes; if (!l) return; FR.loes = null; clearTimeout(l.uhr); FR.meldung = text; setTimeout(() => frPostenZu(l.po), 300); frMalen(); }
+async function frDazu(text) {
+  const code = frLesen(text); if (FR.loes) return; if (!code) return FR.meldung = frAltCode(text) ? 'Das ist ein alter Freundes-Code, der nicht mehr gilt. Lass dir eine neue Einladung schicken.' : 'Das ist keine Einladung. Füg den ganzen Link ein, den du bekommen hast.';
+  const ich = await frSchluessel(); if (await frPfand(code.slice(0, 20), ich.pk) === code.slice(20)) return FR.meldung = 'Das ist deine eigene Einladung. Schick sie deinem Freund.'; if (!FR.da) return FR.meldung = 'Deine Freundesliste läuft gerade in einem anderen Fenster. Lös die Einladung dort ein.'; if (frD().L.length >= FMAX) return FR.meldung = 'Deine Liste ist voll.';
+  for (const f of frD().L) if (f.st === 'ok' && await frPfand(code.slice(0, 20), f.pk) === code.slice(20)) return FR.meldung = frName(f) + ' ist schon dein Freund.'; if (FR.loes) return;
+  const q = await frEinKey(code), po = frPosten(frNeuAdr(), { loes: 1, ein: code, los: () => frAnruf(po, q.K, q.adr, '') }); FR.loes = { code, po, uhr: setTimeout(() => frLoesEnde('Der Dienst ist gerade nicht erreichbar. Versuch es gleich noch einmal.'), 30000) }; FR.meldung = 'Verbinde mit deinem Freund'; frMalen(); return '';
+}
+function frJa(f) { f = frBei(f.id); if (!f) return; f.st = 'ok'; if (f.name) frD().alt = frD().alt.filter(n => n.toLowerCase() !== f.name.toLowerCase()); Lager.save(); FR.meldung = frName(f) + ' ist jetzt dein Freund.'; const c = FR.V.get(f.id); if (c) frIch(c); frMalen(); }
+function frNein(f) { const D = frD(), c = FR.V.get(f.id); Lager.neuT.delete(f.id); D.L = D.L.filter(q => q.id !== f.id); Lager.save(); if (c) { c.ade = 1; frSag(c, { t: 'nein' }); setTimeout(() => frWeg(c), 100); } frSoll(); frMalen(); }
+function frInfo(name, text) { if (U.box && !U.verdeckt()) { FR.meldung = name + ' ' + text + '.'; frMalen(); } else H.info(name + ' ' + text); }
+
+// ── Anzeige ── Das Fenster baut sich selbst in den Kasten, den das Spiel dafür hat. Das Aussehen steht in dessen CSS (fk-…).
+const U = { verdeckt: () => true };
+const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
+const knopf = (text, f, c = '') => { const b = e('button', 'fk-k ' + c, text); b.type = 'button'; b.onclick = () => { H.ton(); f(b); }; return b; };
+const frSeit = t => { const m = Math.floor(Math.max(0, Date.now() - t) / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24), z = (n, a, b) => 'vor ' + n + ' ' + (n === 1 ? a : b); return m < 1 ? 'gerade eben' : h < 1 ? z(m, 'Minute', 'Minuten') : d < 1 ? z(h, 'Stunde', 'Stunden') : d < 60 ? z(d, 'Tag', 'Tagen') : 'am ' + new Date(t).toLocaleDateString('de-DE'); };
+function bauen(box) {
+  U.box = box; U.verdeckt = () => !box.getClientRects().length; U.sperre = e('p', 'fk-warn'); U.aus = e('div', 'fk-teil'); U.an = e('div', 'fk-teil');
+  // Dein Name: Hat Edge Runner einen, gilt der überall. Ändern lässt er sich nur dort.
+  U.name = e('input'); U.name.type = 'text'; U.name.maxLength = 16; U.name.autocomplete = 'off'; U.name.spellcheck = false; const nz = e('label', 'fk-z', 'Dein Name '); nz.append(U.name); U.nameFest = e('p', 'fk-klein'); U.nameZeile = nz;
+  U.name.oninput = () => H.nenne(U.name.value.slice(0, 16)); U.name.onchange = () => { for (const c of FR.V.values()) frIch(c); };
+  U.warte = e('p', '', 'Du hast eine Einladung bekommen. Schalte zuerst die Freundesliste ein, danach kannst du sie einlösen.'); U.ein = knopf('Freundesliste einschalten', einschalten, 'fk-haupt'); U.geht = e('p', 'fk-warn');
+  U.aus.append(U.warte, e('p', '', 'Edge Runner, 100 Games und Strikeforce teilen sich eine Freundesliste. Du lädst jemanden nur einmal ein und siehst in allen drei Spielen, ob er online ist.'), U.ein, U.geht, e('p', 'fk-klein', 'Dein Name, dein Schlüssel und deine Liste bleiben in diesem Browser gespeichert. Den ersten Kontakt vermittelt der kostenlose Dienst PeerJS, danach redet ihr direkt miteinander. Der Dienst und deine Freunde können dabei deine Internet-Adresse sehen. Schick Einladungen nur Leuten, die du kennst.'));
+  U.stand = e('p', 'fk-klein'); U.liste = e('div'); U.link = e('input'); U.link.type = 'text'; U.link.readOnly = true; U.link.onfocus = () => U.link.select(); U.zeit = e('span', 'fk-klein');
+  U.kop = knopf('', () => frSchicken()); U.neue = knopf('Neue Einladung', () => frSchicken(true)); U.zur = knopf('Zurückziehen', frZurueckziehen); const z1 = e('div', 'fk-z'); z1.append(U.link, U.kop, U.neue, U.zur, U.zeit);
+  U.neu = e('input'); U.neu.type = 'text'; U.neu.maxLength = 200; U.neu.autocomplete = 'off'; U.neu.spellcheck = false; U.neu.placeholder = 'Link einfügen'; const dazu = async () => { try { await frDazu(U.neu.value); } catch { FR.meldung = 'Das hat nicht geklappt. Lade die Seite einmal neu.'; } frMalen(); }; U.neu.onkeydown = q => { if (q.code === 'Enter') dazu(); }; U.los = knopf('Einlösen', dazu); const z2 = e('div', 'fk-z'); z2.append(U.neu, U.los);
+  U.an.append(U.stand, U.liste, e('b', '', 'Freund einladen'), z1, e('p', 'fk-klein', 'Eine Einladung gilt 30 Minuten und nur für eine Person. Beim Einlösen müsst ihr beide online sein.'), e('b', '', 'Einladung einlösen'), z2, knopf('Freundesliste ausschalten', () => { frD().an = 0; Lager.save(); frHalt('aus'); }, 'fk-leise'), e('span', 'fk-klein', ' Gilt auch in den anderen Spielen.'));
+  U.meld = e('p', 'fk-meld'); U.meld.setAttribute('role', 'status'); box.textContent = ''; box.append(nz, U.nameFest, U.sperre, U.meld, U.aus, U.an);
+}
+function einschalten() {
+  if (!Lager.name && !nameOk(H.name())) { U.geht.textContent = 'Trag noch deinen Namen ein, damit dich deine Freunde erkennen.'; U.name.focus(); return; }
+  if (!Lager.holen()) return frMalen(); U.geht.textContent = ''; frD().an = 1; Lager.save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); frMalen(); frAn();
+}
+async function frSchicken(neu) {
+  try { if (neu || !frZeig()) await frEinladung(); frMalen(); let ok = false; try { await navigator.clipboard.writeText(U.link.value); ok = true; } catch { U.link.focus(); U.link.select(); try { ok = document.execCommand('copy'); } catch { } } FR.meldung = ok ? 'Der Link ist kopiert. Schick ihn jetzt ab.' : 'Kopier den Link und schick ihn ab.'; } catch (x) { FR.meldung = x.message; } frMalen();
+}
+function frEiMalen() {
+  if (FR.zeig === undefined) FR.zeig = (frOffen().at(-1) || {}).code || ''; const q = frZeig(), n = frOffen().length - (q ? 1 : 0), s = q ? Math.ceil((q.bis - Date.now()) / 1000) : 0; U.link.hidden = !q; U.link.value = q ? frLink(q.code) : ''; U.kop.textContent = q ? 'Link kopieren' : 'Einladung erstellen'; U.neue.hidden = !q; U.zur.hidden = !q && n < 1; U.zur.textContent = n + !!q > 1 ? 'Alle zurückziehen' : 'Zurückziehen'; U.los.disabled = !!FR.loes;
+  const po = q && [...FR.P.values()].find(p => p.ein === q.code && !p.loes); U.zeit.textContent = [q ? po && po.belegt ? 'Blockiert, erstell eine neue' : `Noch ${s / 60 | 0}:${String(s % 60).padStart(2, '0')} gültig` : '', n > 0 ? n + ' weitere offen' : ''].filter(Boolean).join(', ');
+}
+function frMalen() {
+  H.neu(); if (!U.box || U.verdeckt()) return; const D = frD(), geht = frGeht(), zu = !!Lager.sperre;
+  U.nameZeile.hidden = !!Lager.name; U.nameFest.hidden = !Lager.name; U.nameFest.textContent = Lager.name ? `Deine Freunde sehen dich als „${Lager.name}“. Ändern kannst du das in Edge Runner.` : ''; if (document.activeElement !== U.name) U.name.value = H.name();
+  U.sperre.hidden = !zu && !Lager.voll; U.sperre.textContent = Lager.sperre === 'speicher' ? 'Dieser Browser sperrt den Speicher. Ohne ihn geht die Freundesliste nicht.' : zu ? 'Deine Freundesliste liegt in einem Format, das diese Seite nicht kennt. Sie bleibt unangetastet. Öffne einmal Edge Runner und lade danach diese Seite neu.' : 'Der Speicher dieses Browsers ist voll. Die letzte Änderung an der Freundesliste ist nicht gesichert.';
+  U.aus.hidden = zu || !!D.an; U.an.hidden = zu || !D.an; U.ein.disabled = !geht; if (!geht) U.geht.textContent = 'Dein Browser erlaubt das hier nicht. Öffne das Spiel über seine Internetseite, dann geht es.'; U.warte.hidden = !frLesen(U.neu.value); U.meld.textContent = zu ? '' : FR.meldung; U.meld.hidden = !U.meld.textContent; if (zu || !D.an) return;
+  U.stand.textContent = { sucht: 'Verbinde', weg: 'Keine Verbindung zum Dienst. Ich versuche es weiter.', doppelt: 'Deine Freundesliste läuft gerade in einem anderen Fenster, zum Beispiel in Edge Runner. Wer online ist, siehst du dort.' }[FR.stand] || ''; U.stand.hidden = !U.stand.textContent; frEiMalen();
+  const fern = FR.stand === 'doppelt', rang = f => f.st === 'rein' ? 0 : f.st === 'raus' ? 3 : FR.V.has(f.id) ? 1 : 2, E = U.liste, alte = H.alte ? H.alte.liste() : []; E.textContent = ''; if (!D.L.length && !D.alt.length && !alte.length) E.append(e('p', 'fk-klein', 'Noch keine Freunde. Schick jemandem eine Einladung.'));
+  const zeile = (name, text, da) => { const z = e('div', 'fk-f' + (da ? ' da' : '')), n = e('div', 'fk-n'); n.append(e('b', '', name), e('span', 'fk-klein', text)); z.append(n); E.append(z); return z; };
+  for (const f of D.L.slice().sort((a, b) => rang(a) - rang(b) || frName(a).localeCompare(frName(b), 'de'))) {
+    const c = f.st === 'ok' && FR.V.get(f.id), l = c && c.lage, z = zeile(frName(f), f.st === 'rein' ? 'möchte dein Freund sein' : f.st === 'raus' ? 'Anfrage offen' : c ? 'Online' + (l ? ', ' + l[0].toLowerCase() + l.slice(1) : '') : (fern ? '' : 'Offline') + (f.zu ? (fern ? 'Zuletzt gesehen ' : ', zuletzt gesehen ') + frSeit(f.zu) : ''), c);
+    if (f.st === 'rein') { z.append(knopf('Annehmen', () => frJa(f), 'fk-haupt'), knopf('Ablehnen', () => frNein(f))); continue; }
+    const x = knopf(FR.frag === f.id ? 'Wirklich entfernen?' : 'Entfernen', () => { if (FR.frag === f.id) { FR.frag = ''; return frNein(f); } FR.frag = f.id; setTimeout(() => { if (FR.frag === f.id) { FR.frag = ''; frMalen(); } }, 3000); frMalen(); }, 'fk-leise'); x.setAttribute('aria-label', frName(f) + ' entfernen'); z.append(x);
+  }
+  for (const [L, weg] of [[D.alt, n => { frD().alt = frD().alt.filter(q => q !== n); Lager.save(); }], [alte, n => H.alte.weg(n)]]) for (const name of L) zeile(name, 'Bitte neu einladen').append(knopf('Entfernen', () => { weg(name); frMalen(); }, 'fk-leise'));
+}
+function frTick() {   // jede Sekunde: Lebenszeichen, Status, abgelaufene Einladungen
+  const n = Date.now(), lage = frLage(), neu = lage !== FR.st; FR.st = lage; FR.tk = (FR.tk || 0) + 1; if (Lager.sperre) { if (FR.da) frHalt('aus'); return; }
+  if (!frD().an) { if (FR.da) frHalt('aus'); return; }   // auch, wenn ein anderes Fenster ausgeschaltet hat
+  if (frBleibt()) FR.zuT = 0; else if (FR.da) { FR.zuT = FR.zuT || n; if (n - FR.zuT > 3000) { frHalt('ruht'); return; } }
+  if (!FR.da && ['aus', 'ruht'].includes(FR.stand) && frBleibt()) frAn();
+  for (const c of [...FR.V.values()]) { if (n - c.t > 40000) frWeg(c); else if (neu || FR.tk % 8 === 0) frSag(c, { t: 'p', st: (frBei(c.id) || {}).st === 'ok' ? lage : '' }); } if (n - (FR.hb || 0) > 5000) { FR.hb = n; for (const po of FR.P.values()) frFunk(po, { type: 'HEARTBEAT' }); }
+  const D = frD(), O = frOffen(); if (O.length !== D.ei.length) { if (FR.zeig && D.ei.some(q => q.code === FR.zeig && q.bis <= n)) FR.meldung = 'Deine Einladung ist abgelaufen. Erstell bei Bedarf eine neue.'; D.ei = O; Lager.save(); frMalen(); } else if (U.box && !U.verdeckt()) frEiMalen(); frFremdWeg(); frSoll(); frRufen(); frDaten();
+}
+return {
+  // spiel: { name, nenne, lage, info, neu, ton, auf } und wahlweise daten { art, mein, nimm } und alte { liste, weg }
+  start(spiel, box) {
+    H = { ...H, ...spiel }; Lager.holen(); bauen(box);
+    addEventListener('storage', q => { if (q.key !== Lager.key && q.key !== null) return; Lager.fremd(q.oldValue); frMalen(); frAn(); });
+    addEventListener('pagehide', () => { if (FR.da || FR.spT) frHalt('ruht'); }); addEventListener('pageshow', q => { if (q.persisted) { Lager.holen(); frAn(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; Lager.holen(); frMalen(); if (!frD().an) return; frAn(); for (const po of FR.P.values()) if (!po.ws && !po.belegt) { clearTimeout(po.uhr); po.warte = 0; frWaehl(po); } });
+    // Einladung geöffnet: Fenster mit eingetragenem Link zeigen. Gesendet wird erst auf Knopfdruck.
+    const hash = () => { if (!/#freund=/i.test(location.hash)) return; const c = frLesen(location.hash); history.replaceState(null, '', location.pathname + location.search); if (!c) return; H.auf(); U.neu.value = frLink(c); FR.meldung = frRest(c) < 0 ? 'Diese Einladung ist abgelaufen. Lass dir eine neue schicken.' : frD().an ? 'Deine Einladung ist schon eingetragen. Tipp auf Einlösen.' : ''; frMalen(); }; hash(); addEventListener('hashchange', hash);
+    setInterval(frTick, 1000); frMalen(); frAn();
+  },
+  zeigen() { FR.meldung = ''; Lager.holen(); frRufen(true); frMalen(); },
+  liste: () => frD().L.filter(f => f.st === 'ok').map(f => ({ id: f.id, name: frName(f), online: FR.V.has(f.id) })),
+  zahlen() { const L = frD().L; return { an: !!frD().an && !Lager.sperre, online: L.filter(f => f.st === 'ok' && FR.V.has(f.id)).length, anfragen: L.filter(f => f.st === 'rein').length }; },
+  gelesen: () => !Lager.sperre, Lager, FR
+};
+})();
+
+// ───────────────────────── Freunde in 100 Games: Bestwerte zur gemeinsamen Liste ─────────────────────────
+// Die Liste selbst steht in 29-freundekern.js. Hier kommt nur dazu, was 100 Games eigen ist:
+// Bestwerte gehen an bestätigte Freunde, die gerade auch 100 Games offen haben. Sie liegen im Spielstand von 100 Games, nicht in dem von Edge Runner.
+const Bestwerte = {
+  art: 'hundert',
+  sauber(w) { const r = {}; for (const s of SPIELE) { const v = w && Object.hasOwn(w, s.id) ? w[s.id] : 0; if (Number.isFinite(v) && v >= 1 && v < 1e13) r[s.id] = Math.floor(v); } return r; },
+  mein() { return this.sauber(Store.d.best); },
+  nimm(id, w) {
+    const da = new Set(Freunde.liste().map(f => f.id)), alle = Store.d.fbest && typeof Store.d.fbest === 'object' ? Store.d.fbest : {};
+    Store.d.fbest = Object.fromEntries(Object.entries(alle).filter(([k]) => da.has(k))); Store.d.fbest[id] = this.sauber(w); Store.save();
+  },
+  von(id, spiel) { return ((Store.d.fbest || {})[id] || {})[spiel] || 0; }
+};
+// Freunde aus der ersten Fassung von 100 Games: Ihre Codes gelten nicht mehr. Die Namen bleiben zum neu Einladen stehen.
+const alteFreunde = {
+  name: f => nameKurz(f && f.name) || 'Ohne Namen',
+  liste() { return [...new Set((Array.isArray(Store.d.freunde) ? Store.d.freunde : []).map(this.name))]; },
+  weg(n) { Store.d.freunde = Store.d.freunde.filter(f => this.name(f) !== n); Store.save(); }
+};
+const nameKurz = s => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16);
 
 // ───────────────────────── Spielauswahl mit Live-Demo, Spielbildschirm, Laden, Freunde ─────────────────────────
 Store.load();
@@ -2486,13 +2787,13 @@ function liste() {
 }
 function rangliste() {
   const box = $('#rang'); box.textContent = '';
-  const zeilen = [{ name: 'Du', v: Store.d.best[gewaehlt.id] || 0, ich: true }, ...Store.d.freunde.map(f => ({ name: f.name || codeSchoen(f.code), v: (f.best || {})[gewaehlt.id] || 0, da: Freunde.online(f.code) }))].sort((a, b) => b.v - a.v).slice(0, 5);
+  const zeilen = [{ name: 'Du', v: Store.d.best[gewaehlt.id] || 0, ich: true }, ...Freunde.liste().map(f => ({ name: f.name, v: Bestwerte.von(f.id, gewaehlt.id), da: f.online }))].sort((a, b) => b.v - a.v).slice(0, 5);
   zeilen.forEach((z, i) => {
     const r = el('div', 'zeile' + (z.ich ? ' ich' : ''));
     r.append(el('span', '', `${i + 1}.`), el('b', '', z.name + (z.da ? ' ●' : '')), el('span', '', z.v ? zahlText(z.v) : '—'));
     box.append(r);
   });
-  if (!Store.d.freunde.length) box.append(el('p', 'klein', 'Füge unter „Freunde“ jemanden hinzu, dann steht er hier mit in der Wertung.'));
+  if (!Freunde.liste().length) box.append(el('p', 'klein', 'Füge unter „Freunde“ jemanden hinzu, dann steht er hier mit in der Wertung.'));
 }
 function waehle(s) {
   gewaehlt = s; Store.d.letztes = s.id; Store.save();
@@ -2516,7 +2817,7 @@ function starten(frisch) {
 function stand() {
   const verdient = Math.floor(spiel.score / meta.muenze);
   if (verdient > bezahlt) { Store.d.coins += verdient - bezahlt; bezahlt = verdient; kopf(); }
-  if (spiel.score > (Store.d.best[meta.id] || 0)) { Store.d.best[meta.id] = spiel.score; Store.save(); Freunde.melden(); }
+  if (spiel.score > (Store.d.best[meta.id] || 0)) { Store.d.best[meta.id] = spiel.score; Store.save(); }
   const bonis = spiel.bonis || [];
   const key = [spiel.score, Store.d.coins, spiel.over, ...bonis.map(b => b.n + (b.an ? '!' : ''))].join();
   if (key === standKey) return;
@@ -2553,30 +2854,13 @@ function laden() {
   }
 }
 
-function freundeMalen() {
-  if (!$('#freunde').hidden) {
-    $('#code').textContent = codeSchoen(Freunde.code());
-    $('#dienst').textContent = Freunde.stand === 'bereit' ? 'Du bist erreichbar.' : `Stand: ${Freunde.stand}`;
-    const a = $('#anfragen'); a.textContent = '';
-    for (const [code, x] of Freunde.anfragen) {
-      const r = el('div', 'fz'); const ja = el('button', 'klein-knopf', 'Annehmen'), nein = el('button', 'klein-knopf', 'Ablehnen');
-      ja.onclick = () => { Freunde.dazu(code); }; nein.onclick = () => { Freunde.anfragen.delete(code); freundeMalen(); };
-      r.append(el('b', '', `${x.name} möchte dein Freund sein`), el('span', 'klein', codeSchoen(code)), ja, nein); a.append(r);
-    }
-    const box = $('#fliste'); box.textContent = '';
-    for (const f of Store.d.freunde) {
-      const r = el('div', 'fz'), weg = el('button', 'klein-knopf', 'Entfernen');
-      weg.onclick = () => { if (weg.dataset.sicher) return Freunde.weg(f.code); weg.dataset.sicher = 1; weg.textContent = 'Wirklich?'; };
-      r.append(el('b', '', f.name || 'Noch nie verbunden'), el('span', 'klein', `${codeSchoen(f.code)} · ${Freunde.online(f.code) ? 'online' : 'nicht verbunden'}`), weg);
-      box.append(r);
-    }
-    if (!Store.d.freunde.length) box.append(el('p', 'klein', 'Noch keine Freunde eingetragen.'));
-  }
+function freundeNeu() {
+  const z = Freunde.zahlen(); $('#fzahl').textContent = !z.an ? '' : z.anfragen ? ` · ${z.anfragen} ${z.anfragen === 1 ? 'Anfrage' : 'Anfragen'}` : z.online ? ` · ${z.online} online` : '';
   if (!$('#start').hidden) rangliste();
 }
 
 function zeichne(canvas, s) {
-  const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.5);
   const w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const g = canvas.getContext('2d'), m = Math.min(w / s.W, h / s.H), ox = (w - s.W * m) / 2, oy = (h - s.H * m) / 2;
@@ -2607,13 +2891,9 @@ $('#zurueck').onclick = raus;
 $('#nochmal').onclick = () => starten(true);
 $('#ende-raus').onclick = raus;
 $('#neustart').onclick = e => { const k = e.currentTarget; if (k.dataset.sicher) { delete k.dataset.sicher; k.textContent = 'Neu'; return starten(true); } k.dataset.sicher = 1; k.textContent = 'Wirklich neu?'; setTimeout(() => { delete k.dataset.sicher; k.textContent = 'Neu'; }, 2500); };
-for (const b of document.querySelectorAll('[data-auf]')) b.onclick = () => { fenster(b.dataset.auf); if (b.dataset.auf === 'laden') laden(); if (b.dataset.auf === 'freunde') { Freunde.an(); freundeMalen(); } };
+for (const b of document.querySelectorAll('[data-auf]')) b.onclick = () => { fenster(b.dataset.auf); if (b.dataset.auf === 'laden') laden(); if (b.dataset.auf === 'freunde') Freunde.zeigen(); };
 for (const b of document.querySelectorAll('[data-zu]')) b.onclick = () => { fenster(null); rangliste(); };
 $('#vol').value = Store.d.vol; $('#vol').oninput = e => { Store.d.vol = +e.target.value; Store.save(); Ton.merge(3); };
-$('#name').value = Store.d.name; $('#name').oninput = e => { Store.d.name = e.target.value.slice(0, 16); Store.save(); Freunde.melden(); };
-$('#dazu').onclick = () => { $('#fmeldung').textContent = Freunde.dazu($('#fcode').value); $('#fcode').value = ''; };
-$('#kopieren').onclick = () => { navigator.clipboard.writeText(`${location.origin}${location.pathname}?freund=${Freunde.code()}`).then(() => $('#fmeldung').textContent = 'Einladungslink kopiert.', () => $('#fmeldung').textContent = 'Kopieren ging nicht. Gib den Code so weiter.'); };
-Freunde.neu = freundeMalen;
 
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
@@ -2636,15 +2916,13 @@ feld.addEventListener('pointerup', e => {
 });
 addEventListener('pagehide', () => { if (spiel?.speichern) spiel.speichern(); Store.save(); });
 
-// Einladungslink: ?freund=CODE
-const einladung = new URLSearchParams(location.search).get('freund');
 kopf(); waehle(gewaehlt); zeige('start'); fenster(null);
-if (einladung) {
-  const code = codeSauber(einladung);
-  history.replaceState(null, '', location.pathname);
-  if (code.length === 12 && code !== Freunde.code()) { fenster('freunde'); $('#fcode').value = codeSchoen(code); $('#fmeldung').textContent = 'Einladung erhalten. Trag deinen Namen ein und tippe auf „Hinzufügen“.'; Freunde.an(); freundeMalen(); }
-}
-if (Store.d.freunde.length) Freunde.an();
+if (new URLSearchParams(location.search).has('freund')) { history.replaceState(null, '', location.pathname + location.hash); hinweis('Dieser Freundes-Link gilt nicht mehr. Lass dir einen neuen schicken.'); }
+Freunde.start({
+  name: () => Store.d.name, nenne: n => { Store.d.name = n; Store.save(); },
+  lage: () => spiel ? 'Spielt 100 Games' : 'In 100 Games', info: hinweis, neu: freundeNeu, ton: () => Ton.klick(),
+  auf: () => { fenster('freunde'); Freunde.zeigen(); }, daten: Bestwerte, alte: alteFreunde
+}, $('#fbox'));
 if (location.search.includes('test')) window.HG = { Store, SPIELE, Freunde, get spiel() { return spiel; }, starten, waehle };
 requestAnimationFrame(bild);
 
