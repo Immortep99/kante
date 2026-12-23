@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LeQ+o6iixK/6YQWgsf4ZfRnwjBSkyHFnefnK70QZ12k='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zHIAWzTeV89JHJYjTD47xt2St1k6upPcIFaBeD6O3hc='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -1642,6 +1642,461 @@ class Lagerrobbi {
   }
 }
 
+// ───────────────────────── Solitaire: Klondike mit Ziehen 1 oder 3 ─────────────────────────
+// Karte k = Farbe · 13 + Wert (0 = Ass … 12 = König); Farben: 0 Pik, 1 Herz, 2 Karo, 3 Kreuz
+// Stapel: 0 Vorrat, 1 offene Karten, 2–5 Ablage je Farbe, 6–12 Spalten
+const SOLI_KB = 92, SOLI_KH = 132, SOLI_X = i => 12 + i * 104, SOLI_Y = 14, SOLI_TY = 170;
+const SOLI_WERT = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'];
+const soliFarbe = k => Math.floor(k / 13), soliRang = k => k % 13, soliRot = k => { const f = soliFarbe(k); return f === 1 || f === 2; };
+const soliBilder = new Map();
+
+// Farbsymbol, Mitte bei x/y, Höhe etwa h
+function soliSymbol(g, f, x, y, h) {
+  const s = h / 2;
+  g.save(); g.translate(x, y); g.scale(s, s); g.beginPath();
+  if (f === 1) { g.moveTo(0, .95); g.bezierCurveTo(-.5, .45, -1, .05, -1, -.4); g.bezierCurveTo(-1, -1.05, -.2, -1.1, 0, -.45); g.bezierCurveTo(.2, -1.1, 1, -1.05, 1, -.4); g.bezierCurveTo(1, .05, .5, .45, 0, .95); }
+  else if (f === 2) { g.moveTo(0, -1); g.quadraticCurveTo(.3, -.4, .76, 0); g.quadraticCurveTo(.3, .4, 0, 1); g.quadraticCurveTo(-.3, .4, -.76, 0); g.quadraticCurveTo(-.3, -.4, 0, -1); }
+  else {
+    if (f === 0) { g.moveTo(0, -1); g.bezierCurveTo(.4, -.5, 1, -.2, 1, .25); g.bezierCurveTo(1, .75, .3, .8, .08, .38); g.lineTo(-.08, .38); g.bezierCurveTo(-.3, .8, -1, .75, -1, .25); g.bezierCurveTo(-1, -.2, -.4, -.5, 0, -1); }
+    else for (const [a, b] of [[0, -.52], [-.52, .2], [.52, .2]]) { g.moveTo(a + .46, b); g.arc(a, b, .46, 0, 6.283); }
+    g.moveTo(-.12, 0); g.lineTo(.12, 0); g.quadraticCurveTo(.12, .75, .42, 1); g.lineTo(-.42, 1); g.quadraticCurveTo(-.12, .75, -.12, 0);
+  }
+  g.fill(); g.restore();
+}
+// Obere Hälfte einer Bildkarte, Mitte der Karte bei 0/0
+function soliFigur(g, f, r) {
+  const [kleid, zwei, haar] = [['#27407e', '#c8d4f2', '#3a2a20'], ['#b3243a', '#f7d0c4', '#c9893a'], ['#c25a1c', '#ffe3b0', '#7a3f1d'], ['#1f6b57', '#cdeede', '#20242e']][f];
+  const gold = '#dca832', haut = '#f6d5b5', tinte = '#1d2433';
+  const form = (farbe, p) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fillStyle = farbe; g.fill(); g.stroke(); };
+  const kreis = (x, y, q, farbe) => { g.beginPath(); g.arc(x, y, q, 0, 6.283); g.fillStyle = farbe; g.fill(); };
+  g.strokeStyle = tinte; g.lineWidth = 1; g.lineJoin = 'round';
+  // Haare hinter dem Kopf
+  g.fillStyle = haar; g.beginPath();
+  if (r === 11) g.roundRect(-14, -34, 28, 27, 11); else g.roundRect(-11.5, -32, 23, 17, 6);
+  g.fill();
+  // Gewand mit Rautenmuster
+  form(kleid, [[-35, 0], [-32, -8], [-13, -14], [13, -14], [32, -8], [35, 0]]);
+  g.fillStyle = gold; for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) { g.save(); g.translate(i * 9.4, -4); g.rotate(.785); g.fillRect(-2.2, -2.2, 4.4, 4.4); g.restore(); }
+  form(zwei, [[-13, -14], [0, 0], [13, -14], [7, -17], [-7, -17]]); form(gold, [[-6, -15], [0, -7], [6, -15]]);
+  // Kopf
+  g.beginPath(); g.ellipse(0, -23.5, 8, 9.5, 0, 0, 6.283); g.fillStyle = haut; g.fill(); g.stroke();
+  kreis(-3, -24.5, 1.1, tinte); kreis(3, -24.5, 1.1, tinte);
+  g.beginPath(); g.moveTo(-5, -27); g.lineTo(-1.6, -27.4); g.moveTo(1.6, -27.4); g.lineTo(5, -27); g.moveTo(0, -24); g.lineTo(-.8, -21.4); g.lineTo(.6, -21.2); g.stroke();
+  if (r === 12) { g.fillStyle = haar; g.beginPath(); g.moveTo(-8, -22); g.quadraticCurveTo(0, -18.5, 8, -22); g.quadraticCurveTo(7, -11, 0, -9.5); g.quadraticCurveTo(-7, -11, -8, -22); g.fill(); }
+  g.strokeStyle = r === 11 ? '#c22b45' : '#a3523f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-2.4, -18); g.quadraticCurveTo(0, -16.8, 2.4, -18); g.stroke();
+  g.strokeStyle = tinte; g.lineWidth = 1;
+  // Kopfbedeckung und Beigabe
+  if (r === 12) {
+    form(gold, [[-11, -31], [-13, -42], [-6, -37], [0, -45], [6, -37], [13, -42], [11, -31]]); kreis(0, -34, 1.9, kleid); kreis(-6, -33.5, 1.3, '#fff'); kreis(6, -33.5, 1.3, '#fff');
+    g.strokeStyle = gold; g.lineWidth = 3; g.beginPath(); g.moveTo(25, -9); g.lineTo(25, -31); g.stroke(); kreis(25, -34, 4.5, gold); kreis(25, -34, 2, kleid);
+  } else if (r === 11) {
+    form(gold, [[-9, -31], [-9, -37], [-4, -34], [0, -41], [4, -34], [9, -37], [9, -31]]); kreis(0, -34, 1.6, kleid);
+    g.strokeStyle = '#2f7a45'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(23, -8); g.quadraticCurveTo(27, -18, 24, -25); g.stroke();
+    for (let i = 0; i < 5; i++) kreis(24 + Math.cos(i * 1.257) * 3.4, -28 + Math.sin(i * 1.257) * 3.4, 2.9, '#d8385a'); kreis(24, -28, 2, gold);
+  } else {
+    g.fillStyle = kleid; g.beginPath(); g.moveTo(-13, -30); g.quadraticCurveTo(-11, -43, 4, -41); g.quadraticCurveTo(15, -39, 12, -30); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = gold; g.fillRect(-12.5, -32.5, 25, 3.4);
+    g.strokeStyle = zwei; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(8, -34); g.quadraticCurveTo(20, -44, 26, -34); g.stroke();
+    g.strokeStyle = '#8c95a8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-25, -8); g.lineTo(-25, -30); g.stroke(); form('#cfd6e4', [[-30, -29], [-25, -39], [-20, -29]]);
+  }
+  g.lineCap = 'butt';
+}
+// Fertiges Kartenbild in dreifacher Größe; k = -1 ist die Rückseite
+function soliBild(k) {
+  let cv = soliBilder.get(k);
+  if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = SOLI_KB * 3; cv.height = SOLI_KH * 3;
+  const g = cv.getContext('2d'); g.scale(3, 3);
+  g.beginPath(); g.roundRect(.5, .5, SOLI_KB - 1, SOLI_KH - 1, 9);
+  const v = g.createLinearGradient(0, 0, SOLI_KB, SOLI_KH);
+  v.addColorStop(0, '#fffefa'); v.addColorStop(1, '#efe9dc'); g.fillStyle = v; g.fill(); g.strokeStyle = 'rgba(40,30,20,.45)'; g.lineWidth = 1; g.stroke();
+  if (k < 0) {
+    g.save(); g.beginPath(); g.roundRect(5, 5, SOLI_KB - 10, SOLI_KH - 10, 6); g.clip();
+    const b = g.createLinearGradient(0, 0, SOLI_KB, SOLI_KH); b.addColorStop(0, '#27549b'); b.addColorStop(1, '#142a5c'); g.fillStyle = b; g.fillRect(0, 0, SOLI_KB, SOLI_KH);
+    g.strokeStyle = 'rgba(226,190,104,.55)'; g.lineWidth = .9; g.beginPath();
+    for (let i = -140; i < 230; i += 12) { g.moveTo(i, 0); g.lineTo(i + SOLI_KH, SOLI_KH); g.moveTo(i, 0); g.lineTo(i - SOLI_KH, SOLI_KH); } g.stroke();
+    g.restore();
+    g.strokeStyle = '#e2be68'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(8, 8, SOLI_KB - 16, SOLI_KH - 16, 4); g.stroke();
+    g.fillStyle = '#142a5c'; g.beginPath(); g.arc(46, 66, 22, 0, 6.283); g.fill(); g.stroke();
+    g.fillStyle = '#e2be68'; [[0, 0, -11], [1, 11, 0], [3, 0, 11], [2, -11, 0]].forEach(([f, x, y]) => soliSymbol(g, f, 46 + x, 66 + y, 12));
+  } else {
+    const f = soliFarbe(k), r = soliRang(k), farbe = soliRot(k) ? '#c4243b' : '#1d2433';
+    g.fillStyle = farbe; g.font = '800 26px Bahnschrift, "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillText(SOLI_WERT[r], 7, 25); soliSymbol(g, f, 7 + g.measureText(SOLI_WERT[r]).width + 11, 16, 17);
+    if (r > 9) {
+      g.save(); g.beginPath(); g.roundRect(9, 32, 74, 93, 5); g.fillStyle = '#fbf3dc'; g.fill(); g.clip();
+      for (const d of [0, Math.PI]) { g.save(); g.translate(46, 78.5); g.rotate(d); soliFigur(g, f, r); g.restore(); }
+      g.restore(); g.strokeStyle = '#c99c34'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(9, 32, 74, 93, 5); g.stroke();
+      if (r > 10) { g.fillStyle = farbe; soliSymbol(g, f, 18, 42, 12); g.save(); g.translate(74, 115); g.rotate(Math.PI); soliSymbol(g, f, 0, 0, 12); g.restore(); }
+    } else if (!r) {
+      g.strokeStyle = '#c99c34'; g.lineWidth = 1.2; for (const q of [34, 37]) { g.beginPath(); g.arc(46, 80, q, 0, 6.283); g.stroke(); }
+      for (let i = 0; i < 12; i++) { g.fillStyle = '#c99c34'; g.beginPath(); g.arc(46 + Math.cos(i * .5236) * 30, 80 + Math.sin(i * .5236) * 30, 1.5, 0, 6.283); g.fill(); }
+      g.fillStyle = farbe; soliSymbol(g, f, 46, 80, 42);
+    } else {
+      const L = 25, M = 46, R = 67, o = 44, u = 114, m = 79, z1 = 44 + 70 / 3, z2 = 114 - 70 / 3;
+      const paar = (...ys) => ys.flatMap(y => [[L, y], [R, y]]);
+      const orte = [0, [[M, o], [M, u]], [[M, o], [M, m], [M, u]], paar(o, u), [...paar(o, u), [M, m]], paar(o, m, u), [...paar(o, m, u), [M, 61.5]], [...paar(o, m, u), [M, 61.5], [M, 96.5]], [...paar(o, z1, z2, u), [M, m]], [...paar(o, z1, z2, u), [M, 55.7], [M, 102.3]]][r];
+      for (const [x, y] of orte) { g.save(); g.translate(x, y); if (y > m) g.rotate(Math.PI); soliSymbol(g, f, 0, 0, 19); g.restore(); }
+    }
+  }
+  soliBilder.set(k, cv);
+  return cv;
+}
+
+class Solitaire {
+  constructor(env) {
+    this.env = env; this.W = 740; this.H = 760; this.fx = new Effekte(); this.over = false; this.rekord = 0;
+    this.ziehen = !env.demo && Store.d.soliZiehen === 3 ? 3 : 1;
+    this.geben();
+    const alt = !env.demo && Store.d.stand.solitaire;
+    if (alt && this.gueltig(alt)) {
+      this.ziehen = alt.ziehen === 3 ? 3 : 1; this.laden(alt); this.uhr = +alt.uhr || 0; this.zuege = +alt.zuege || 0; this.rekord = Math.max(this.punkte, +alt.rekord || 0);
+      for (const k of this.karten) { [k.x, k.y] = [k.zx, k.zy]; k.warte = 0; k.dreh = k.auf ? 1 : 0; }
+    }
+    // Beim Fortsetzen kurz den Höchststand melden, damit nach „Zurück“ nichts doppelt ausgezahlt wird
+    this.score = this.rekord;
+  }
+  geben() {
+    const ks = Array.from({ length: 52 }, (_, i) => i);
+    for (let i = 51; i > 0; i--) { const j = rnd(i + 1); [ks[i], ks[j]] = [ks[j], ks[i]]; }
+    this.karten = ks.map((_, k) => ({ k, x: SOLI_X(0), y: SOLI_Y, zx: 0, zy: 0, auf: false, dreh: 0, warte: 0 }));
+    this.st = Array.from({ length: 13 }, () => []);
+    let n = 0;
+    for (let z = 0; z < 7; z++) for (let s = z; s < 7; s++) { const k = this.karten[ks.pop()]; k.auf = s === z; k.warte = .1 + n++ * .035; this.st[6 + s].push(k); }
+    this.st[0] = ks.map(k => this.karten[k]);
+    this.punkte = 0; this.uhr = 0; this.zuege = 0; this.alt = []; this.wahl = null; this.griff = null; this.tippT = 0; this.zeigt = null;
+    this.auto = false; this.autoT = 0; this.gewonnen = 0; this.flug = []; this.stempel = []; this.spur = null; this.leer = 0; this.botT = 2.2; this.t = 0; this.letzter = null;
+    this.ordnen();
+  }
+  // ── Stand sichern und laden ──
+  schnapp() { return { st: this.st.map(s => s.map(k => k.k * 2 + (k.auf ? 1 : 0))), score: this.punkte }; }
+  gueltig(a) { return Array.isArray(a.st) && a.st.length === 13 && a.st.every(Array.isArray) && new Set(a.st.flat().filter(v => Number.isInteger(v) && v >= 0 && v < 104).map(v => v >> 1)).size === 52 && a.st.flat().length === 52; }
+  laden(a) { this.st = a.st.map(s => s.map(v => { const k = this.karten[v >> 1]; k.auf = !!(v & 1); return k; })); this.punkte = +a.score || 0; this.ordnen(); }
+  speichern() {
+    if (this.env.demo) return;
+    if (this.gewonnen || !this.zuege) delete Store.d.stand.solitaire;
+    else Store.d.stand.solitaire = { ...this.schnapp(), ziehen: this.ziehen, uhr: Math.round(this.uhr), zuege: this.zuege, rekord: this.rekord };
+    Store.save();
+  }
+  // ── Regeln ──
+  oben(p) { const s = this.st[p]; return s[s.length - 1]; }
+  darf(k, anzahl, nach) {
+    const o = this.oben(nach);
+    if (nach >= 2 && nach < 6) return anzahl === 1 && soliFarbe(k.k) === nach - 2 && soliRang(k.k) === this.st[nach].length;
+    if (nach < 6) return false;
+    return o ? o.auf && soliRot(o.k) !== soliRot(k.k) && soliRang(o.k) === soliRang(k.k) + 1 : soliRang(k.k) === 12;
+  }
+  greifbar(p, i) { const s = this.st[p]; return p > 0 && !!s[i] && s[i].auf && (p >= 6 || i === s.length - 1); }
+  merke() { this.alt.push(this.schnapp()); if (this.alt.length > 400) this.alt.shift(); this.zuege++; this.wahl = null; this.zeigt = null; }
+  plus(n, k) {
+    const v = Math.max(0, this.punkte + n) - this.punkte; this.punkte += v;
+    if (v && k) this.fx.text(k.zx + SOLI_KB / 2, k.zy + 40, (v > 0 ? '+' : '−') + Math.abs(v), v > 0 ? '#ffe066' : '#ff9a8a', 22);
+  }
+  zug(von, i, nach, still) {
+    const s = this.st[von], k = s[i];
+    if (von === nach || !this.greifbar(von, i) || !this.darf(k, s.length - i, nach)) return false;
+    if (!still) this.merke();
+    this.st[nach].push(...s.splice(i)); this.leer = 0;
+    const o = this.oben(von), offen = von >= 6 && o && !o.auf;
+    if (offen) o.auf = true;
+    this.ordnen();
+    const ablage = nach >= 2 && nach < 6;
+    if (ablage) { this.plus(10, k); this.fx.funken(k.zx + SOLI_KB / 2, k.zy + SOLI_KH / 2, soliRot(k.k) ? '#ff8095' : '#ffe08a', 12, 150); }
+    else if (von === 1) this.plus(5, k);
+    else if (von < 6) this.plus(-15, k);
+    if (offen) this.plus(5, o);
+    if (!this.env.demo) { if (ablage) Ton.merge(soliRang(k.k) + 2); else Ton.ton(300, .06, 'triangle', .12); if (offen) Ton.ton(620, .05, 'sine', .07, .07); }
+    this.pruefen();
+    return true;
+  }
+  zieh(still) {
+    const v = this.st[0], w = this.st[1];
+    if (!v.length && !w.length) return false;
+    if (!still) this.merke();
+    if (v.length) for (let i = 0; i < this.ziehen && v.length; i++) { const k = v.pop(); k.auf = true; w.push(k); }
+    else {
+      while (w.length) { const k = w.pop(); k.auf = false; v.push(k); }
+      if (!still && this.ziehen === 1) this.plus(-20);
+      if (this.leer && !still && this.fest()) this.env.hinweis('Hier geht nichts mehr. Nimm Züge zurück oder starte neu.');
+      this.leer++;
+    }
+    this.ordnen();
+    if (!this.env.demo) Ton.ton(v.length ? 440 : 260, .05, 'triangle', .09);
+    return true;
+  }
+  zurueck() {
+    if (!this.alt.length || this.gewonnen || this.auto) return;
+    this.laden(this.alt.pop()); this.zuege++; this.wahl = null; this.griff = null; this.zeigt = null; this.leer = 0;
+    if (!this.env.demo) Ton.ton(380, .08, 'triangle', .1, 0, 240);
+  }
+  kannAuto() {
+    if (this.gewonnen || this.auto || this.st.slice(6).some(s => s.some(k => !k.auf))) return false;
+    return this.ziehen === 1 || !(this.st[0].length + this.st[1].length);
+  }
+  fertig() { if (this.kannAuto()) { this.merke(); this.griff = null; this.auto = true; this.autoT = 0; } }
+  autoSchritt() {
+    for (const p of [1, 6, 7, 8, 9, 10, 11, 12]) { const o = this.oben(p); if (o && this.zug(p, this.st[p].length - 1, 2 + soliFarbe(o.k), true)) return; }
+    if (!this.zieh(true)) this.auto = false;
+  }
+  // Sinnvolle Züge mit Wertung: [Wertung, von, Index, nach]
+  ideen() {
+    const l = [], kleinste = rot => Math.min(...[0, 1, 2, 3].filter(f => (f === 1 || f === 2) === rot).map(f => this.st[2 + f].length));
+    const koenigWartet = [1, 6, 7, 8, 9, 10, 11, 12].some(p => this.st[p].some((k, i) => k.auf && soliRang(k.k) === 12 && (p === 1 ? i === this.st[1].length - 1 : i > 0)));
+    for (const p of [1, 6, 7, 8, 9, 10, 11, 12]) {
+      const s = this.st[p]; if (!s.length) continue;
+      const e = s.length - 1, o = s[e], f = 2 + soliFarbe(o.k);
+      if (this.darf(o, 1, f)) l.push([soliRang(o.k) < 2 || soliRang(o.k) <= kleinste(!soliRot(o.k)) + 1 ? 100 : 45, p, e, f]);
+      const a = p === 1 ? e : s.findIndex(k => k.auf);
+      for (let n = 6; n < 13; n++) {
+        if (n === p) continue;
+        for (let i = a; i <= e; i++) {
+          if (!this.darf(s[i], e - i + 1, n)) continue;
+          if (p === 1) l.push([60, p, i, n]);
+          else if (i === a && a > 0) l.push([80 + a, p, i, n]);
+          else if (i === 0) { if (this.st[n].length && koenigWartet) l.push([30, p, i, n]); }
+          else if (i > a && this.darf(s[i - 1], 1, 2 + soliFarbe(s[i - 1].k))) l.push([40, p, i, n]);
+        }
+      }
+    }
+    return l.sort((x, y) => y[0] - x[0]);
+  }
+  // Kein sinnvoller Zug, auch nicht mit irgendeiner Karte aus Vorrat und offenen Karten
+  fest() {
+    if (this.ideen().length) return false;
+    return ![...this.st[0], ...this.st[1]].some(k => [2 + soliFarbe(k.k), 6, 7, 8, 9, 10, 11, 12].some(n => this.darf(k, 1, n)));
+  }
+  tipp() {
+    if (this.gewonnen || this.auto) return;
+    const z = this.ideen()[0];
+    if (z) this.zeigt = { von: z[1], i: z[2], nach: z[3], t: 2 };
+    else if (this.fest()) return this.env.hinweis('Hier geht nichts mehr. Nimm Züge zurück oder starte neu.');
+    else this.zeigt = { von: 0, i: Math.max(0, this.st[0].length - 1), nach: -1, t: 2 };
+    if (!this.env.demo) Ton.klick();
+  }
+  pruefen() {
+    if (this.gewonnen || this.st[2].length + this.st[3].length + this.st[4].length + this.st[5].length < 52) return;
+    const zeit = Math.max(0, Math.round(900 - this.uhr)), bonus = 500 + zeit + (this.ziehen === 3 ? 300 : 0);
+    this.gewonnen = .001; this.auto = false; this.punkte += bonus; this.endeText = 'Gewonnen!';
+    this.fx.text(370, 400, 'GEWONNEN!', '#ffe066', 64); this.fx.text(370, 460, `+${zahlText(bonus)} Siegbonus`, '#fff', 30);
+    for (let i = 0; i < 6; i++) this.fx.funken(80 + i * 116, 380, KLASSIK[i * 2], 34, 340);
+    for (let r = 12; r >= 0; r--) for (const f of [0, 1, 2, 3]) this.flug.push(f * 13 + r);
+    if (!this.env.demo) { Ton.bonus(); Ton.ton(1046, .6, 'sine', .14, .35); this.speichern(); }
+  }
+  // ── Schaltflächen ──
+  get bonis() {
+    return [
+      { id: 'zurueck', zeichen: '↶', name: 'Zurück', text: 'Letzten Zug rückgängig', n: this.gewonnen || this.auto ? 0 : this.alt.length },
+      { id: 'tipp', zeichen: '💡', name: 'Tipp', text: 'Zeigt einen guten Zug', n: this.gewonnen || this.auto ? 0 : '∞' },
+      { id: 'fertig', zeichen: '⏩', name: 'Ablegen', text: 'Räumt auf, wenn alles offen liegt', n: this.kannAuto() ? 1 : 0 },
+      { id: 'ziehen', zeichen: '🂠', name: `Ziehen ${this.ziehen}`, text: `Neues Blatt mit Ziehen ${4 - this.ziehen}`, n: this.gewonnen || this.auto ? 0 : this.ziehen, an: this.sicher > 0 }
+    ];
+  }
+  bonus(id) {
+    if (this.over || this.gewonnen || this.auto) return;
+    if (id === 'zurueck') this.zurueck(); else if (id === 'tipp') this.tipp(); else if (id === 'fertig') this.fertig();
+    else if (id === 'ziehen') {
+      if (this.zuege && !(this.sicher > 0)) { this.sicher = 3; return this.env.hinweis(`Nochmal antippen: neues Blatt mit Ziehen ${4 - this.ziehen}`); }
+      this.sicher = 0; this.ziehen = 4 - this.ziehen; this.geben(); this.score = 0;
+      if (!this.env.demo) { Store.d.soliZiehen = this.ziehen; this.speichern(); Ton.klick(); }
+    }
+  }
+  // ── Eingabe ──
+  // Das Menü ruft zeig() bei Drücken und Bewegen gleich auf; das laufende Browser-Ereignis verrät, was es war
+  zeig(x, y) {
+    const e = globalThis.event;
+    if (!e || e.isPrimary === false) return;
+    if (e.type === 'pointerdown') return this.runter(x, y);
+    const b = this.griff; if (!b) return;
+    if (e.buttons === 0) { this.griff = null; return; } // außerhalb losgelassen
+    this.zieheHin(x, y);
+  }
+  runter(x, y) {
+    this.griff = null;
+    if (this.gewonnen || this.auto || this.over) return;
+    const o = this.ortVon(x, y);
+    if (o && this.greifbar(o.p, o.i)) { const k = this.st[o.p][o.i]; this.griff = { p: o.p, i: o.i, sx: x, sy: y, dx: x - k.zx, dy: y - k.zy, x, y, zieht: false }; }
+  }
+  zieheHin(x, y) {
+    const b = this.griff; b.x = x; b.y = y;
+    if (!b.zieht && Math.hypot(x - b.sx, y - b.sy) > 9) { b.zieht = true; this.wahl = null; this.zeigt = null; }
+  }
+  klick(x, y) {
+    if (globalThis.event?.isPrimary === false) return;
+    const b = this.griff; this.griff = null;
+    if (this.gewonnen) { if (this.gewonnen > 1.5) this.over = true; return; }
+    if (this.auto || this.over) return;
+    if (b && b.zieht) {
+      const px = x - b.dx, py = y - b.dy, k = this.st[b.p][b.i], n = this.st[b.p].length - b.i;
+      let ziel = -1, beste = 0;
+      for (let p = 2; p < 13; p++) {
+        if (p === b.p) continue;
+        const f = p < 6 && soliFarbe(k.k) !== p - 2 ? 2 + soliFarbe(k.k) : p; // jede Ablage nimmt die Karte an und sortiert sie richtig
+        if (!this.darf(k, n, f)) continue;
+        const [zx, zy, zh] = this.flaeche(p), a = Math.min(px + SOLI_KB, zx + SOLI_KB) - Math.max(px, zx), h = Math.min(py + SOLI_KH, zy + zh) - Math.max(py, zy);
+        if (a > 0 && h > 0 && a * h > beste) { beste = a * h; ziel = f; }
+      }
+      if (ziel >= 0) this.zug(b.p, b.i, ziel);
+      return;
+    }
+    this.tippe(x, y);
+  }
+  tippe(x, y) {
+    const o = this.ortVon(x, y), w = this.wahl;
+    if (!o) { this.wahl = null; return; }
+    if (o.p === 0) { this.wahl = null; this.zieh(); return; }
+    if (w && w.p !== o.p) {
+      const k = this.st[w.p][w.i], nach = o.p >= 2 && o.p < 6 ? 2 + soliFarbe(k.k) : o.p;
+      if (this.zug(w.p, w.i, nach)) { this.letzter = null; return; }
+    }
+    if (!this.greifbar(o.p, o.i)) { this.wahl = null; return; }
+    const k = this.st[o.p][o.i];
+    if (this.letzter === k && this.t - this.tippT < .45) { this.letzter = null; this.wahl = null; this.schick(o.p, o.i); return; }
+    this.letzter = k; this.tippT = this.t;
+    this.wahl = w && w.p === o.p && w.i === o.i ? null : { p: o.p, i: o.i };
+  }
+  // Doppeltipp: zuerst auf die Ablage, sonst auf eine passende Spalte
+  schick(p, i) {
+    const k = this.st[p][i], ziele = p >= 2 && p < 6 ? [] : [2 + soliFarbe(k.k)];
+    for (let n = 6; n < 13; n++) if (this.st[n].length) ziele.push(n);
+    if (i > 0 || p < 6) for (let n = 6; n < 13; n++) if (!this.st[n].length) ziele.push(n);
+    if (!ziele.some(n => this.zug(p, i, n))) this.env.hinweis('Diese Karte passt gerade nirgends hin.');
+  }
+  taste(code, unten) {
+    if (!unten || this.over) return;
+    if (this.gewonnen) { if (this.gewonnen > 1.5 && (code === 'Space' || code === 'Enter')) this.over = true; return; }
+    if (this.auto) return;
+    if (code === 'Space') { this.griff = null; this.zieh(); } else if (code === 'KeyZ' || code === 'KeyY' || code === 'Backspace') this.zurueck(); else if (code === 'KeyH' || code === 'KeyT') this.tipp(); else if (code === 'KeyA') this.fertig();
+  }
+  // ── Lage auf dem Tisch ──
+  ordnen() {
+    this.st.forEach((s, p) => {
+      if (p < 6) return s.forEach((k, i) => { k.zx = p === 0 ? SOLI_X(0) : p === 1 ? SOLI_X(1) + Math.max(0, i - Math.max(0, s.length - 3)) * 36 : SOLI_X(p + 1); k.zy = SOLI_Y; });
+      const zu = s.filter((k, i) => !k.auf && i < s.length - 1).length, auf = Math.max(0, s.length - 1 - zu);
+      const eng = Math.min(1, (this.H - 34 - SOLI_TY - SOLI_KH) / Math.max(1, zu * 14 + auf * 32));
+      let y = SOLI_TY;
+      for (const k of s) { k.zx = SOLI_X(p - 6); k.zy = y; y += (k.auf ? 32 : 14) * eng; }
+    });
+  }
+  flaeche(p) { const o = this.oben(p); return p < 6 ? [SOLI_X(p + 1), SOLI_Y, SOLI_KH] : [SOLI_X(p - 6), SOLI_TY, (o ? o.zy - SOLI_TY : 0) + SOLI_KH]; }
+  ortVon(x, y) {
+    const in4 = (a, b) => x >= a && x < a + SOLI_KB && y >= b && y < b + SOLI_KH;
+    if (in4(SOLI_X(0), SOLI_Y)) return { p: 0, i: this.st[0].length - 1 };
+    for (let p = 1; p < 13; p++) {
+      const s = this.st[p];
+      for (let i = s.length - 1; i >= (p === 1 ? Math.max(0, s.length - 1) : 0); i--) if (in4(s[i].zx, s[i].zy)) return { p, i };
+      const [fx, fy, h] = p === 1 ? [0, 0, -1] : this.flaeche(p);
+      if (h > 0 && x >= fx - 6 && x < fx + SOLI_KB + 6 && y >= fy && (y < fy + h || (p >= 6 && y < this.H))) return { p, i: s.length };
+    }
+    return null;
+  }
+  // ── Ablauf ──
+  update(dt) {
+    dt = Math.min(dt, .05); this.t += dt; this.fx.step(dt); this.sicher = Math.max(0, (this.sicher || 0) - dt);
+    if (this.zeigt && (this.zeigt.t -= dt) <= 0) this.zeigt = null;
+    const b = this.griff, zieht = b && b.zieht ? this.st[b.p].slice(b.i) : null, nah = 1 - Math.exp(-dt * 17);
+    for (const k of this.karten) {
+      if (k.warte > 0) { k.warte -= dt; continue; }
+      let zx = k.zx, zy = k.zy;
+      const j = zieht ? zieht.indexOf(k) : -1;
+      if (j >= 0) { k.x = b.x - b.dx; k.y = b.y - b.dy + j * 32; }
+      else { k.x += (zx - k.x) * nah; k.y += (zy - k.y) * nah; if (Math.abs(zx - k.x) + Math.abs(zy - k.y) < .4) { k.x = zx; k.y = zy; } }
+      k.dreh = clamp(k.dreh + (k.auf ? dt : -dt) * 6, 0, 1);
+    }
+    if (this.over) return;
+    if (this.gewonnen) this.regen(dt);
+    else {
+      if (this.zuege) this.uhr += dt;
+      if (this.auto && (this.autoT -= dt) <= 0) { this.autoT = .075; this.autoSchritt(); }
+      if (this.env.demo && !this.auto && (this.botT -= dt) <= 0) this.bot();
+    }
+    this.score = this.punkte; this.rekord = Math.max(this.rekord, this.score);
+  }
+  bot() {
+    this.botT = .5;
+    if (this.kannAuto()) return this.fertig();
+    const z = this.ideen()[0];
+    if (z) return void this.zug(z[1], z[2], z[3]);
+    this.botT = .28;
+    if (this.leer > 1 || !this.zieh()) this.over = true;
+  }
+  // Siegregen: Karten springen von der Ablage und hinterlassen ihre Spur
+  regen(dt) {
+    const vor = this.gewonnen; this.gewonnen += dt;
+    if (vor < 1) return;
+    this.wurfT = (this.wurfT || 0) - dt;
+    if (this.flug.length && this.wurfT <= 0) {
+      this.wurfT = .13; const n = this.flug.shift(), k = this.karten[n];
+      this.st[2 + soliFarbe(n)].pop(); (this.los ||= []).push({ n, x: k.zx, y: k.zy, vx: (Math.random() < .5 ? -1 : 1) * (90 + Math.random() * 260), vy: -Math.random() * 260 });
+    }
+    for (const k of this.los || []) {
+      for (let i = 0; i < 2; i++) { const d = dt / 2; k.vy += 1100 * d; k.x += k.vx * d; k.y += k.vy * d; if (k.y > this.H - SOLI_KH) { k.y = this.H - SOLI_KH; k.vy *= -.78; } }
+      this.stempel.push(k.n, k.x, k.y);
+    }
+    if (this.los) this.los = this.los.filter(k => k.x > -SOLI_KB && k.x < this.W);
+    if (this.stempel.length > 3000) this.stempel.splice(0, this.stempel.length - 3000);
+    if ((!this.flug.length && !(this.los || []).length) || this.gewonnen > 13) this.over = true;
+  }
+  // ── Zeichnen ──
+  karte(g, k, hoch) {
+    const s = Math.abs(k.dreh * 2 - 1), bild = soliBild(k.dreh > .5 ? k.k : -1), b = SOLI_KB * Math.max(.04, s);
+    g.fillStyle = hoch ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,.2)'; g.beginPath(); g.roundRect(k.x + (SOLI_KB - b) / 2 + (hoch ? 7 : 1), k.y + (hoch ? 10 : 2.5), b, SOLI_KH, 9); g.fill();
+    g.drawImage(bild, k.x + (SOLI_KB - b) / 2, k.y, b, SOLI_KH);
+  }
+  rahmen(g, x, y, h, farbe, breit = 4) { g.strokeStyle = farbe; g.lineWidth = breit; g.beginPath(); g.roundRect(x - 1, y - 1, SOLI_KB + 2, h + 2, 10); g.stroke(); }
+  draw(g) {
+    const W = this.W, H = this.H;
+    g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 18); g.clip();
+    const v = g.createRadialGradient(W / 2, 260, 60, W / 2, 340, 640);
+    v.addColorStop(0, '#1f7a5c'); v.addColorStop(.6, '#125141'); v.addColorStop(1, '#0a2f29'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    // Leere Plätze
+    g.lineWidth = 2;
+    for (let p = 0; p < 13; p++) {
+      if (p === 1) continue;
+      const x = p === 0 ? SOLI_X(0) : p < 6 ? SOLI_X(p + 1) : SOLI_X(p - 6), y = p < 6 ? SOLI_Y : SOLI_TY;
+      g.fillStyle = 'rgba(0,0,0,.17)'; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.roundRect(x + 1, y + 1, SOLI_KB - 2, SOLI_KH - 2, 9); g.fill(); g.stroke();
+      if (p >= 2 && p < 6) { g.fillStyle = 'rgba(255,255,255,.2)'; soliSymbol(g, p - 2, x + SOLI_KB / 2, y + SOLI_KH / 2, 44); }
+    }
+    if (this.st[1].length) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 6; const x = SOLI_X(0) + 46, y = SOLI_Y + 66; g.beginPath(); g.arc(x, y, 21, -.9, 4.6); g.stroke(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(x - 4, y - 32); g.lineTo(x + 11, y - 20); g.lineTo(x - 5, y - 10); g.fill(); }
+    // Karten: ruhende zuerst, bewegte darüber, gezogene ganz oben
+    const b = this.griff, zieht = b && b.zieht ? this.st[b.p].slice(b.i) : [], bewegt = [];
+    this.st.forEach((s, p) => {
+      const ab = p >= 6 ? 0 : Math.max(0, s.length - (p === 1 ? 5 : 3));
+      s.forEach((k, i) => {
+        if (zieht.includes(k)) return;
+        const weg = Math.abs(k.x - k.zx) + Math.abs(k.y - k.zy) > 2;
+        if (weg && !(k.warte > 0)) bewegt.push(k); else if (k.warte > 0 ? p >= 6 : i >= ab) this.karte(g, k);
+      });
+    });
+    const puls = .6 + Math.sin(this.t * 8) * .3, w = this.wahl || (zieht.length ? b : null);
+    if (w && this.st[w.p][w.i]) {
+      const k = this.st[w.p][w.i], n = this.st[w.p].length - w.i;
+      for (let p = 2; p < 13; p++) if (p !== w.p && this.darf(k, n, p)) { const o = this.oben(p); this.rahmen(g, p < 6 ? SOLI_X(p + 1) : SOLI_X(p - 6), o ? o.zy : p < 6 ? SOLI_Y : SOLI_TY, SOLI_KH, `rgba(150,255,190,${puls})`); }
+      if (this.wahl) this.rahmen(g, k.zx, k.zy, this.oben(w.p).zy - k.zy + SOLI_KH, '#ffe066', 5);
+    }
+    if (this.zeigt) {
+      const z = this.zeigt, k = this.st[z.von][z.i], f = `rgba(255,224,102,${puls})`;
+      if (z.von === 0) this.rahmen(g, SOLI_X(0), SOLI_Y, SOLI_KH, f, 6);
+      else if (k) { this.rahmen(g, k.zx, k.zy, this.oben(z.von).zy - k.zy + SOLI_KH, f, 6); const o = this.oben(z.nach); this.rahmen(g, z.nach < 6 ? SOLI_X(z.nach + 1) : SOLI_X(z.nach - 6), o ? o.zy : z.nach < 6 ? SOLI_Y : SOLI_TY, SOLI_KH, `rgba(150,255,190,${puls})`, 6); }
+    }
+    for (const k of bewegt) this.karte(g, k, true);
+    for (const k of zieht) this.karte(g, k, true);
+    // Siegspur
+    if (this.stempel.length || this.spur) {
+      if (!this.spur) { this.spur = document.createElement('canvas'); this.spur.width = W; this.spur.height = H; }
+      const c = this.spur.getContext('2d');
+      for (let i = 0; i < this.stempel.length; i += 3) c.drawImage(soliBild(this.stempel[i]), this.stempel[i + 1], this.stempel[i + 2], SOLI_KB, SOLI_KH);
+      this.stempel.length = 0; g.drawImage(this.spur, 0, 0);
+    }
+    if (!this.gewonnen) {
+      const s = Math.floor(this.uhr);
+      g.font = '700 17px Bahnschrift, "Segoe UI", sans-serif'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.7)';
+      g.textAlign = 'left'; g.fillText(`Züge ${this.zuege}`, 16, H - 10); g.textAlign = 'center'; g.fillText(`Ziehen ${this.ziehen}  ·  Vorrat ${this.st[0].length}`, W / 2, H - 10); g.textAlign = 'right'; g.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, W - 16, H - 10);
+    }
+    this.fx.draw(g);
+    g.restore();
+  }
+}
+
 // ───────────────────────── Serpent Arena: leuchtende Raupen in der Mooshöhle ─────────────────────────
 const GLIMM_FARBEN = [['#ffb347', '#b3541e'], ['#7dfcb0', '#1f8a5b'], ['#ff7eb6', '#9c2f6b'], ['#8fd3ff', '#2f5fa8'], ['#d7a6ff', '#6a3fb0'], ['#f4f06a', '#8f8a1a'], ['#ff8a70', '#a12f3a'], ['#8ff0e6', '#1f7480']];
 const GLIMM_NAMEN = ['Brummel', 'Fussel', 'Knorpel', 'Zwirbel', 'Mooshilde', 'Krümel', 'Nudelbert', 'Schlurf', 'Tapsi', 'Wackelpeter', 'Pilzgeist', 'Funzel', 'Raupert', 'Lumina', 'Kringel', 'Borstel', 'Schnurbel', 'Flimmer', 'Moosbert', 'Wusel', 'Glühbert', 'Zappel', 'Farnella', 'Knuffel'];
@@ -2434,7 +2889,8 @@ const SPIELE = [
   { id: 'blasen', name: 'Bubble Shooter', kurz: 'Seifenblasen abschießen, ab drei gleichen platzen sie.', hilfe: 'Mit Maus oder Finger zielen und tippen (oder A/D und Leertaste). Tippen auf die Wanne tauscht die Blase.', klasse: Schaumschlacht, muenze: 100 },
   { id: 'glimm', name: 'Serpent Arena', kurz: 'Als Leuchtraupe wachsen und andere austricksen.', hilfe: 'Mit Maus oder Finger die Richtung zeigen (oder A/D). Antippen oder Leertaste zum Sprinten. Fremde Körper und der Dornenrand sind tödlich.', klasse: Glimmlinge, muenze: 20 },
   { id: 'klecks', name: 'Ink Arena', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
-  { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 }
+  { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 },
+  { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 }
 ];
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
