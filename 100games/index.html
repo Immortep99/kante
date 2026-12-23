@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zHIAWzTeV89JHJYjTD47xt2St1k6upPcIFaBeD6O3hc='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kzwY3OQ7ZvNe6kL28fSEzKfpqpSRXiXi8mpLih/Elp8='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -837,6 +837,794 @@ class Schaumschlacht {
     g.restore();
   }
 }
+
+// ───────────────────────── Chick Rescue: Breakout in 3D mit eigener kleiner WebGL-Zeichnung ─────────────────────────
+// Welt: x nach rechts, y nach oben, z zur Kamera hin. Der Ball läuft immer in der untersten Lage.
+const KUEKEN_ZELLE = 1.6, KUEKEN_HOCH = 1.2, KUEKEN_RAND = 9.6, KUEKEN_HINTEN = -12.4, KUEKEN_VORN = 8.2, KUEKEN_R = .44;
+const kuekenX = c => -9.6 + (c + .5) * KUEKEN_ZELLE, kuekenZ = r => -11.2 + (r + .5) * KUEKEN_ZELLE;
+const kuekenF = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255);
+const KUEKEN_WEISS = [1, 1, 1];
+const kuekenZuf = (a, b) => a + Math.random() * (b - a);
+
+// Stoffe: Haltbarkeit, Punkte, Textur, Glanz, Trümmerfarbe
+const KUEKEN_STOFF = {
+  S: { hp: 1, p: 10, tex: 1, glanz: 0, staub: [.95, .75, .32], ton: 210 },
+  H: { hp: 2, p: 20, tex: 2, glanz: .08, staub: [.72, .48, .28], ton: 300 },
+  T: { hp: 3, p: 35, tex: 3, glanz: .05, staub: [.62, .63, .68], ton: 160 },
+  M: { hp: 4, p: 60, tex: 4, glanz: .85, staub: [.7, .78, .9], ton: 620 },
+  F: { hp: 1, p: 40, tex: 7, glanz: .25, staub: [.35, .3, .28], ton: 110 }
+};
+// Ein Zeichen je Feld, unterste Lage zuerst
+const KUEKEN_STAPEL = { s: 'S', S: 'SS', h: 'H', H: 'HS', W: 'HHS', t: 'T', T: 'TH', U: 'THS', m: 'M', M: 'MT', N: 'MTH', f: 'F', F: 'SF', G: 'HF', V: 'TTHS', X: 'MTHS' };
+// Je Level sieben Reihen von hinten nach vorn, nur die linke Hälfte: rechts wird gespiegelt
+const KUEKEN_LEVEL = [
+  { name: 'Hühnerhof', thema: 0, k: ['......', '..shhH', '.sSHHH', '.sSHWW', '..shhf', '...sss', '......'] },
+  { name: 'Strohburg', thema: 0, k: ['W.H.HW', 'S.S.SW', 'SSSSfH', 's...SS', 'H.HhHW', '....ss', '......'] },
+  { name: 'Holzlager', thema: 1, k: ['V.hhhh', 'W.h..f', 'W.hFTT', 'h.hhTT', '....ff', 'SSS.WW', '......'] },
+  { name: 'Steinbruch', thema: 1, k: ['tTUUTt', 't....T', 'tfHH.U', 't.HW.U', 'tT..fT', '.tTTt.', '...ss.'] },
+  { name: 'Mondwacht', thema: 2, k: ['UU..UU', 'UG..GU', '..mm..', '.WHHW.', '.S..S.', 'TT..TT', 'ss..ss'] },
+  { name: 'Eisenhütte', thema: 2, k: ['M.M.MM', 'M.f.fM', 'MTTTTT', '..H..W', 'mfHWfW', 'm....h', 'mhhh.s'] },
+  { name: 'Winterfeste', thema: 3, k: ['XUUUUX', 'U....G', 'U.MM.T', 'UfM.fT', 'U.MTTT', 'T.....', 'TWWS.m'] },
+  { name: 'Letzte Burg', thema: 3, k: ['X.XNNX', 'NfNGGN', 'VVVTTM', 'V.f..M', 'M.MMfM', 'M.UU.N', 'mm..mm'] }
+];
+const KUEKEN_THEMA = [
+  { sonne: [.5, .8, .42], licht: [2.35, 2, 1.45], himmel: [.42, .54, .78], grund: [.3, .3, .16], nebel: [.62, .8, .88], gras: ['#7fae4e', '#6c9d40', '#5f8f3a'], laub: ['#558c38', '#7ea53c', '#3a7c3c'] },
+  { sonne: [-.62, .56, .3], licht: [2.7, 1.75, 1.05], himmel: [.46, .45, .78], grund: [.32, .22, .18], nebel: [.9, .6, .45], gras: ['#94a65a', '#82964c', '#768a48'], laub: ['#d98a2b', '#c8602a', '#a7a035'] },
+  { sonne: [.45, .8, .25], licht: [.95, 1.05, 1.6], himmel: [.27, .32, .62], grund: [.12, .13, .22], nebel: [.08, .12, .26], gras: ['#7d9470', '#6d8463', '#62795a'], laub: ['#3c7a5c', '#2f6a5e', '#4f8a5a'] },
+  { sonne: [-.4, .75, .5], licht: [2.1, 2.05, 1.95], himmel: [.6, .74, 1], grund: [.42, .48, .6], nebel: [.78, .86, .95], gras: ['#e9f1f8', '#d8e4f0', '#eef4fa'], laub: ['#e8f0f6', '#4d7f66', '#cfdfe9'] }
+];
+const KUEKEN_EXTRA = {
+  breit: ['BREITES BRETT', '#ffb45c'], stahl: ['STAHLKUGEL', '#bcd4f2'], drei: ['DREI EIER', '#fff2cf'],
+  herz: ['+1 LEBEN', '#ff7b8f'], zaun: ['ZAUN HINTER DIR', '#9be27a'], lupe: ['ZEITLUPE', '#8fd8ff']
+};
+
+// ── Zeichner: ein einziger WebGL-Kontext für Vorschau und Spiel ──
+const kuekenGL = {
+  gl: null, cv: null, fehlt: false, stufe: 0, takt: 0, bilder: 0, letzt: 0, thema: -1,
+  m: new Float32Array(12), stapel: [], tief: 0, teile: [], figuren: {},
+  // Stand der Matrix: drei Zeilen mit je vier Werten
+  null() { this.m.fill(0); this.m[0] = this.m[5] = this.m[10] = 1; this.tief = 0; },
+  rein() { (this.stapel[this.tief] || (this.stapel[this.tief] = new Float32Array(12))).set(this.m); this.tief++; },
+  raus() { this.m.set(this.stapel[--this.tief]); },
+  ort(x, y, z) { const m = this.m; for (let i = 0; i < 12; i += 4) m[i + 3] += m[i] * x + m[i + 1] * y + m[i + 2] * z; },
+  gross(x, y, z) { const m = this.m; for (let i = 0; i < 12; i += 4) { m[i] *= x; m[i + 1] *= y; m[i + 2] *= z; } },
+  dreh(a, p, q) { const m = this.m, c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 12; i += 4) { const u = m[i + p], v = m[i + q]; m[i + p] = u * c + v * s; m[i + q] = v * c - u * s; } },
+  rx(a) { this.dreh(a, 1, 2); }, ry(a) { this.dreh(a, 2, 0); }, rz(a) { this.dreh(a, 0, 1); },
+  teil(form, x, y, z, sx, sy, sz, f, tex = 0, glanz = 0, uv = 1, riss = 0, glut = 0) {
+    const t = this.figuren[form]; let d = t.d; const o = t.n * 20;
+    if (o + 20 > d.length) { d = new Float32Array(d.length * 2); d.set(t.d); t.d = d; }
+    const m = this.m;
+    for (let i = 0; i < 3; i++) {
+      const k = i * 4, a = m[k], b = m[k + 1], c = m[k + 2];
+      d[o + k] = a * sx; d[o + k + 1] = b * sy; d[o + k + 2] = c * sz; d[o + k + 3] = a * x + b * y + c * z + m[k + 3];
+    }
+    d[o + 12] = f[0]; d[o + 13] = f[1]; d[o + 14] = f[2]; d[o + 15] = glut; d[o + 16] = tex; d[o + 17] = uv; d[o + 18] = glanz; d[o + 19] = riss;
+    t.n++;
+  },
+  start() {
+    if (this.gl || this.fehlt) return !!this.gl && !this.weg;
+    try {
+      this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 16;
+      const gl = this.cv.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false });
+      if (!gl) { this.fehlt = true; return false; }
+      this.gl = gl;
+      this.cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.weg = true; });
+      this.cv.addEventListener('webglcontextrestored', () => { try { this.bauen(); this.weg = false; } catch { this.gl = null; this.fehlt = true; } });
+      this.bauen();
+    } catch (e) { console.warn('Chick Rescue ohne WebGL:', e.message); this.gl = null; this.fehlt = true; return false; }
+    return true;
+  },
+  programm(v, f) {
+    const gl = this.gl, p = gl.createProgram();
+    for (const [art, q] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+      const s = gl.createShader(art); gl.shaderSource(s, '#version 300 es\nprecision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;\n' + q); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    ['aP', 'aN', 'aT', 'aU', 'i0', 'i1', 'i2', 'iF', 'iW'].forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+    return { p, u };
+  },
+  bauen() {
+    const gl = this.gl;
+    const kopf = 'in vec3 aP,aN,aT;in vec2 aU;in vec4 i0,i1,i2,iF,iW;uniform mat4 uVP,uLP;\n';
+    this.haupt = this.programm(kopf + `out vec3 vP,vN,vT;out vec2 vU;out vec4 vS;flat out vec4 vF,vW;
+void main(){ vec4 p=vec4(aP,1.); vec3 w=vec3(dot(i0,p),dot(i1,p),dot(i2,p));
+ vec3 a=vec3(i0.x,i1.x,i2.x),b=vec3(i0.y,i1.y,i2.y),c=vec3(i0.z,i1.z,i2.z);
+ vN=a*aN.x/dot(a,a)+b*aN.y/dot(b,b)+c*aN.z/dot(c,c); vT=a*aT.x+b*aT.y+c*aT.z;
+ vP=w; vF=iF; vW=iW; vU=iW.y<0.?w.xz*-iW.y:aU*iW.y; vS=uLP*vec4(w+normalize(vN)*.05,1.); gl_Position=uVP*vec4(w,1.); }`,
+    `in vec3 vP,vN,vT;in vec2 vU;in vec4 vS;flat in vec4 vF,vW;out vec4 o;
+uniform sampler2DArray uTex,uNor;uniform sampler2DShadow uSch;uniform vec3 uKam,uSonne,uLicht,uHimmel,uGrund,uNebel,uBlitzF;uniform vec4 uBlitz;uniform vec3 uGr;
+void main(){
+ vec3 f=texture(uTex,vec3(vU,vW.x)).rgb; f*=f; f*=vF.rgb*vF.rgb;
+ vec3 N=normalize(vN),G=N,V=normalize(uKam-vP); float tl=dot(vT,vT);
+ if(vW.x>.5&&tl>1e-8){ vec3 T=vT-N*dot(N,vT); T=normalize(T+1e-5); vec3 n=texture(uNor,vec3(vU,vW.x)).xyz*2.-1.; N=normalize(T*n.x+cross(N,T)*n.y+N*max(n.z,.15)); }
+ float gl=vW.z;
+ if(vW.w>0.){ float c=texture(uTex,vec3(vU,8.)).r; float k=smoothstep(1.-vW.w,1.12-vW.w,c); f*=1.-.9*k; gl*=1.-k; }
+ float nl=max(dot(N,uSonne),0.)*smoothstep(-.05,.2,dot(G,uSonne)),sch=1.;
+ vec3 s=vS.xyz*.5+.5;
+ if(uGr.z>0.&&all(greaterThan(s,vec3(.002)))&&all(lessThan(s,vec3(.998)))){ float e=uGr.z; s.z-=.0012;
+  sch=(texture(uSch,s+vec3(-e,-e*.4,0.))+texture(uSch,s+vec3(e*.4,-e,0.))+texture(uSch,s+vec3(e,e*.4,0.))+texture(uSch,s+vec3(-e*.4,e,0.)))*.25; }
+ float ao=vW.y<0.?1.:mix(.5,1.,smoothstep(-.1,1.1,vP.y)); if(vP.y<-.1) ao*=max(.12,1.+vP.y*.22);
+ vec3 amb=mix(uGrund,uHimmel,N.y*.5+.5)*ao;
+ vec3 l=amb+uLicht*nl*sch;
+ vec3 bl=uBlitz.xyz-vP; float bd=dot(bl,bl); l+=uBlitzF*uBlitz.w*max(dot(N,bl)/sqrt(bd+.01),.15)/(1.+bd*.12);
+ vec3 H=normalize(uSonne+V); float nv=max(dot(N,V),0.),gg=min(gl,1.);
+ vec3 c=f*l*(1.-gg*.45);
+ c+=uLicht*sch*nl*pow(max(dot(N,H),0.),mix(18.,90.,gg))*(gl*1.5+.03)*mix(vec3(1.),f*2.,gg*.5);
+ vec3 R=reflect(-V,N); c+=mix(uGrund*.5,uHimmel*1.5,smoothstep(-.3,.7,R.y))*gg*(.22+.78*pow(1.-nv,4.))*mix(vec3(1.),f*1.6,.5)*ao;
+ c+=uHimmel*pow(1.-nv,3.)*.22*(.4+f)*ao*step(0.,vW.y);
+ c+=f*vF.a;
+ c=mix(c,uNebel,smoothstep(52.,120.,length(uKam-vP))*.8);
+ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+ vec2 q=gl_FragCoord.xy/uGr.xy-.5; c*=1.-dot(q,q)*.42;
+ o=vec4(sqrt(clamp(c,0.,1.)),1.); }`);
+    this.schatten = this.programm(kopf + 'void main(){ vec4 p=vec4(aP,1.); gl_Position=uLP*vec4(dot(i0,p),dot(i1,p),dot(i2,p),1.); }', 'void main(){}');
+    // Staub, Funken und Ringe: x/y/z/Größe, Farbe, Drehung/Art
+    this.staub = this.programm(`in vec2 aP;in vec4 i0,i1,i2;uniform mat4 uVP;uniform vec3 uHoch;out vec2 u;out vec4 f;flat out float a;
+void main(){ u=aP*2.; f=i1; a=i2.y; float c=cos(i2.x),s=sin(i2.x); vec2 q=vec2(aP.x*c-aP.y*s,aP.x*s+aP.y*c)*i0.w*2.; if(a==1.) q=vec2(q.x*1.,q.y);
+ vec3 w=i0.xyz+(a==2.?vec3(q.x,0.,q.y):vec3(q.x,0.,0.)+uHoch*q.y); gl_Position=uVP*vec4(w,1.); }`,
+    `in vec2 u;in vec4 f;flat in float a;out vec4 o; void main(){ float r=length(u),k;
+ if(a==0.) k=pow(max(0.,1.-r),1.3); else if(a==1.) k=max(0.,1.-r)*.5+max(0.,1.-abs(u.x)*7.-abs(u.y))+max(0.,1.-abs(u.y)*7.-abs(u.x)); else k=smoothstep(.62,.88,r)*smoothstep(1.,.9,r);
+ o=f*min(k,1.); }`);
+    this.formen(); this.bilderBauen();
+    // Schattenkarte
+    this.schTex = gl.createTexture(); this.schFb = gl.createFramebuffer(); this.schN = 0;
+    const eck = gl.createBuffer(); this.sv = gl.createVertexArray(); this.sb = gl.createBuffer(); this.sd = new Float32Array(12 * 700);
+    gl.bindVertexArray(this.sv); gl.bindBuffer(gl.ARRAY_BUFFER, eck); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, .5, -.5, -.5, .5, .5, .5]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.sb);
+    for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(4 + i, 1); }
+    gl.bindVertexArray(null); this.thema = -1;
+  },
+  karte(n) {
+    if (this.schN === n) return; const gl = this.gl; this.schN = n;
+    gl.deleteTexture(this.schTex); this.schTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.schTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, n, n, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.schFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.schTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  },
+  formen() {
+    // Fläche aus f(u,v): Normalen aus Nachbarpunkten, immer nach außen
+    const flaeche = (nu, nv, f, v = [], ix = []) => {
+      const basis = v.length / 11, e = .004;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const a = i / nu, b = clamp(j / nv, .002, .998), p = f(a, j / nv), q = f(a, b), pu = f(a + e, b), dv = b > .5 ? -e : e, pv = f(a, b + dv), g = f(a + .5, b);
+        const U = pu.map((x, k) => x - q[k]), V = pv.map((x, k) => x - q[k]);
+        let n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]]; let l = Math.hypot(...n) || 1;
+        if (n[0] * (q[0] - g[0]) + n[1] * (q[1] - g[1]) + n[2] * (q[2] - g[2]) < 0) l = -l;
+        const t = Math.hypot(...U) || 1; v.push(...p, ...n.map(x => x / l), ...U.map(x => x / t), a, j / nv);
+      }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = basis + j * (nu + 1) + i, b = a + nu + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+      return { v, ix };
+    };
+    const T = Math.PI * 2, kugel = k => (u, v) => { const r = Math.sin(v * Math.PI) * .5, y = -Math.cos(v * Math.PI) * .5, q = r * (1 - k * y); return [Math.cos(u * T) * q, y, Math.sin(u * T) * q]; };
+    const rund = (oben, n) => {
+      const m = flaeche(n, 1, (u, v) => { const r = .5 + (oben - .5) * v; return [Math.cos(u * T) * r, v - .5, Math.sin(u * T) * r]; });
+      for (const [y, r] of [[-.5, .5], [.5, oben]]) if (r > .01) {
+        const b = m.v.length / 11; m.v.push(0, y, 0, 0, Math.sign(y), 0, 1, 0, 0, .5, .5);
+        for (let i = 0; i <= n; i++) { const a = i / n * T; m.v.push(Math.cos(a) * r, y, Math.sin(a) * r, 0, Math.sign(y), 0, 1, 0, 0, .5 + Math.cos(a) * .5, .5 + Math.sin(a) * .5); if (i) m.ix.push(b, b + i, b + i + 1); }
+      }
+      return m;
+    };
+    // Quader mit gebrochenen Kanten
+    const quader = kante => {
+      const v = [], ix = [], g = [-.5, -.5 + kante, .5 - kante, .5];
+      for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) {
+        const b = v.length / 11, p = ax === 0 ? 2 : 0, q = ax === 1 ? 2 : 1;
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+          const w = [0, 0, 0]; w[ax] = s * .5; w[p] = g[i]; w[q] = g[j];
+          const innen = w.map(x => clamp(x, -.5 + kante, .5 - kante)), n = w.map((x, k) => (x - innen[k]) / kante), l = Math.hypot(...n);
+          const t = [0, 0, 0]; t[p] = 1; v.push(...innen.map((x, k) => x + n[k] / l * kante), ...n.map(x => x / l), ...t, g[i] + .5, .5 - g[j]);
+        }
+        for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const a = b + j * 4 + i; ix.push(a, a + 1, a + 4, a + 4, a + 1, a + 5); }
+      }
+      return { v, ix };
+    };
+    // Henne aus einem Guss: Ringe entlang einer Linie vom Bürzel über die Brust bis zum Kopf (z, y, Breite, Höhe)
+    const linie = [[-1.22, 1.52, .03, .03], [-1.08, 1.4, .24, .2], [-.78, 1.14, .52, .42], [-.35, .92, .74, .62], [.12, .86, .8, .68], [.5, 1.02, .7, .6], [.72, 1.34, .5, .46], [.8, 1.68, .37, .38], [.84, 1.98, .36, .39], [.86, 2.24, .3, .33], [.87, 2.42, .15, .18], [.87, 2.47, .02, .02]];
+    const spur = v => {
+      const x = clamp(v, 0, .9999) * (linie.length - 1), i = Math.floor(x), t = x - i, P = k => linie[clamp(k, 0, linie.length - 1)];
+      return [0, 1, 2, 3].map(k => { const a = P(i - 1)[k], b = P(i)[k], c = P(i + 1)[k], d = P(i + 2)[k]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); });
+    };
+    const henne = flaeche(20, 30, (u, v) => {
+      const c = spur(v), a = spur(Math.max(0, v - .03)), b = spur(Math.min(1, v + .03)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = u * T, h = Math.sin(w) * c[3];
+      return [Math.cos(w) * c[2], c[1] + (b[0] - a[0]) / l * h, c[0] - (b[1] - a[1]) / l * h];
+    });
+    const feder = { v: [], ix: [] };
+    for (let i = 0; i <= 6; i++) for (const s of [-1, 1]) { const t = i / 6, w = Math.sin(Math.pow(t, .7) * Math.PI) * .2 + .015; feder.v.push(s * w, Math.sin(t * 2.6) * .16, t - .5, -s * .3, 1, 0, 1, 0, 0, s * .5 + .5, t); if (i < 6 && s > 0) { const b = i * 2; feder.ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } }
+    const platte = { v: [-.5, 0, -.5, 0, 1, 0, 1, 0, 0, 0, 0, .5, 0, -.5, 0, 1, 0, 1, 0, 0, 1, 0, -.5, 0, .5, 0, 1, 0, 1, 0, 0, 0, 1, .5, 0, .5, 0, 1, 0, 1, 0, 0, 1, 1], ix: [0, 1, 2, 2, 1, 3] };
+    const alle = { box: quader(.055), brett: quader(.02), kugel: flaeche(18, 12, kugel(0)), klein: flaeche(10, 7, kugel(0)), ei: flaeche(20, 14, kugel(.34)), rolle: rund(.5, 16), stab: rund(.5, 7), kegel: rund(0, 14), henne, feder, platte };
+    const gl = this.gl;
+    for (const [name, m] of Object.entries(alle)) {
+      const t = this.figuren[name] = { d: new Float32Array(20 * 64), n: 0, zahl: m.ix.length, fest: 0 };
+      const vb = gl.createBuffer(), ib = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.STATIC_DRAW);
+      for (const art of ['lebt', 'steht']) {
+        const va = gl.createVertexArray(), b = gl.createBuffer(); t[art] = va; t[art + 'B'] = b;
+        gl.bindVertexArray(va); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); if (art === 'lebt') gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.ix), gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vb); [[3, 0], [3, 12], [3, 24], [2, 36]].forEach(([k, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 44, o); });
+        gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(4 + i, 1); }
+      }
+      gl.bindVertexArray(null);
+    }
+  },
+  // Oberflächen einmalig malen: Farbe und Höhe, aus der Höhe wird die Reliefkarte
+  bilderBauen() {
+    const N = 256, gl = this.gl, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c.getContext('2d', { willReadFrequently: true }); };
+    const g = mk(), h = mk(); let s = 7; const z = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const voll = (c, f) => { c.fillStyle = f; c.fillRect(0, 0, N, N); }, grau = v => `rgb(${v | 0},${v | 0},${v | 0})`;
+    const strich = (c, f, w, x, y, a, b) => { c.strokeStyle = f; c.lineWidth = w; for (const dx of [0, -N]) for (const dy of [0, -N]) { c.beginPath(); c.moveTo(x + dx, y + dy); c.lineTo(x + a + dx, y + b + dy); c.stroke(); } };
+    const flecken = (n, r, fa, fh) => { for (let i = 0; i < n; i++) { const x = z() * N, y = z() * N, q = r * (.3 + z()), w = z(); for (const [c, f] of [[g, fa], [h, fh]]) if (f) { c.fillStyle = f(w); c.beginPath(); c.ellipse(x, y, q, q * (.5 + z() * .5), z() * 3, 0, 6.283); c.fill(); } } };
+    const bretter = (x, y, w, hh, laengs, ton) => {
+      g.save(); h.save(); for (const c of [g, h]) { c.beginPath(); c.rect(x, y, w, hh); c.clip(); }
+      g.fillStyle = `hsl(${27 + z() * 6},${46 + z() * 10}%,${ton + z() * 9}%)`; g.fillRect(x, y, w, hh); h.fillStyle = grau(170); h.fillRect(x, y, w, hh);
+      for (let i = 0; i < 26; i++) { const o = z() * (laengs ? hh : w), k = z() * 8 - 4, f = `rgba(${z() < .35 ? '255,215,160' : '60,28,8'},${.12 + z() * .25})`; for (const [c, q] of [[g, f], [h, `rgba(60,60,60,${z() * .4})`]]) { c.strokeStyle = q; c.lineWidth = .8 + z() * 2; c.beginPath(); if (laengs) { c.moveTo(x, y + o); c.quadraticCurveTo(x + w / 2, y + o + k, x + w, y + o); } else { c.moveTo(x + o, y); c.quadraticCurveTo(x + o + k, y + hh / 2, x + o, y + hh); } c.stroke(); } }
+      for (const [c, f] of [[g, 'rgba(40,18,4,.75)'], [h, '#000']]) { c.strokeStyle = f; c.lineWidth = 5; c.strokeRect(x, y, w, hh); }
+      g.restore(); h.restore();
+    };
+    const nagel = (x, y, r, f) => { g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(x + 1, y + 2, r + 1.5, 0, 7); g.fill(); g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); const v = h.createRadialGradient(x, y, 0, x, y, r + 1); v.addColorStop(0, '#fff'); v.addColorStop(1, '#888'); h.fillStyle = v; h.beginPath(); h.arc(x, y, r + 1, 0, 7); h.fill(); };
+    const malen = [
+      () => { voll(g, '#fff'); voll(h, '#888'); },
+      () => { // Stroh
+        voll(g, '#b98a2a'); voll(h, '#333');
+        for (let i = 0; i < 1500; i++) { const x = z() * N, y = z() * N, a = (z() - .5) * 90, b = (z() - .5) * 26, w = 1.5 + z() * 2.6, hell = z(); strich(g, `hsl(${36 + z() * 8},${46 + z() * 16}%,${32 + hell * 38}%)`, w, x, y, a, b); strich(h, grau(60 + hell * 180), w, x, y, a, b); }
+        for (const x of [66, 190]) { for (const [c, f, w] of [[g, 'rgba(70,35,0,.5)', 18], [g, '#c9452f', 11], [h, '#111', 20], [h, '#ddd', 11]]) { c.fillStyle = f; c.fillRect(x - w / 2, 0, w, N); } for (let y = 0; y < N; y += 9) { strich(g, 'rgba(255,220,190,.5)', 2, x - 5, y, 10, 6); } }
+      },
+      () => { // Holzkiste mit Rahmen und Strebe
+        voll(g, '#5a3518'); voll(h, '#222'); for (let i = 0; i < 4; i++) bretter(30, 30 + i * 49, 196, 49, true, 40);
+        g.save(); h.save(); for (const c of [g, h]) { c.translate(128, 128); c.rotate(-Math.PI / 4); } g.fillStyle = 'rgba(20,8,0,.4)'; g.fillRect(-150, -17, 300, 42); bretter(-150, -19, 300, 38, true, 52); g.restore(); h.restore();
+        for (const q of [[0, 0, 256, 34], [0, 222, 256, 34]]) bretter(...q, true, 54); for (const q of [[0, 34, 34, 188], [222, 34, 34, 188]]) bretter(...q, false, 54);
+        for (const x of [17, 239]) for (const y of [17, 60, 196, 239]) nagel(x, y, 5, '#cfd3da');
+      },
+      () => { // Stein
+        voll(g, '#9a9ca6'); voll(h, '#999'); flecken(130, 34, w => `hsla(${215 + w * 25},9%,${42 + w * 36}%,.28)`, w => `rgba(${w * 255},${w * 255},${w * 255},.16)`); flecken(420, 3.4, w => w < .5 ? 'rgba(50,52,64,.45)' : 'rgba(240,240,250,.4)', w => w < .5 ? '#444' : '#bbb');
+        for (let i = 0; i < 34; i++) { const x = z() * N, y = z() * N; strich(h, 'rgba(0,0,0,.5)', 2, x, y, z() * 34 - 17, z() * 34 - 17); }
+        flecken(9, 20, () => 'rgba(98,130,72,.3)');
+        for (const [c, f] of [[g, 'rgba(40,42,54,.5)'], [h, '#111']]) { c.strokeStyle = f; c.lineWidth = 12; c.strokeRect(1, 1, 254, 254); c.lineWidth = 3; c.strokeRect(22, 22, 212, 212); }
+      },
+      () => { // Metall mit Nieten
+        voll(g, '#8fa3bd'); voll(h, '#777'); for (let i = 0; i < 700; i++) strich(g, `rgba(${z() < .5 ? '235,245,255' : '50,66,92'},.13)`, 1, z() * N, z() * N, 30 + z() * 90, 0);
+        g.fillStyle = 'rgba(38,52,78,.55)'; g.fillRect(40, 40, 176, 176); g.fillStyle = '#7e94b2'; g.fillRect(48, 48, 160, 160); h.fillStyle = '#111'; h.fillRect(40, 40, 176, 176); h.fillStyle = '#777'; h.fillRect(48, 48, 160, 160);
+        for (const c of [g, h]) { c.save(); c.beginPath(); c.rect(48, 48, 160, 160); c.clip(); for (let i = -4; i < 9; i += 2) { c.fillStyle = c === g ? '#f0b43c' : '#999'; if (c === h || i % 4 === 0) { c.beginPath(); c.moveTo(i * 40, 208); c.lineTo(i * 40 + 40, 208); c.lineTo(i * 40 + 200, 48); c.lineTo(i * 40 + 160, 48); c.fill(); } } c.restore(); }
+        g.fillStyle = 'rgba(126,148,178,.45)'; g.fillRect(48, 48, 160, 160);
+        for (const i of [20, 74, 128, 182, 236]) for (const j of [20, 236]) { nagel(i, j, 8, '#dbe6f5'); nagel(j, i, 8, '#dbe6f5'); }
+      },
+      () => { voll(g, '#cfcfcf'); voll(h, '#666'); flecken(40, 40, w => `rgba(${w < .5 ? '150,150,150' : '250,250,235'},.16)`); for (let i = 0; i < 1500; i++) { const x = z() * N, y = z() * N, a = z() * 8 - 4, v = z(); strich(g, `rgba(${150 + v * 105},${155 + v * 100},${140 + v * 90},.55)`, 1.6, x, y, a, 7 + z() * 6); strich(h, grau(60 + v * 180), 1.6, x, y, a, 7 + z() * 6); } },
+      () => { // Gefieder
+        voll(g, '#eee'); voll(h, '#555'); const n = 8, q = N / n;
+        for (let r = -1; r <= n * 2; r++) for (let c = -1; c <= n; c++) { const x = c * q + (r % 2 ? q / 2 : 0) + q / 2, y = N - r * q / 2; const v = g.createRadialGradient(x, y - 4, 2, x, y, q * .66); v.addColorStop(0, '#fff'); v.addColorStop(.75, '#f4f0ea'); v.addColorStop(1, '#c2b8ae'); g.fillStyle = v; g.beginPath(); g.arc(x, y, q * .64, 0, 7); g.fill(); const w = h.createRadialGradient(x, y - 6, 0, x, y, q * .64); w.addColorStop(0, '#fff'); w.addColorStop(1, '#666'); h.fillStyle = w; h.beginPath(); h.arc(x, y, q * .64, 0, 7); h.fill(); }
+      },
+      () => { // helles Bauholz zum Einfärben
+        voll(g, '#ddd'); voll(h, '#999'); for (let i = 0; i < 4; i++) { const v = 205 + z() * 45; g.fillStyle = grau(v); g.fillRect(i * 64, 0, 64, N); for (let k = 0; k < 16; k++) { const x = i * 64 + z() * 64; strich(g, `rgba(70,50,40,${.1 + z() * .25})`, 1 + z() * 2, x, 0, z() * 6 - 3, N); strich(h, 'rgba(0,0,0,.35)', 1.5, x, 0, 0, N); } g.fillStyle = 'rgba(30,18,10,.65)'; g.fillRect(i * 64, 0, 4, N); h.fillStyle = '#000'; h.fillRect(i * 64, 0, 5, N); }
+      },
+      () => { // Risse: hell = bricht früh auf
+        voll(g, '#000'); voll(h, '#888'); g.lineCap = 'round';
+        const ast = (x, y, a, l, v, w) => { for (let i = 0; i < l && v > 30; i++) { const nx = x + Math.cos(a) * 13, ny = y + Math.sin(a) * 13; g.strokeStyle = grau(v); g.lineWidth = w; g.globalCompositeOperation = 'lighten'; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (z() - .5) * 1.1; if (z() < .3) ast(x, y, a + (z() < .5 ? -1 : 1) * (.6 + z() * .6), l * .6, v * .72, w * .75); v -= 5; w *= .97; } };
+        for (let i = 0; i < 6; i++) ast(118 + z() * 20, 112 + z() * 30, i * 1.05 + z() * .5, 14, 250 - i * 14, 6.5); for (let i = 0; i < 7; i++) ast(z() * N, z() * N, z() * 6, 8, 130, 4); g.globalCompositeOperation = 'source-over';
+      },
+      () => { voll(g, '#c9b39c'); voll(h, '#777'); flecken(160, 26, w => `rgba(${w < .5 ? '120,85,55' : '235,210,175'},.2)`, w => `rgba(${w * 255},${w * 255},${w * 255},.18)`); flecken(200, 4, w => w < .5 ? 'rgba(80,55,40,.5)' : 'rgba(230,215,195,.6)', w => w < .5 ? '#333' : '#ccc'); }
+    ];
+    this.tex = gl.createTexture(); this.nor = gl.createTexture();
+    [this.tex, this.nor].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 9, gl.RGBA8, N, N, malen.length); });
+    const n = new Uint8Array(N * N * 4);
+    malen.forEach((f, k) => {
+      f(); const a = g.getImageData(0, 0, N, N).data, b = h.getImageData(0, 0, N, N).data;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = (y * N + x) * 4, dx = (b[(y * N + (x + 1 & 255)) * 4] - b[(y * N + (x - 1 & 255)) * 4]) / 120, dy = (b[((y + 1 & 255) * N + x) * 4] - b[((y - 1 & 255) * N + x) * 4]) / 120, l = Math.hypot(dx, dy, 1);
+        n[i] = 127.5 - dx / l * 127; n[i + 1] = 127.5 - dy / l * 127; n[i + 2] = 127.5 + 127 / l; n[i + 3] = 255;
+      }
+      gl.activeTexture(gl.TEXTURE0); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(a.buffer));
+      gl.activeTexture(gl.TEXTURE1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, n);
+    });
+    for (let i = 0; i < 2; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  },
+  // Hof und Umgebung stehen fest und werden nur beim Themenwechsel neu aufgebaut
+  kulisse(nr) {
+    if (this.thema === nr) return; this.thema = nr;
+    const th = KUEKEN_THEMA[nr], gras = th.gras.map(kuekenF), laub = th.laub.map(kuekenF), gl = this.gl, winter = nr === 3, holz = kuekenF(winter ? '#a98f7c' : '#a8744a'), dunkel = kuekenF('#7a4f30'), erde = kuekenF('#9c7350');
+    let s = 31 + nr * 17; const z = (a = 0, b = 1) => a + (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 * (b - a);
+    for (const t of Object.values(this.figuren)) t.n = 0; this.null();
+    const P = (x, zz, w, d, y, f, tex = 5, uv = -.14) => this.teil('platte', x, y, zz, w, 1, d, f, tex, 0, uv);
+    P(0, -44, 160, 72, -.04, gras[2]); P(0, 47.6, 160, 104.8, -.04, gras[2]); P(-41.6, -6.4, 76.8, 3.2, -.04, gras[2]); P(41.6, -6.4, 76.8, 3.2, -.04, gras[2]);
+    for (let r = -1; r < 14; r++) for (let c = 0; c < 12; c++) { if (c > 3 && c < 8 && (r === 2 || r === 3)) continue; const zz = kuekenZ(r), d = r < 0 ? 1.2 : 1.6; P(kuekenX(c), r < 0 ? -11.8 : zz, 1.6, d, 0, gras[(r + c) & 1], 5, -.2); }
+    // Schacht
+    for (const x of [-1, 1]) this.teil('brett', x * 3.45, -3, -6.4, .5, 5.98, 3.7, erde, 9, 0, 2); for (const x of [-1, 1]) this.teil('brett', 0, -3, -6.4 + x * 1.85, 7.4, 5.98, .5, erde, 9, 0, 2); P(0, -6.4, 7, 4, -6, erde, 9, -.3);
+    // Einfassung aus Rundhölzern
+    for (const x of [-1, 1]) {
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) { this.rein(); this.ort(x * (10.05 + k * .02), .36 + k * .62, -10.4 + i * 4.7); this.rx(Math.PI / 2); this.teil('rolle', 0, 0, 0, .7, 4.67, .7, k ? holz : dunkel, 7, .05, 1); this.raus(); }
+      for (let i = 0; i < 6; i++) { const zz = -12.75 + i * 4.7; this.teil('rolle', x * 10.12, .85, zz, .86, 1.8, .86, dunkel, 7, .05); this.teil('kugel', x * 10.12, 1.78, zz, .8, .46, .8, winter ? KUEKEN_WEISS : kuekenF('#d9573f'), 0, .2); }
+    }
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { this.rein(); this.ort(-7.5 + i * 5, .36 + k * .62, -12.8); this.rz(Math.PI / 2); this.teil('rolle', 0, 0, 0, .7, 5.02, .7, k ? holz : dunkel, 7, .05); this.raus(); }
+    const baum = (x, zz, g) => { const f = laub[Math.floor(z(0, 3))]; this.teil('rolle', x, g * .8, zz, g * .42, g * 1.7, g * .42, dunkel, 7); if (z() < .45 || winter) for (let i = 0; i < 3; i++) this.teil('kegel', x, g * (1.7 + i * .85), zz, g * (2.5 - i * .6), g * 1.5, g * (2.5 - i * .6), i === 2 && winter ? KUEKEN_WEISS : laub[winter ? 1 : 2], 5, 0, 2); else for (const [a, b, c, r] of [[0, 2.3, 0, 2], [.7, 1.9, .3, 1.4], [-.65, 2, -.1, 1.5], [.1, 3, .1, 1.35], [0, 1.9, .7, 1.3]]) this.teil('kugel', x + a * g, b * g, zz + c * g, r * g, r * g * .9, r * g, f, 5, 0, 2); };
+    for (let i = 0; i < 46; i++) { const x = z(13.5, 38) * (z() < .5 ? -1 : 1), zz = z(-32, 9); if (Math.abs(x) < 27 && zz < -14 && zz > -27) continue; baum(x, zz, z(.9, 1.7)); }
+    for (let i = 0; i < 9; i++) baum(-32 + i * 8 + z(-2, 2), z(-36, -30), z(1.2, 2));
+    for (let i = 0; i < 60; i++) { const x = z(11.6, 26) * (z() < .5 ? -1 : 1), zz = z(-14, 14), r = z(.5, 1.2); if (i % 3 === 0) this.teil('kugel', x, r * .3, zz, r * 1.5, r, r * 1.4, laub[i % 2 ? 0 : 2], 5, 0, 2); else { this.teil('stab', x, .3, zz, .07, .7, .07, laub[2]); this.teil('klein', x, .72, zz, .34, .2, .34, winter ? KUEKEN_WEISS : kuekenF(['#ffd84d', '#ff8fa8', '#fff4dc', '#b58cff'][i % 4])); this.teil('klein', x, .78, zz, .15, .16, .15, kuekenF('#8a5a20')); } }
+    // Heuballen und Kürbisse
+    for (const [x, zz, a] of [[-13.2, 4.5, .4], [-13.7, 1.5, 1.2], [13.4, -8.5, -.3], [14, 6.5, 1.1]]) { this.rein(); this.ort(x, .95, zz); this.ry(a); this.rz(Math.PI / 2); this.teil('rolle', 0, 0, 0, 1.9, 1.7, 1.9, KUEKEN_WEISS, 1); this.raus(); }
+    for (const [x, zz, r] of [[12.3, 1.8, 1.1], [13.3, 2.8, .8], [-12.1, -5.6, 1], [12.4, 11, .9], [-12.6, 9.6, 1.1]]) { const f = kuekenF('#f08228'); for (let i = 0; i < 5; i++) { this.rein(); this.ort(x, r * .42, zz); this.ry(i * .628); this.teil('kugel', 0, 0, 0, r * 1.3, r, r * .5, f, 0, .18); this.raus(); } this.teil('stab', x, r, zz, r * .16, r * .35, r * .16, laub[2]); }
+    // Scheune
+    const rot = kuekenF('#c8432f'), weiss = kuekenF('#f3ead8'), dach = winter ? KUEKEN_WEISS : kuekenF('#6b4a42');
+    this.rein(); this.ort(-15.5, 0, -20); this.ry(.32); this.teil('brett', 0, 2.6, 0, 9, 5.2, 7, rot, 7, 0, 2);
+    for (const x of [-1, 1]) { this.rein(); this.ort(x * 2.5, 6.3, 0); this.rz(-x * .62); this.teil('brett', 0, 0, 0, 6.3, .35, 7.9, dach, 7, 0, 2); this.raus(); }
+    for (let i = 0; i < 6; i++) this.teil('brett', 0, 5.3 + i * .5, 0, 8.4 - i * 1.42, .54, 6.9, rot, 7, 0, 2);
+    this.teil('brett', 0, 1.8, 3.52, 3.6, 3.6, .16, kuekenF('#8f2c20'), 7); for (const x of [-1, 1]) { this.teil('brett', x * 1.85, 1.9, 3.6, .28, 3.9, .2, weiss); this.teil('brett', x * 4.4, 2.6, 3.52, .3, 5.2, .2, weiss); this.rein(); this.ort(0, 1.8, 3.64); this.rz(x * .78); this.teil('brett', 0, 0, 0, .26, 4.7, .1, weiss); this.raus(); }
+    this.teil('brett', 0, 3.85, 3.6, 4, .3, .2, weiss); this.teil('brett', 0, 6, 3.5, 1.3, 1.2, .2, nr === 2 ? kuekenF('#ffd27a') : kuekenF('#4a2a24'), 0, 0, 1, 0, nr === 2 ? 3 : 0); this.raus();
+    // Windmühle (Flügel bewegt)
+    for (let i = 0; i < 5; i++) this.teil('rolle', 15.5, .9 + i * 1.7, -20, 5 - i * .55, 1.72, 5 - i * .55, i % 2 ? weiss : kuekenF('#e4d6bd'), 3, 0, 2); this.teil('kegel', 15.5, 9.6, -20, 3.8, 2.6, 3.8, dach, 7); this.teil('brett', 15.5, 1.3, -17.6, 1.4, 2.6, .5, dunkel, 7);
+    // Laternen in der Nacht
+    if (nr === 2) for (const x of [-1, 1]) for (const zz of [-12.75, -3.35, 6.05]) { this.teil('brett', x * 10.12, 2.35, zz, .52, .7, .52, kuekenF('#ffc56b'), 0, 0, 1, 0, 6); this.teil('kegel', x * 10.12, 2.9, zz, .85, .45, .85, dunkel); }
+    for (const t of Object.values(this.figuren)) { t.fest = t.n; gl.bindBuffer(gl.ARRAY_BUFFER, t.stehtB); gl.bufferData(gl.ARRAY_BUFFER, t.d.subarray(0, t.n * 20), gl.STATIC_DRAW); t.n = 0; }
+  },
+  alles(ohneBoden) {
+    const gl = this.gl;
+    for (const [name, t] of Object.entries(this.figuren)) {
+      if (ohneBoden && name === 'platte') continue;
+      if (t.n) { gl.bindVertexArray(t.lebt); gl.drawElementsInstanced(gl.TRIANGLES, t.zahl, gl.UNSIGNED_SHORT, 0, t.n); }
+      if (t.fest) { gl.bindVertexArray(t.steht); gl.drawElementsInstanced(gl.TRIANGLES, t.zahl, gl.UNSIGNED_SHORT, 0, t.fest); }
+    }
+  },
+  // Güte nach gemessener Bildfolge senken; Pausen und Hintergrund zählen nicht
+  messen() {
+    const t = performance.now(), d = t - this.letzt; this.letzt = t;
+    if (d > 200) { this.takt = this.bilder = 0; return; }
+    this.takt += d; if (++this.bilder < 90) return;
+    // Bringt eine Stufe nichts, bremst nicht die Grafik (etwa Stromsparen mit 30 Bildern): zurück und so lassen
+    const mittel = this.takt / this.bilder;
+    if (this.vorher && mittel > this.vorher * .93) { this.stufe--; this.fest = true; }
+    this.vorher = 0; if (mittel > 23 && this.stufe < 3 && !this.fest) { this.stufe++; this.vorher = mittel; }
+    this.takt = this.bilder = 0;
+  },
+  zeichnen(breit, hoch, kam, nr, blitz, staub) {
+    const gl = this.gl, th = KUEKEN_THEMA[nr]; this.messen();
+    const q = Math.min([1, .85, .7, .55][this.stufe], Math.sqrt(2.3e6 / (breit * hoch))), w = Math.max(2, Math.round(breit * q)), h = Math.max(2, Math.round(hoch * q));
+    if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
+    for (const t of Object.values(this.figuren)) if (t.n) { gl.bindBuffer(gl.ARRAY_BUFFER, t.lebtB); gl.bufferData(gl.ARRAY_BUFFER, t.d.subarray(0, t.n * 20), gl.DYNAMIC_DRAW); }
+    // Sonne: rechtwinklige Ansicht über den Hof
+    const l = Math.hypot(...th.sonne), S = th.sonne.map(x => x / l), a = Math.hypot(S[0], S[2]), R = [S[2] / a, 0, -S[0] / a], U = [S[1] * R[2] - S[2] * R[1], S[2] * R[0] - S[0] * R[2], S[0] * R[1] - S[1] * R[0]], g = 21, c = [0, 0, -2.5];
+    const L = new Float32Array(16), dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+    for (let i = 0; i < 3; i++) { L[i * 4] = R[i] / g; L[i * 4 + 1] = U[i] / g; L[i * 4 + 2] = -S[i] / 40; } L[12] = -dot(R, c) / g; L[13] = -dot(U, c) / g; L[14] = dot(S, c) / 40; L[15] = 1;
+    const karte = [2048, 1024, 1024, 0][this.stufe];
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+    this.karte(karte || 16);
+    if (karte) {
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.schFb); gl.viewport(0, 0, karte, karte); gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.useProgram(this.schatten.p); gl.uniformMatrix4fv(this.schatten.u.uLP, false, L); this.alles(true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.viewport(0, 0, w, h); gl.clearColor(...th.nebel.map(x => x * .9), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const u = this.haupt.u; gl.useProgram(this.haupt.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nor); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.schTex);
+    gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uNor, 1); gl.uniform1i(u.uSch, 2);
+    gl.uniformMatrix4fv(u.uVP, false, kam.vp); gl.uniformMatrix4fv(u.uLP, false, L); gl.uniform3f(u.uKam, kam.x, kam.y, kam.z);
+    gl.uniform3fv(u.uSonne, S); gl.uniform3fv(u.uLicht, th.licht); gl.uniform3fv(u.uHimmel, th.himmel); gl.uniform3fv(u.uGrund, th.grund); gl.uniform3fv(u.uNebel, th.nebel);
+    gl.uniform4f(u.uBlitz, blitz.x, blitz.y, blitz.z, blitz.s); gl.uniform3fv(u.uBlitzF, blitz.f); gl.uniform3f(u.uGr, w, h, karte ? 1.1 / karte : 0);
+    this.alles(false);
+    // Staub zum Schluss, vormultipliziert: Deckkraft 0 heißt reines Leuchten
+    const n = Math.min(staub.length, 700), d = this.sd;
+    if (n) {
+      for (let i = 0; i < n; i++) { const p = staub[i], o = i * 12, k = clamp(p.t / p.aus, 0, 1) * p.a; d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z; d[o + 3] = p.g; d[o + 4] = p.f[0] * k; d[o + 5] = p.f[1] * k; d[o + 6] = p.f[2] * k; d[o + 7] = p.hell ? 0 : k; d[o + 8] = p.w; d[o + 9] = p.art; }
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.useProgram(this.staub.p); gl.uniformMatrix4fv(this.staub.u.uVP, false, kam.vp); gl.uniform3f(this.staub.u.uHoch, 0, kam.co, -kam.si);
+      gl.bindVertexArray(this.sv); gl.bindBuffer(gl.ARRAY_BUFFER, this.sb); gl.bufferData(gl.ARRAY_BUFFER, d.subarray(0, n * 12), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.depthMask(true);
+    }
+    gl.bindVertexArray(null);
+  }
+};
+
+// Schräge Kamera so weit wegstellen, dass der ganze Hof ins Bild passt
+function kuekenKamera(v) {
+  const hoch = v < .95, p = hoch ? 1.16 : .84, f = 1 / Math.tan((hoch ? .74 : .6) / 2), si = Math.sin(p), co = Math.cos(p);
+  const pk = [[10.8, 0, 10.7], [10.7, 0, -13], [0, 4.4, -13], [9, 5, -10.5], [0, 0, 11.3]], unten = .95, oben = hoch ? .84 : .9;
+  let lo = 10, hi = 140, u = 0;
+  for (let i = 0; i < 40; i++) {
+    const D = (lo + hi) / 2; let mi = -1e9, ma = 1e9, ok = true;
+    for (const [x, y, z] of pk) { const d = D - y * si - z * co, a = y * co - z * si; if (d < 1 || x * f / v / d > .985) ok = false; mi = Math.max(mi, a - oben * d / f); ma = Math.min(ma, a + unten * d / f); }
+    if (ok && mi <= ma) { hi = D; u = mi + (ma - mi) * (hoch ? .4 : .5); } else lo = D;
+  }
+  return { v, f, si, co, y0: hi * si + u * co, z0: hi * co - u * si, vp: new Float32Array(16), x: 0, y: 0, z: 0 };
+}
+function kuekenBlick(k, x, dx, dy) {
+  k.x = x + dx; k.y = k.y0 + dy; k.z = k.z0;
+  const n = 4, f = 170, A = (f + n) / (n - f), B = 2 * f * n / (n - f), m = k.vp, fx = k.f / k.v, tz = k.si * k.y + k.co * k.z, ty = -(k.co * k.y - k.si * k.z);
+  // Sichtraum: rechts (1,0,0), oben (0,co,-si), zurück (0,si,co)
+  m.fill(0); m[0] = fx; m[12] = -fx * k.x; m[5] = k.f * k.co; m[9] = -k.f * k.si; m[13] = k.f * ty; m[6] = A * k.si; m[10] = A * k.co; m[14] = -A * tz + B; m[7] = -k.si; m[11] = -k.co; m[15] = tz;
+}
+
+class ChickRescue {
+  constructor(env) {
+    this.env = env; this.fx = new Effekte(); this.score = 0; this.over = false; this.endeText = 'Die Küken warten noch!';
+    const v = clamp(innerWidth / Math.max(1, innerHeight), .5, 2.1); this.mass(v);
+    this.px = this.zx = 0; this.vx = 0; this.li = this.re = 0; this.leben = 4; this.breiteJetzt = 4.2; this.t = 0; this.zeit = 1; this.ruettel = 0; this.schlag = 0; this.combo = 0; this.nr = 0; this.gerettet = 0;
+    this.schrott = []; this.federn = []; this.staub = []; this.blitz = { x: 0, y: 2, z: 0, s: 0, f: [6, 3, 1] }; this.fluegel = 0; this.jaeger = 0; this.blickW = Math.PI;
+    if (!kuekenGL.start() && !env.demo) env.hinweis('Ohne WebGL läuft Chick Rescue mit einfacher Grafik.');
+    this.level(0);
+  }
+  mass(v) { this.v = v; if (v < .95) { this.W = 600; this.H = 600 / v; } else { this.H = 700; this.W = 700 * v; } this.kam = kuekenKamera(v); kuekenBlick(this.kam, 0, 0, 0); }
+  punkt(x, y, z) { const m = this.kam.vp, w = m[7] * y + m[11] * z + m[15]; return [(1 + (m[0] * x + m[12]) / w) / 2 * this.W, (1 - (m[5] * y + m[9] * z + m[13]) / w) / 2 * this.H]; }
+  ton(f, d, a, l, s, z) { if (!this.env.demo) Ton.ton(f, d, a, l, s, z); }
+
+  // ── Aufbau ──
+  level(n) {
+    this.nr = n; const L = KUEKEN_LEVEL[n % KUEKEN_LEVEL.length]; this.L = L; this.phase = 'auftakt'; this.pt = 0; this.stufe = 0;
+    this.feld = Array.from({ length: 84 }, () => []); this.zahl = 0;
+    L.k.forEach((reihe, r) => { for (let c = 0; c < 12; c++) { const s = KUEKEN_STAPEL[reihe[c < 6 ? c : 11 - c]]; if (s) [...s].forEach((a, i) => { this.feld[r * 12 + c].push({ a, hp: KUEKEN_STOFF[a].hp, y: 17 + i * 1.7, ziel: i, v: 0, wart: 1.55 + r * .1 + Math.abs(c - 5.5) * .05 + i * .1, blink: 0, wackel: 0, dreh: (Math.random() - .5) * .07, seite: Math.random() < .5 ? 0 : Math.PI }); this.zahl++; }); } });
+    this.voll = this.zahl; const hart = n >= 4 ? 2 : 1;
+    this.platten = Array.from({ length: 8 }, (_, i) => ({ c: 4 + i % 4, r: 2 + (i >> 2), hp: hart, max: hart, h: -1, blink: 0 }));
+    this.kaefig = { y: 0, hp: Math.min(3 + (n >> 1), 6), max: Math.min(3 + (n >> 1), 6), blink: 0, wackel: 0 };
+    this.kueken = Array.from({ length: Math.min(3 + (n >> 1), 6) }, (_, i, a) => ({ x: (i - 2.5) * .75 + (6 - Math.min(3 + (n >> 1), 6)) * .37, z: -6.4 + (i % 2 ? .5 : -.35), y: 0, ph: Math.random() * 6, frei: false, w: 0 }));
+    this.baelle = []; this.gaben = []; this.wuermer = []; this.klumpen = []; this.zuend = []; this.wurmT = 7; this.breit = 0; this.stahl = 0; this.lupe = 0; this.zaun = 0; this.matsch = 0; this.leer = 0; this.combo = 0;
+    this.meldung = { s: L.name, u: `Level ${n + 1}`, t: 2.8 };
+  }
+  neuerBall() { this.baelle = [{ x: this.px, z: KUEKEN_VORN - .9, vx: 0, vz: 0, klebt: true, w: 0, k: 0 }]; this.wurf = .7; }
+  tempo() { return (15.5 + Math.min(this.nr, 12) * .55 + Math.min(4, this.lauf * .035)) * (this.lupe > 0 ? .62 : 1); }
+  breite() { return this.breit > 0 ? 6.4 : 4.2; }
+
+  // ── Bedienung ──
+  zeig(x) { this.zx = clamp(this.kam.x + (x / this.W * 2 - 1) * this.kam.v / this.kam.f * (this.kam.si * this.kam.y + this.kam.co * (this.kam.z - KUEKEN_VORN)), -9, 9); }
+  klick(x, y) { this.zeig(x, y); this.los(); }
+  taste(code, unten) {
+    if (code === 'ArrowLeft' || code === 'KeyA') this.li = unten ? 1 : 0; else if (code === 'ArrowRight' || code === 'KeyD') this.re = unten ? 1 : 0;
+    else if (code === 'Space' && unten) this.los();
+  }
+  los() {
+    if (this.over) return;
+    if (this.phase === 'auftakt' && this.pt > .3) { this.pt = Math.max(this.pt, 1.5); return; }
+    for (const b of this.baelle) if (b.klebt) { b.klebt = false; const a = (Math.random() - .5) * .5, v = this.tempo(); b.vx = Math.sin(a) * v; b.vz = -Math.cos(a) * v; this.schlag = 1; this.fluegel = 1; this.ton(300, .14, 'triangle', .14, 0, 620); }
+  }
+
+  // ── Effekte ──
+  puste(x, y, z, f, n, g = 1, kraft = 3) { const m = n / (1 + kuekenGL.stufe * .4); for (let i = 0; i < m; i++) { const a = Math.random() * 6.283, k = Math.random() * kraft; this.staub.push({ x: x + Math.cos(a) * .3, y: y + Math.random() * .5, z: z + Math.sin(a) * .3, vx: Math.cos(a) * k, vy: Math.random() * 1.8, vz: Math.sin(a) * k, g: g * kuekenZuf(.5, 1), w: a, dw: kuekenZuf(-1, 1), t: kuekenZuf(.4, .95), aus: .8, a: .42, f, art: 0, zug: 3, wachs: 1.3 }); } }
+  funken(x, y, z, f, n, kraft = 9) { const m = n / (1 + kuekenGL.stufe * .4); for (let i = 0; i < m; i++) { const a = Math.random() * 6.283, k = kuekenZuf(.3, 1) * kraft; this.staub.push({ x, y, z, vx: Math.cos(a) * k, vy: kuekenZuf(.2, 1) * kraft, vz: Math.sin(a) * k, g: kuekenZuf(.14, .4), w: a, dw: 5, t: kuekenZuf(.25, .7), aus: .4, a: 1.3, f, art: 1, hell: true, fall: 18, zug: 1 }); } }
+  ring(x, z, f, g = 1, y = .06) { this.staub.push({ x, y, z, vx: 0, vy: 0, vz: 0, g, w: 0, dw: 0, t: .45, aus: .45, a: .9, f, art: 2, hell: true, zug: 0, wachs: 2.5 + g * 4 }); }
+  schein(x, y, z, f, g, t = .16) { this.staub.push({ x, y, z, vx: 0, vy: 0, vz: 0, g, w: 0, dw: 0, t, aus: t, a: .9, f, art: 0, hell: true, zug: 0, wachs: 3 }); }
+  feder(x, y, z, n, f, kraft = 5) { for (let i = 0; i < n; i++) this.federn.push({ x: x + kuekenZuf(-.4, .4), y, z: z + kuekenZuf(-.4, .4), vx: kuekenZuf(-1, 1) * kraft, vy: kuekenZuf(.4, 1.3) * kraft, vz: kuekenZuf(-1, 1) * kraft, w: Math.random() * 6, ph: Math.random() * 6, g: kuekenZuf(.45, .85), t: kuekenZuf(2, 4), f }); if (this.federn.length > 150) this.federn.splice(0, this.federn.length - 150); }
+  truemmer(x, y, z, a, dx = 0, dz = 0, menge = 1) {
+    const s = KUEKEN_STOFF[a], n = Math.round([18, 15, 12, 11, 14]['SHTMF'.indexOf(a)] * menge * [1, .8, .6, .4][kuekenGL.stufe]);
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 6.283, k = kuekenZuf(1.5, 7), r = Math.random();
+      const g = a === 'S' ? (r < .75 ? [.07, .07, kuekenZuf(.5, 1)] : [.45, .3, .4]) : a === 'H' ? (r < .6 ? [.13, .1, kuekenZuf(.5, 1.15)] : [.4, .1, .5]) : a === 'T' ? [kuekenZuf(.2, .62), kuekenZuf(.2, .5), kuekenZuf(.2, .55)] : a === 'M' ? [kuekenZuf(.3, .75), .07, kuekenZuf(.3, .6)] : [.2, .07, kuekenZuf(.5, 1)];
+      this.schrott.push({ x: x + kuekenZuf(-.6, .6), y: y + kuekenZuf(-.4, .5), z: z + kuekenZuf(-.6, .6), vx: Math.cos(w) * k + dx * .22, vy: kuekenZuf(3, 11), vz: Math.sin(w) * k + dz * .22, a: Math.random() * 6, b: Math.random() * 6, da: kuekenZuf(-11, 11), db: kuekenZuf(-11, 11), g, tex: a === 'S' && r < .75 ? 0 : a === 'H' ? 7 : s.tex, glanz: s.glanz, f: a === 'S' ? (r < .75 ? [.93, .73, .3] : KUEKEN_WEISS) : a === 'H' ? [.78, .52, .3] : a === 'F' ? [.8, .25, .18] : KUEKEN_WEISS, t: kuekenZuf(1.3, 2.6) });
+    }
+    const max = [340, 240, 150, 90][kuekenGL.stufe]; if (this.schrott.length > max) this.schrott.splice(0, this.schrott.length - max);
+  }
+  plus(p, x, y, z, farbe = '#fff', gr = 20) { this.score += p; if (this.sammel >= 0) { this.sammel += p; return; } const [a, b] = this.punkt(x, y, z); this.fx.text(a, b, '+' + p, farbe, gr); }
+
+  // ── Treffer ──
+  fest(c, r) {
+    if (c < 0 || c > 11 || r < 0 || r > 6) return null;
+    const s = this.feld[r * 12 + c]; if (s.length && s[0].y < .85) return s[0];
+    if (this.stufe === 1) { const p = this.platten.find(p => p.c === c && p.r === r && p.hp > 0); if (p && p.h > .45) return p; }
+    return null;
+  }
+  schaden(c, r, i, n, dx, dz) {
+    const s = this.feld[r * 12 + c], b = s[i]; if (!b) return;
+    const st = KUEKEN_STOFF[b.a], x = kuekenX(c), z = kuekenZ(r), y = b.y * KUEKEN_HOCH + .6;
+    b.hp -= n; b.blink = 1; b.wackel = 1; this.leer = 0;
+    if (b.hp > 0) { this.truemmer(x - dx * .03, y, z - dz * .03, b.a, -dx * 1.4, -dz * 1.4, .3); if (b.a === 'M') this.funken(x, y, z + .8, [1, .8, .4], 12); this.puste(x, y, z + .7, st.staub, 3, .7); this.ton(st.ton, .09, b.a === 'M' ? 'square' : 'triangle', b.a === 'M' ? .05 : .13, 0, st.ton * .7); return; }
+    s.splice(i, 1); this.zahl--; this.combo++; s.forEach((o, k) => { o.ziel = k; });
+    this.truemmer(x, y, z, b.a, dx, dz); this.puste(x, y, z, st.staub, b.a === 'T' ? 12 : 8, 1.5); this.ring(x, z, st.staub, .5);
+    if (b.a === 'M') { this.funken(x, y, z, [1, .8, .4], 26, 11); this.schein(x, y, z, [.9, .8, .6], 2.4); }
+    this.ruettel = Math.min(1, this.ruettel + { S: .1, H: .16, T: .26, M: .32, F: .75 }[b.a]);
+    this.plus(st.p * (1 + Math.min(4, this.combo >> 3)), x, y + .8, z, this.combo > 7 ? '#ffe066' : '#fff', 17 + Math.min(12, this.combo));
+    this.ton(st.ton * .8, .16, b.a === 'S' ? 'sawtooth' : 'triangle', b.a === 'S' ? .04 : .15, 0, 60); this.ton(330 * Math.pow(2, Math.min(this.combo, 20) / 12), .1, 'sine', .07, .02);
+    if (b.a === 'F') this.zuend.push({ c, r, t: 0 });
+    else if (Math.random() < .13 && this.gaben.length < 3 && this.stufe === 0) { const arten = ['breit', 'breit', 'stahl', 'stahl', 'drei', 'drei', 'zaun', 'lupe', 'herz']; this.gaben.push({ x, z, y: 1.2, art: arten[rnd(arten.length)], v: -5, t: 0 }); }
+  }
+  knall(c, r) {
+    const x = kuekenX(c), z = kuekenZ(r); this.ruettel = 1; this.blitz.x = x; this.blitz.y = 2; this.blitz.z = z; this.blitz.s = 3.2; this.blitz.f = [5, 2.2, .6];
+    this.schein(x, 1.2, z, [1, .62, .22], 3.6, .22); this.schein(x, 1, z, [.8, .22, .05], 5, .4); this.ring(x, z, [1, .7, .3], 1.2, .1); this.funken(x, 1, z, [1, .6, .2], 40, 15); this.puste(x, 1, z, [.3, .26, .25], 20, 2.8, 6); this.puste(x, 1, z, [.95, .5, .15], 10, 2, 5);
+    this.ton(120, .45, 'sawtooth', .16, 0, 32); this.ton(70, .5, 'triangle', .25, 0, 30);
+    this.sammel = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const cc = c + dc, rr = r + dr; if (cc < 0 || cc > 11 || rr < 0 || rr > 6) continue; const s = this.feld[rr * 12 + cc]; for (let i = Math.min(1, s.length - 1); i >= 0; i--) this.schaden(cc, rr, i, 2, dc * 22, dr * 22); }
+    for (const w of this.wuermer) if (Math.hypot(w.x - x, w.z - z) < 3) this.wurmWeg(w);
+    const n = this.sammel; this.sammel = -1; if (n) { const [a, b] = this.punkt(x, 2.6, z); this.fx.text(a, b, '+' + n, '#ffb454', 34); }
+  }
+  platteHit(p, n, b) {
+    p.hp -= n; p.blink = 1; this.leer = 0; const x = kuekenX(p.c), z = kuekenZ(p.r); this.truemmer(x, .6, z, 'T', b.vx, b.vz, p.hp > 0 ? .4 : 1.2); this.puste(x, .5, z, [.6, .55, .5], 10, 1.6); this.ruettel = Math.min(1, this.ruettel + .3); this.ton(150, .22, 'triangle', .2, 0, 50);
+    if (p.hp > 0) return; this.plus(50, x, 1.4, z, '#ffe0a8', 22); this.ring(x, z, [1, .85, .5], .6);
+  }
+  kaefigHit(b) {
+    const k = this.kaefig; k.hp -= b.stahl ? 2 : 1; k.blink = 1; k.wackel = 1; this.leer = 0; this.ruettel = Math.min(1, this.ruettel + .4); this.funken(b.x, 1.2, b.z, [1, .85, .5], 26, 10);
+    this.ton(700, .3, 'square', .05, 0, 420); this.ton(1040, .4, 'sine', .1, .02, 800); this.plus(100, 0, 3.4, -6.4, '#ffe066', 26); this.feder(0, 1.6, -6.4, 5, [1, .87, .35], 3);
+    if (k.hp > 0) return;
+    // Käfig platzt auf
+    this.phase = 'jubel'; this.pt = 0; this.zeit = .3; this.ruettel = 1; this.blitz = { x: 0, y: 3, z: -5, s: 2.5, f: [5, 4, 2] }; this.schein(0, 2, -6.4, [.7, .55, .25], 6, .4); this.ring(0, -6.4, [1, .9, .5], 2);
+    this.funken(0, 2, -6.4, [1, .85, .4], 60, 14); this.truemmer(-1.4, 1.5, -6.4, 'M', b.vx, b.vz); this.truemmer(1.4, 1.5, -6.4, 'H', b.vx, b.vz, 1.4);
+    for (let i = 0; i < 22; i++) this.schrott.push({ x: kuekenZuf(-2.5, 2.5), y: kuekenZuf(.6, 2.8), z: -6.4 + (i % 2 ? 1.2 : -1.2), vx: kuekenZuf(-7, 7), vy: kuekenZuf(5, 13), vz: kuekenZuf(-6, 9), a: 0, b: Math.random() * 6, da: kuekenZuf(-9, 9), db: kuekenZuf(-9, 9), g: [.13, 2, .13], tex: 0, glanz: .9, f: [.75, .8, .9], t: kuekenZuf(1.8, 3) });
+    this.feder(0, 2, -6.4, 40, [1, .87, .35], 7); this.feder(this.px, 2, KUEKEN_VORN + 1, 12, KUEKEN_WEISS, 5);
+    this.kueken.forEach((q, i) => { q.frei = true; q.y = Math.max(0, q.y); q.vy = 9 + i; this.gerettet++; this.score += 250; });
+    const [x, y] = this.punkt(0, 5, -6.4); this.fx.text(x, y, `${this.kueken.length} KÜKEN FREI  +${this.kueken.length * 250}`, '#ffe066', 34);
+    this.meldung = { s: 'Geschafft!', u: 'Alle Küken sind frei', t: 2.6 }; this.score += this.leben * 100;
+    for (const b of this.baelle) this.feder(b.x, .5, b.z, 4, KUEKEN_WEISS, 3); this.baelle = []; this.gaben = []; this.klumpen = []; for (const w of this.wuermer) this.puste(w.x, .2, w.z, [.45, .3, .2], 8, 1.2); this.wuermer = [];
+    [523, 659, 784, 1047, 1319].forEach((f, i) => this.ton(f, .22, 'triangle', .15, .1 + i * .09));
+  }
+  wurmWeg(w) { if (w.weg) return; w.weg = true; this.plus(75, w.x, 2, w.z, '#ff9db1', 24); this.puste(w.x, .8, w.z, [.95, .5, .55], 12, 1.3, 4); this.funken(w.x, 1, w.z, [1, .5, .5], 10, 7); this.puste(w.x, .2, w.z, [.45, .3, .2], 8, 1.2); this.ton(500, .2, 'sine', .14, 0, 120); }
+
+  // ── Ablauf ──
+  update(dt) {
+    dt = Math.min(dt, .05); this.zeit = Math.min(1, this.zeit + dt * .9); const echt = dt; dt *= this.zeit; this.t += dt; this.fx.step(echt); this.effekte(dt);
+    if (this.over) return;
+    this.pt += dt; this.lauf = (this.lauf || 0) + dt; if (this.meldung && (this.meldung.t -= echt) < 0) this.meldung = null;
+    if (this.env.demo) this.selbst();
+    // Henne
+    const alt = this.px; this.zx = clamp(this.zx + (this.re - this.li) * 24 * dt, -9, 9);
+    const g = this.matsch > 0 ? 7 : 75, rand = KUEKEN_RAND - this.breite() / 2 + .3; this.px = clamp(this.px + clamp((this.zx - this.px) * Math.min(1, dt * 24), -g * dt, g * dt), -rand, rand);
+    this.vx += ((this.px - alt) / Math.max(dt, .001) - this.vx) * Math.min(1, dt * 14);
+    for (const k of ['breit', 'stahl', 'lupe', 'matsch']) if (this[k] > 0) this[k] = Math.max(0, this[k] - dt);
+    const bb = this.baelle.find(b => !b.klebt), soll = this.phase === 'jubel' && this.pt > .5 ? 0 : Math.PI + (bb ? clamp(-(bb.x - this.px) * .06, -.5, .5) : Math.sin(this.t * .9) * .25);
+    this.blickW += (soll - this.blickW) * Math.min(1, dt * 7); this.breiteJetzt += (this.breite() - this.breiteJetzt) * Math.min(1, dt * 9);
+    this.stapeln(dt);
+    if (this.phase === 'auftakt') {
+      const t = this.pt; this.kaefig.y = t < .9 ? 0 : -Math.pow(clamp((t - .9) / .7, 0, 1), 1.6) * 4.6;
+      this.platten.forEach((p, i) => { p.h = clamp((t - 1.55 - i * .03) / .25, 0, 1) - 1; });
+      if (t > 1.6 && this.ruhig()) { this.phase = 'spiel'; this.platten.forEach(p => { p.h = 0; }); this.neuerBall(); this.lauf = 0; }
+      return;
+    }
+    if (this.phase === 'jubel') { this.jubel(dt); return; }
+    this.leer += dt;
+    if (this.stufe === 0 && this.zahl <= 0 && !this.zuend.length) { this.stufe = 1; this.gaben = this.gaben.slice(0, 2); this.meldung = { s: 'Bodenplatten!', u: 'Darunter steckt der Käfig', t: 2.2 }; [392, 523, 659].forEach((f, i) => this.ton(f, .16, 'triangle', .14, i * .08)); }
+    if (this.stufe === 1) {
+      for (const p of this.platten) { const frei = !this.baelle.some(b => Math.abs(b.x - kuekenX(p.c)) < 1.3 && Math.abs(b.z - kuekenZ(p.r)) < 1.3); if (p.hp > 0 && p.h < .8 && (frei || p.h > .4)) { if (p.h === 0) this.puste(kuekenX(p.c), .1, kuekenZ(p.r), [.6, .5, .4], 5, 1.2); p.h = Math.min(.8, p.h + dt * 1.6); } }
+      if (this.platten.every(p => p.hp <= 0)) { this.stufe = 2; this.meldung = { s: 'Triff den Käfig!', u: 'Die Küken sind gleich frei', t: 2.2 }; [523, 659, 784].forEach((f, i) => this.ton(f, .16, 'triangle', .14, i * .08)); }
+    }
+    if (this.stufe === 2 && this.kaefig.y < 0 && !(this.kaefig.y > -1.4 && this.baelle.some(b => this.imKaefig(b.x, b.z, .3)))) { this.kaefig.y = Math.min(0, this.kaefig.y + dt * 4.2); if (this.kaefig.y === 0) { this.ruettel = Math.min(1, this.ruettel + .4); this.puste(0, .1, -4.6, [.6, .5, .4], 14, 1.8, 5); this.ton(90, .25, 'triangle', .2, 0, 45); } }
+    for (const z of this.zuend) if ((z.t -= dt) <= -.09 && !z.aus) { z.aus = true; this.knall(z.c, z.r); } this.zuend = this.zuend.filter(z => !z.aus);
+    this.wurm(dt); if (this.phase !== 'spiel') return;
+    this.gabenLauf(dt); this.ballLauf(dt);
+  }
+  ruhig() { return this.feld.every(s => s.every(b => b.wart <= 0 && b.y === b.ziel)); }
+  stapeln(dt) {
+    for (let i = 0; i < 84; i++) {
+      const s = this.feld[i], c = i % 12, r = i / 12 | 0;
+      for (const b of s) {
+        b.blink = Math.max(0, b.blink - dt * 5); b.wackel = Math.max(0, b.wackel - dt * 4);
+        if (b.wart > 0) { b.wart -= dt; continue; } if (b.y <= b.ziel) continue;
+        // Nicht auf einen Ball fallen, der gerade unter dem Stapel durchläuft
+        const x = kuekenX(c), z = kuekenZ(r); if (b.ziel === 0 && b.y < 1.1 && b.y > .8 && this.baelle.some(q => Math.abs(q.x - x) < 1.3 && Math.abs(q.z - z) < 1.3)) { b.v = 0; continue; }
+        b.v += 34 * dt; b.y -= b.v * dt;
+        if (b.y <= b.ziel) { b.y = b.ziel; b.wackel = .9; if (b.v > 3) { this.puste(x, b.ziel * KUEKEN_HOCH + .1, z + .6, [.75, .66, .5], b.ziel ? 1 : 3, 1); this.ruettel = Math.min(.5, this.ruettel + .05); if (Math.random() < .5) this.ton(95 + rnd(30), .09, 'triangle', .09, 0, 50); } b.v = 0; }
+      }
+    }
+  }
+  effekte(dt) {
+    this.ruettel = Math.max(0, this.ruettel - dt * 2.2); this.schlag = Math.max(0, this.schlag - dt * 5); this.fluegel = Math.max(0, this.fluegel - dt * 1.8); this.blitz.s = Math.max(0, this.blitz.s - dt * 7);
+    for (const p of this.platten) p.blink = Math.max(0, p.blink - dt * 5); this.kaefig.blink = Math.max(0, this.kaefig.blink - dt * 5); this.kaefig.wackel = Math.max(0, this.kaefig.wackel - dt * 2);
+    const offen = (x, z) => Math.abs(x) < 3.1 && Math.abs(z + 6.4) < 1.5 && (this.stufe === 2 && this.kaefig.y < -1 || this.stufe === 1 && this.platten.some(p => p.hp <= 0 && Math.abs(x - kuekenX(p.c)) < .8 && Math.abs(z - kuekenZ(p.r)) < .8));
+    for (const s of this.schrott) {
+      s.t -= dt; s.vy -= 27 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.a += s.da * dt; s.b += s.db * dt;
+      if (Math.abs(s.x) > 9.5 && s.y < 1.3 && s.x * s.vx > 0 && Math.abs(s.x) < 10.2) s.vx *= -.4;
+      if (s.y < .12 && s.vy < 0 && !(offen(s.x, s.z) || s.y < -.3)) { s.y = .12; s.vy = s.vy < -3 ? s.vy * -.36 : 0; s.vx *= .62; s.vz *= .62; s.da *= .55; s.db *= .55; if (!s.vy) { s.a += (Math.round(s.a / Math.PI) * Math.PI - s.a) * .3; s.da = s.db = 0; } }
+    }
+    for (const f of this.federn) { f.t -= dt; f.vx *= 1 - 2.6 * dt; f.vz *= 1 - 2.6 * dt; f.vy += (-1.5 - f.vy) * Math.min(1, 3.2 * dt); const am = f.y <= .08; if (!am) { f.x += (f.vx + Math.sin(this.t * 3 + f.ph) * 1.1) * dt; f.z += (f.vz + Math.cos(this.t * 2.3 + f.ph)) * dt; f.w += dt * 1.4; } f.y = Math.max(.07, f.y + f.vy * dt); }
+    for (const p of this.staub) { p.t -= dt; if (p.fall) p.vy -= p.fall * dt; const z = 1 - Math.min(.9, p.zug * dt); p.vx *= z; p.vz *= z; if (!p.fall) p.vy *= z; p.x += p.vx * dt; p.y = Math.max(.05, p.y + p.vy * dt); p.z += p.vz * dt; p.w += p.dw * dt; if (p.wachs) p.g += p.wachs * dt; }
+    const lebt = o => o.t > 0; this.schrott = this.schrott.filter(lebt); this.federn = this.federn.filter(lebt); this.staub = this.staub.filter(lebt);
+    // Glühwürmchen, Schnee oder Pollen
+    if (Math.random() < dt * (this.L.thema === 3 ? 34 : 7) && this.staub.length < 400) { const n = this.L.thema, schnee = n === 3; this.staub.push({ x: kuekenZuf(-16, 16), y: schnee ? 9 : kuekenZuf(.5, 4), z: kuekenZuf(-16, 12), vx: kuekenZuf(-1, 1), vy: schnee ? -2.2 : kuekenZuf(-.1, .4), vz: kuekenZuf(-.5, .8), g: n === 2 ? .3 : .13, w: 0, dw: 0, t: 4, aus: 1.5, a: n === 2 ? 1 : .8, f: n === 2 ? [.7, 1, .35] : n === 1 ? [1, .7, .35] : [1, 1, .9], art: 0, hell: !schnee, zug: 0 }); }
+  }
+  selbst() {
+    const b = this.baelle.filter(b => b.vz > 0).sort((p, q) => q.z - p.z)[0];
+    if (b) { let x = b.x + b.vx / b.vz * (KUEKEN_VORN - b.z); const R = KUEKEN_RAND - KUEKEN_R; for (let i = 0; i < 4 && Math.abs(x) > R; i++) x = x > R ? 2 * R - x : -2 * R - x; if (!this.jaeger) this.jaeger = kuekenZuf(-1.4, 1.4) || .1; if (b.z > -6) this.zx += clamp(x + this.jaeger - this.zx, -.45, .45); }
+    else this.jaeger = 0;
+    if (this.baelle.some(b => b.klebt) && (this.wurf -= .016) < 0) this.los();
+  }
+  imKaefig(x, z, r = KUEKEN_R) { return Math.abs(x) < 2.75 + r && Math.abs(z + 6.4) < 1.5 + r; }
+  // Stößt der Ball hier an? Dann Treffer auslösen und wahr zurückgeben
+  stoss(b, x, z) {
+    const q = KUEKEN_R * .86;
+    if (this.stufe === 2 && this.kaefig.y > -1.4 && this.imKaefig(x, z, q)) { if (this.imKaefig(b.x, b.z, q)) return false; if (this.kaefig.y > -.6) this.kaefigHit(b); return true; }
+    let treffer = null, tc = 0, tr = 0, nah = 9;
+    for (const [dx, dz] of [[-q, -q], [q, -q], [-q, q], [q, q]]) {
+      const c = Math.floor((x + dx + 9.6) / KUEKEN_ZELLE), r = Math.floor((z + dz + 11.2) / KUEKEN_ZELLE), t = this.fest(c, r); if (!t) continue;
+      const d = Math.hypot(kuekenX(c) - x, kuekenZ(r) - z); if (d < nah) { nah = d; treffer = t; tc = c; tr = r; }
+    }
+    if (!treffer) return false;
+    const n = this.stahl > 0 ? 3 : 1; b.k = 0;
+    if (treffer.a) { const weich = this.stahl > 0 && treffer.hp <= 2; this.schaden(tc, tr, 0, n, b.vx, b.vz); if (weich) return false; } else this.platteHit(treffer, n, b);
+    return true;
+  }
+  ballLauf(dt) {
+    for (const b of this.baelle) {
+      if (b.klebt) { b.x = this.px; b.z = KUEKEN_VORN - .85; continue; }
+      const v = this.tempo(), l = Math.hypot(b.vx, b.vz) || 1; b.vx *= v / l; b.vz *= v / l;
+      if (Math.abs(b.vz) < v * .28) { b.vz = (b.vz < 0 ? -1 : 1) * v * .3; }
+      b.w += v * dt * 1.4; b.stahl = this.stahl > 0;
+      const n = Math.ceil(v * dt / .22), h = dt / n;
+      for (let i = 0; i < n && !b.weg && this.phase === 'spiel'; i++) {
+        const nx = b.x + b.vx * h; if (Math.abs(nx) > KUEKEN_RAND - KUEKEN_R) { b.vx = -Math.sign(nx) * Math.abs(b.vx); this.wand(nx, b.z); } else if (this.stoss(b, nx, b.z)) b.vx = -b.vx; else b.x = nx;
+        if (this.phase !== 'spiel') break;
+        const nz = b.z + b.vz * h; if (nz < KUEKEN_HINTEN + KUEKEN_R) { b.vz = Math.abs(b.vz); this.wand(b.x, nz); } else if (this.stoss(b, b.x, nz)) b.vz = -b.vz; else b.z = nz;
+        if (this.phase !== 'spiel') break;
+        for (const w of this.wuermer) if (!w.weg && w.h > .5 && Math.hypot(w.x - b.x, w.z - b.z) < 1.05) { const a = Math.atan2(b.x - w.x, b.z - w.z) + kuekenZuf(-.5, .5); b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; this.wurmWeg(w); }
+        if (b.vz > 0 && b.z > KUEKEN_VORN - .85 && b.z < KUEKEN_VORN + .5 && Math.abs(b.x - this.px) < this.breite() / 2 + KUEKEN_R) this.abprall(b, v);
+        if (b.vz > 0 && this.zaun > 0 && b.z > KUEKEN_VORN + 2.4) { b.vz = -b.vz; this.zaun--; this.truemmer(b.x, .6, KUEKEN_VORN + 2.2, 'H', 0, 10); this.ruettel = .4; this.ton(260, .2, 'triangle', .16, 0, 90); }
+        if (b.z > KUEKEN_VORN + 4.6) b.weg = true;
+      }
+      if (Math.random() < .8 && !b.weg) this.staub.push({ x: b.x, y: .55, z: b.z, vx: 0, vy: 0, vz: 0, g: .42, w: 0, dw: 0, t: .26, aus: .26, a: .28, f: b.stahl ? [.5, .75, 1] : [1, .92, .7], art: 0, hell: true, zug: 0, wachs: -.8 });
+    }
+    if (this.phase !== 'spiel') return;
+    this.baelle = this.baelle.filter(b => !b.weg);
+    if (!this.baelle.length) this.verloren();
+  }
+  wand(x, z) { this.puste(x, .5, z, [.7, .55, .4], 2, .5, 2); this.ton(230, .05, 'triangle', .07); }
+  abprall(b, v) {
+    const off = clamp((b.x - this.px) / (this.breite() / 2), -1, 1); let a = off * 1.02 + clamp(this.vx * .006, -.12, .12);
+    // Suchhilfe: liegt lange nichts mehr im Weg oder ist kaum etwas übrig, zieht der Ball sanft zum nächsten Ziel
+    if (this.leer > 6 || this.stufe === 0 && this.zahl < 5 || this.stufe) {
+      const z = []; if (this.stufe === 0) this.feld.forEach((s, i) => { if (s.length) z.push([kuekenX(i % 12), kuekenZ(i / 12 | 0)]); }); else if (this.stufe === 1) for (const p of this.platten) { if (p.hp > 0) z.push([kuekenX(p.c), kuekenZ(p.r)]); } else z.push([0, -6.4]);
+      let best = null, d = 9; for (const [x, zz] of z) { const w = Math.atan2(x - b.x, b.z - zz), q = Math.abs(w - a); if (q < d) { d = q; best = w; } }
+      if (best !== null) a += (best - a) * (this.leer > 9 ? .95 : this.leer > 6 || this.env.demo ? .75 : .4);
+    }
+    a = clamp(a, -1.15, 1.15); b.vx = Math.sin(a) * v; b.vz = -Math.cos(a) * v; b.z = KUEKEN_VORN - .9;
+    this.schlag = 1; this.fluegel = Math.max(this.fluegel, .7); this.combo = 0; this.jaeger = 0; if (Math.random() < .6) this.feder(this.px + kuekenZuf(-1, 1), 1.6, KUEKEN_VORN + 1.2, 1 + rnd(2), KUEKEN_WEISS, 3); this.puste(b.x, .5, KUEKEN_VORN - .5, [1, .95, .8], 3, .6); this.ton(440 + Math.abs(off) * 160, .1, 'triangle', .14, 0, 700);
+  }
+  verloren() {
+    this.leben--; this.ruettel = .7; this.feder(this.px, 1.8, KUEKEN_VORN + 1.2, 26, KUEKEN_WEISS, 6); this.ton(420, .4, 'triangle', .16, 0, 110); this.breit = this.stahl = this.lupe = 0; this.combo = 0; this.klumpen = [];
+    if (this.leben > 0) { this.neuerBall(); return; }
+    if (this.env.demo) { this.leben = 4; this.score = 0; this.level(0); return; }
+    this.over = true; this.endeText = this.gerettet ? `${this.gerettet} Küken gerettet!` : 'Die Küken warten noch!'; Ton.ende();
+  }
+  wurm(dt) {
+    if (this.nr > 0 && (this.wurmT -= dt) < 0) {
+      this.wurmT = kuekenZuf(6, 11) - Math.min(4, this.nr * .4);
+      for (let i = 0; i < 12 && this.wuermer.length < 1 + Math.min(2, this.nr >> 2); i++) { const c = rnd(12), r = 1 + rnd(9); if (r < 7 && this.feld[r * 12 + c].length || Math.abs(kuekenX(c)) < 4.2 && Math.abs(kuekenZ(r) + 6.4) < 2.8) continue; this.wuermer.push({ x: kuekenX(c), z: kuekenZ(r), h: 0, t: 0, d: kuekenZuf(5, 8), spuck: 1.6 }); this.puste(kuekenX(c), .1, kuekenZ(r), [.45, .32, .22], 8, 1.2); this.ton(140, .2, 'sine', .12, 0, 280); break; }
+    }
+    for (const w of this.wuermer) { w.t += dt; w.h = Math.min(1, w.t * 2.2, (w.d - w.t) * 2.2); if (w.t > w.d) w.weg = true; if (this.nr > 1 && (w.spuck -= dt) < 0 && w.h > .9) { w.spuck = 2.6; const a = Math.atan2(this.px - w.x, KUEKEN_VORN - w.z); this.klumpen.push({ x: w.x, z: w.z + .6, y: 1.4, vx: Math.sin(a) * 7.5, vz: Math.cos(a) * 7.5 }); this.ton(200, .14, 'sine', .12, 0, 380); } }
+    this.wuermer = this.wuermer.filter(w => !w.weg);
+    for (const k of this.klumpen) { k.x += k.vx * dt; k.z += k.vz * dt; k.y += (.7 - k.y) * dt * 2; if (Math.abs(k.z - KUEKEN_VORN) < .5 && Math.abs(k.x - this.px) < this.breite() / 2 + .3) { k.weg = true; this.matsch = 1.8; this.puste(k.x, .9, k.z, [.4, .27, .16], 14, 1.2, 5); this.truemmer(k.x, .9, k.z, 'T', 0, 0, .3); this.ton(160, .2, 'sawtooth', .08, 0, 60); const [x, y] = this.punkt(this.px, 3.4, KUEKEN_VORN); this.fx.text(x, y, 'MATSCH!', '#d9a066', 24); } if (k.z > 14) k.weg = true; }
+    this.klumpen = this.klumpen.filter(k => !k.weg);
+  }
+  gabenLauf(dt) {
+    for (const g of this.gaben) {
+      g.t += dt; g.v = Math.min(6.2, g.v + 16 * dt); g.z += g.v * dt; g.y = 1 + Math.sin(g.t * 5) * .18;
+      if (Math.abs(g.z - KUEKEN_VORN) < .8 && Math.abs(g.x - this.px) < this.breite() / 2 + .8) {
+        g.weg = true; const [s, f] = KUEKEN_EXTRA[g.art], [x, y] = this.punkt(g.x, 2.6, g.z); this.fx.text(x, y, s, f, 26); this.score += 25; this.schein(g.x, 1, g.z, kuekenF(f), 3, .3); this.funken(g.x, 1, g.z, kuekenF(f), 16, 8);
+        if (g.art === 'breit') this.breit = 16; else if (g.art === 'stahl') this.stahl = 9; else if (g.art === 'lupe') this.lupe = 9; else if (g.art === 'zaun') this.zaun = Math.min(2, this.zaun + 1); else if (g.art === 'herz') this.leben = Math.min(8, this.leben + 1);
+        else { const b = this.baelle.find(b => !b.klebt) || this.baelle[0]; if (b) { if (b.klebt) this.los(); for (const w of [-.5, .5]) if (this.baelle.length < 6) this.baelle.push({ ...b, klebt: false, vx: b.vx * Math.cos(w) - b.vz * Math.sin(w), vz: b.vx * Math.sin(w) + b.vz * Math.cos(w) }); } }
+        if (!this.env.demo) Ton.bonus();
+      }
+      if (g.z > 14) g.weg = true;
+    }
+    this.gaben = this.gaben.filter(g => !g.weg);
+  }
+  jubel(dt) {
+    this.fluegel = 1;
+    this.kueken.forEach((q, i) => {
+      const n = this.kueken.length, tx = this.px + (i - (n - 1) / 2) * 1.75, tz = KUEKEN_VORN - 2 - Math.abs(i - (n - 1) / 2) * -.3; q.vy = (q.vy || 0) - 30 * dt; q.y += q.vy * dt; if (q.y < 0) { q.y = 0; q.vy = 5.5 + (i % 3); }
+      const dx = tx - q.x, dz = tz - q.z, l = Math.hypot(dx, dz); if (l > .1 && this.pt > .4) { const v = Math.min(l, 9 * dt); q.x += dx / l * v; q.z += dz / l * v; q.w = l > 1 ? Math.atan2(dx, dz) : q.w * (1 - dt * 5); }
+    });
+    if (this.pt > 4.4) this.level(this.nr + 1);
+  }
+
+  // ── Figuren und Dinge als 3D-Teile ──
+  henne(R) {
+    const F = ChickRescue.F, z = KUEKEN_VORN + 1.75, jubel = this.phase === 'jubel' && this.pt > .5, lauf = clamp(Math.abs(this.vx) / 12, 0, 1), t = this.t;
+        const hops = jubel ? Math.abs(Math.sin(t * 7)) * .8 : Math.abs(Math.sin(t * 13)) * .16 * lauf + Math.sin(t * 3) * .02;
+    R.rein(); R.ort(this.px, hops, z - this.schlag * .22); R.rz(clamp(-this.vx * .012, -.2, .2)); R.ry(this.blickW); R.gross(1.22, 1.22 - this.schlag * .1, 1.22);
+    const matsch = this.matsch > 0 ? [.75, .6, .48] : F.weiss;
+    R.teil('henne', 0, .08, 0, 1, 1, 1, matsch, 6, 0, 1.6);
+    // Schwanzfedern
+    for (let i = -2; i <= 2; i++) { R.rein(); R.ort(i * .1, 1.4, -.98); R.ry(-i * .3); R.rx(-.62 - Math.abs(i) * .12 + Math.sin(t * 6 + i) * .03); R.teil('ei', 0, .4, 0, .3, 1.15 - Math.abs(i) * .12, .13, i % 2 ? F.braun : F.creme, 6); R.raus(); }
+    for (const s of [-1, 1]) {
+      R.rein(); R.ort(s * .66, 1.24, .22); const schwung = this.fluegel * Math.abs(Math.sin(t * 22)) * 1.3; R.rz(s * (.16 + schwung)); R.rx(.25);
+      R.teil('kugel', s * .1, -.32, -.18, .27, .92, 1.2, matsch, 6, 0, 2); for (let i = 0; i < 3; i++) R.teil('ei', s * .13, -.42 - i * .1, -.55 - i * .1, .17, .4, .72, i === 1 ? F.creme : F.braun, 6); R.raus();
+      // Beine
+      R.rein(); R.ort(s * .32, .42, 0); R.rx(Math.sin(t * 16 + (s > 0 ? 3.14 : 0)) * .7 * lauf); R.teil('stab', 0, -.16, 0, .13, .5, .13, F.orange, 0, .1); for (let i = -1; i <= 1; i++) { R.rein(); R.ort(0, -.38, .04); R.ry(i * .5); R.teil('kugel', 0, 0, .16, .12, .1, .4, F.orange, 0, .1); R.raus(); } R.raus();
+      // Augen
+      R.teil('kugel', s * .25, 2.22, 1.06, .22, .27, .2, F.weiss, 0, .5); R.teil('klein', s * .27, 2.23, 1.145, .12, .16, .1, F.schwarz, 0, .8); R.rein(); R.ort(s * .25, 2.4, 1.1); R.rz(-s * .35); R.teil('brett', 0, 0, 0, .2, .05, .06, F.braun); R.raus();
+      R.teil('kugel', s * .09, 1.88, 1.2, .15, .27, .13, F.rot, 0, .3);
+    }
+    R.rein(); R.ort(0, 2.1, 1.22); R.rx(Math.PI / 2 + .12); R.teil('kegel', 0, .14, 0, .27, .5, .2, F.orange, 0, .3); R.raus();
+    [[.0, 2.58, 1.02, .28], [0, 2.67, .8, .36], [0, 2.58, .57, .3]].forEach(([x, y, zz, g]) => R.teil('kugel', x, y, zz, .15, g * 1.25, g, F.rot, 0, .25));
+    // Halstuch
+    R.teil('kugel', 0, 1.56, .76, 1, .27, .98, F.blau, 0, .1); R.rein(); R.ort(0, 1.42, 1.16); R.rx(.45); R.teil('kegel', 0, -.12, 0, .62, -.52, .16, F.blau, 0, .1); R.raus(); for (const s of [-1, 1]) { R.rein(); R.ort(s * .1, 1.52, .3); R.rz(s * .8); R.teil('ei', 0, -.16, -.03, .16, .42, .1, F.blau, 0, .1); R.raus(); }
+    R.raus();
+    // Schild aus Brettern in leichtem Bogen
+    const w = this.breiteJetzt, n = 7;
+    R.rein(); R.ort(this.px, 0, KUEKEN_VORN - this.schlag * .3); if (jubel) R.ort(0, 0, .2);
+    for (let i = 0; i < n; i++) { const u = (i - 3) / 3; R.rein(); R.ort(u * w / 2 * .87, .74, Math.abs(u) ** 2 * .42); R.ry(-u * .32); R.teil('box', 0, 0, 0, w / n * 1.02, i % 2 ? 1.22 : 1.34, .3, i % 2 ? F.brett1 : F.brett2, 7, .08, .7, 0, this.schlag * .35); R.teil('brett', 0, .28, -.17, w / n * 1.06, .17, .08, F.stahl, 0, .8); R.teil('brett', 0, -.28, -.17, w / n * 1.06, .17, .08, F.stahl, 0, .8); R.teil('klein', 0, .28, -.22, .12, .12, .08, F.gold, 0, .8); R.teil('klein', 0, -.28, -.22, .12, .12, .08, F.gold, 0, .8); R.raus(); }
+    R.raus();
+  }
+  einKueken(R, x, y, z, w, ph, g = 1) {
+    const F = ChickRescue.F, t = this.t * 9 + ph, s = Math.max(0, Math.sin(t)); R.rein(); R.ort(x, y + s * .1 * g, z); R.ry(w); R.gross(g, g * (1 + s * .06), g);
+    R.teil('kugel', 0, .5, 0, .92, .86, .96, F.gelb, 6, 0, 1.4); R.teil('kugel', 0, 1.02, .16, .7, .68, .68, F.gelb, 6, 0, 1.2); R.rein(); R.ort(0, .98, .52); R.rx(Math.PI / 2); R.teil('kegel', 0, .03, 0, .26, .22, .15, F.orange, 0, .2); R.raus();
+    for (const q of [-1, 1]) { R.teil('klein', q * .2, 1.12, .44, .13, .17, .1, F.schwarz, 0, .9); R.teil('klein', q * .19, 1.16, .49, .045, .05, .03, F.weiss, 0, 0, 1, 0, 1); R.rein(); R.ort(q * .4, .6, 0); R.rz(q * (.4 + s * .9)); R.teil('ei', q * .05, -.14, -.05, .14, .45, .5, F.gelb2, 6); R.raus(); R.teil('klein', q * .18, .04, .1, .18, .08, .3, F.orange); }
+    for (let i = -1; i <= 1; i++) { R.rein(); R.ort(i * .05, 1.36, .12); R.rz(-i * .5); R.teil('klein', 0, .06, 0, .06, .22, .06, F.gelb2); R.raus(); } R.raus();
+  }
+  bauen(R) {
+    const F = ChickRescue.F, t = this.t; R.null(); for (const k in R.figuren) R.figuren[k].n = 0;
+    // Blöcke
+    for (let i = 0; i < 84; i++) for (const b of this.feld[i]) {
+      if (b.wart > .15) continue; const st = KUEKEN_STOFF[b.a], x = kuekenX(i % 12), z = kuekenZ(i / 12 | 0), k = b.wackel, zit = Math.sin(t * 60 + i) * k * .05, riss = b.hp < st.hp ? .46 + .5 * (1 - b.hp / st.hp) : 0;
+      R.rein(); R.ort(x + zit, b.y * KUEKEN_HOCH + .6 - k * .04, z); R.ry(b.dreh + b.seite + zit); if (riss) R.rz(b.dreh * riss * 1.2);
+      if (b.a === 'F') { R.teil('rolle', 0, 0, 0, 1.24, 1.14, 1.24, F.fass, 7, .25, 1, 0, b.blink); R.teil('kugel', 0, 0, 0, 1.42, .95, 1.42, F.fass, 7, .25, 1, 0, b.blink); for (const y of [-.38, .38]) R.teil('rolle', 0, y, 0, 1.38, .13, 1.38, F.stahl, 0, .8); R.teil('rolle', 0, .59, 0, .5, .04, .5, F.gelb, 0, 0, 1, 0, .4 + Math.sin(t * 6) * .3); R.teil('stab', .1, .7, 0, .06, .3, .06, F.creme); }
+      else R.teil('box', 0, 0, 0, 1.52 + k * .04, 1.16 - k * .06, 1.52 + k * .04, KUEKEN_WEISS, st.tex, st.glanz, 1, riss, b.blink * .7);
+      R.raus();
+    }
+    for (const p of this.platten) if (p.hp > 0 && p.h > -1) R.teil('box', kuekenX(p.c), p.h - .22, kuekenZ(p.r), 1.57 * (p.h < 0 ? 1 + p.h : 1), .45, 1.57, this.stufe ? F.platte : F.platte2, 3, .1, 1, p.hp < p.max ? .6 : 0, p.blink + (this.stufe === 1 ? .16 + Math.sin(t * 5 + p.c) * .1 : 0));
+    // Käfig
+    const k = this.kaefig;
+    if (this.phase === 'auftakt' && k.y > -4.5 || this.phase === 'spiel' && this.stufe) {
+      const kapp = 1 - k.hp / k.max; R.rein(); R.ort(Math.sin(t * 40) * k.wackel * .09, k.y, -6.4); R.rz(Math.sin(t * 30) * k.wackel * .05);
+      R.teil('box', 0, .12, 0, 5.5, .3, 2.9, F.holz, 7, .05, 2, 0, k.blink * .4); R.teil('box', 0, 2.92, 0, 5.5, .28, 2.9, F.holz, 7, .05, 2, 0, k.blink * .4); for (const s of [-1, 1]) for (const q of [-1, 1]) R.teil('box', s * 2.6, 1.5, q * 1.3, .28, 2.9, .28, F.gold2, 0, .7, 1, 0, k.blink);
+      const stab = (x, z, i) => { const w = Math.sin(i * 7.3) * kapp; if (kapp > .3 && Math.sin(i * 3.7) > 1.3 - kapp) return; R.rein(); R.ort(x, 1.52, z); R.rz(w * .4); R.rx(w * .3); R.teil('stab', 0, 0, 0, .13, 2.6, .13, F.stahl, 0, .9, 1, 0, k.blink); R.raus(); };
+      for (let i = 1; i < 9; i++) { stab(-2.6 + i * .578, 1.3, i); stab(-2.6 + i * .578, -1.3, i + 20); } for (let i = 1; i < 4; i++) { stab(2.6, -1.3 + i * .65, i + 40); stab(-2.6, -1.3 + i * .65, i + 50); }
+      R.teil('box', 0, 1.35, 1.42, .62, .56, .24, F.gold2, 0, .8, 1, 0, k.blink); R.teil('klein', 0, 1.32, 1.55, .16, .2, .1, F.schwarz); R.raus();
+      for (const q of this.kueken) this.einKueken(R, q.x, k.y + .28 + Math.max(0, Math.sin(t * 6 + q.ph)) * .22, q.z, Math.sin(t * 1.3 + q.ph) * .6, q.ph, .95);
+    }
+    if (this.phase === 'jubel') this.kueken.forEach(q => this.einKueken(R, q.x, q.y, q.z, q.w, q.ph, 1.1));
+    this.henne(R);
+    // Ball
+    for (const b of this.baelle) { R.rein(); R.ort(b.x, .56, b.z); if (!b.klebt) { R.ry(Math.atan2(b.vx, b.vz)); R.rx(b.w); } if (this.stahl > 0) R.teil('kugel', 0, 0, 0, 1, 1, 1, F.stahl2, 0, 1.1, 1, 0, .05); else R.teil('ei', 0, 0, 0, .86, 1.08, .86, F.ei, 0, .35, 1, 0, .22); R.raus(); }
+    // Würmer
+    for (const w of this.wuermer) {
+      const auf = clamp(w.h * 1.6 + .25, 0, 1); R.teil('klein', w.x, 0, w.z, 1.5 * auf, .22, 1.4 * auf, F.loch, 9); for (let i = 0; i < 11; i++) { const a = i * .571, q = .62 + Math.sin(i * 5 + w.x) * .13, g = (.42 + Math.sin(i * 7.7) * .17) * auf; R.teil('klein', w.x + Math.cos(a) * q * auf, .05, w.z + Math.sin(a) * q * .92 * auf, g * 1.2, g * .85, g, F.erde, 9); }
+      const h = Math.max(0, w.h); let x = w.x, z = w.z; for (let i = 0; i < 7; i++) { const u = i / 6, y = u * 1.75 * h - (1 - h) * .6; x = w.x + Math.sin(t * 4 + u * 3) * .22 * u; z = w.z + Math.cos(t * 3 + u * 2) * .12 * u + u * u * .3; const g = .78 - u * .1 + (i === 6 ? .16 : 0); R.teil('kugel', x, y, z, g, .52 + (i === 6 ? .26 : 0), g, i % 2 ? F.wurm : F.wurm2, 0, .5); if (i === 6) { for (const s of [-1, 1]) { R.teil('klein', x + s * .2, y + .16, z + .34, .24, .28, .2, F.weiss, 0, .6); R.teil('klein', x + s * .18, y + .14, z + .44, .11, .14, .08, F.schwarz); R.rein(); R.ort(x + s * .2, y + .33, z + .4); R.rz(-s * .5); R.teil('brett', 0, 0, 0, .28, .07, .08, F.wurm3); R.raus(); } R.teil('klein', x, y - .12, z + .4, .26, .1 + Math.abs(Math.sin(t * 5)) * .12, .1, F.wurm3); } }
+    }
+    for (const q of this.klumpen) { R.teil('klein', q.x, q.y, q.z, .62, .55, .6, F.erde, 9); R.teil('klein', q.x + .12, q.y + .16, q.z, .36, .34, .36, F.erde, 9); }
+    // Extras
+    for (const q of this.gaben) {
+      const f = kuekenF(KUEKEN_EXTRA[q.art][1]); R.rein(); R.ort(q.x, q.y, q.z); R.teil('rolle', 0, -.82 - (q.y - 1), 0, 1.5, .06, 1.5, f, 0, 0, 1, 0, .3); R.rx(-.65); R.ry(Math.sin(t * 2.2) * .9);
+      if (q.art === 'breit') { R.teil('box', 0, 0, 0, 1.7, .6, .26, F.brett2, 7, 0, 1, 0, .4); for (const s of [-1, 1]) { R.rein(); R.ort(s * 1, 0, 0); R.rz(-s * Math.PI / 2); R.teil('kegel', 0, .1, 0, .6, .45, .4, F.gold, 0, .5, 1, 0, .5); R.raus(); } }
+      else if (q.art === 'stahl') R.teil('kugel', 0, 0, 0, 1.15, 1.15, 1.15, F.stahl2, 0, 1.1, 1, 0, .1);
+      else if (q.art === 'drei') for (let i = 0; i < 3; i++) R.teil('ei', Math.cos(i * 2.09) * .36, i === 1 ? .2 : 0, Math.sin(i * 2.09) * .36, .56, .74, .56, F.ei, 0, .4, 1, 0, .3);
+      else if (q.art === 'herz') { for (const s of [-1, 1]) { R.rein(); R.ort(s * .23, .12, 0); R.rz(s * .7); R.teil('kugel', 0, 0, 0, .62, 1, .5, F.rot, 0, .6, 1, 0, .5); R.raus(); } }
+      else if (q.art === 'zaun') { for (let i = -1; i <= 1; i++) { R.teil('box', i * .45, 0, 0, .3, 1, .14, F.weiss, 7, 0, 1, 0, .2); R.teil('kegel', i * .45, .6, 0, .3, .24, .16, F.weiss); } R.teil('box', 0, .12, .08, 1.4, .17, .1, F.brett2, 7); }
+      else { for (const s of [-1, 1]) { R.teil('kegel', 0, -s * .24, 0, .72, s * .56, .72, F.hell, 0, .8, 1, 0, .7); R.teil('rolle', 0, s * .54, 0, .84, .12, .84, F.gold, 0, .8); } }
+      R.raus();
+    }
+    if (this.zaun > 0) for (let i = 0; i < 16; i++) { const x = -9 + i * 1.2; R.teil('box', x, .5, KUEKEN_VORN + 3.1, .3, 1.1, .16, F.weiss, 7); R.teil('kegel', x, 1.14, KUEKEN_VORN + 3.1, .3, .26, .17, F.weiss); if (i < 15) for (let k = 0; k < this.zaun; k++) R.teil('box', x + .6, .35 + k * .4, KUEKEN_VORN + 3.2, 1.24, .16, .1, F.weiss, 7); }
+    for (const s of this.schrott) { const g = Math.min(1, s.t * 2.4); R.rein(); R.ort(s.x, s.y, s.z); R.ry(s.b); R.rx(s.a); R.teil(s.g[1] > 1.5 ? 'stab' : 'box', 0, 0, 0, s.g[0] * g, s.g[1] * g, s.g[2] * g, s.f, s.tex, s.glanz, .6); R.raus(); }
+    for (const f of this.federn) { const g = f.g * Math.min(1, f.t * 2), am = f.y <= .08; R.rein(); R.ort(f.x, f.y, f.z); R.ry(f.w); if (!am) { R.rx(Math.sin(t * 3 + f.ph) * .7); R.rz(Math.cos(t * 2.6 + f.ph) * .8); } R.teil('feder', 0, 0, 0, g, g, g, f.f, 0, 0, 1, 0, .25); R.raus(); }
+    // Mühlenflügel
+    R.rein(); R.ort(15.5, 8.4, -17.6); R.rz(t * .5); R.teil('kugel', 0, 0, 0, .8, .8, .8, F.holz); for (let i = 0; i < 4; i++) { R.rein(); R.rz(i * Math.PI / 2); R.teil('brett', 0, 2.4, 0, .22, 4.8, .18, F.holz, 7); R.teil('brett', .55, 2.9, 0, 1.1, 3.4, .07, F.creme, 7); R.raus(); } R.raus();
+  }
+
+  // ── Zeichnen ──
+  draw(g) {
+    const B = g.canvas ? g.canvas.width : this.W, H = g.canvas ? g.canvas.height : this.H, W = this.W, h = this.H;
+    const r = this.ruettel * this.ruettel * .32; kuekenBlick(this.kam, this.px * .07, Math.sin(this.t * 47) * r, Math.cos(this.t * 39) * r);
+    if (kuekenGL.start()) {
+      kuekenGL.kulisse(this.L.thema); this.bauen(kuekenGL); const m = g.getTransform ? g.getTransform().a : 1;
+      kuekenGL.zeichnen(Math.max(2, W * m), Math.max(2, h * m), this.kam, this.L.thema, this.blitz, this.staub); g.drawImage(kuekenGL.cv, 0, 0, W, h);
+    } else this.einfach(g);
+    this.anzeige(g); this.fx.draw(g);
+    // Seitenverhältnis der Fläche übernehmen (gilt ab dem nächsten Bild)
+    const v = clamp(B / H, .45, 2.3); if (Math.abs(v - this.v) > .01) this.mass(v);
+  }
+  anzeige(g) {
+    const W = this.W, H = this.H, schrift = (n, d = 800) => `${d} ${n}px Bahnschrift, "Segoe UI", sans-serif`;
+    g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const text = (s, x, y, n, f, al = 'left') => { g.font = schrift(n); g.textAlign = al; g.lineWidth = n * .22; g.strokeStyle = 'rgba(30,18,8,.72)'; g.strokeText(s, x, y); g.fillStyle = f; g.fillText(s, x, y); };
+    for (let i = 0; i < Math.min(8, this.leben); i++) { g.beginPath(); g.ellipse(26 + i * 25, 28, 9, 12, 0, 0, 6.283); g.fillStyle = '#fff3da'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(30,18,8,.7)'; g.stroke(); }
+    text(`${this.nr + 1} · ${this.L.name}`, W - 16, 28, 20, '#fff', 'right');
+    // Fortschritt
+    const b = Math.min(210, W * .3), x = W / 2 - b / 2, voll = this.phase === 'jubel' ? 1 : this.stufe === 0 ? 1 - this.zahl / Math.max(1, this.voll) : this.stufe === 1 ? this.platten.filter(p => p.hp <= 0).length / 8 : 1 - this.kaefig.hp / this.kaefig.max;
+    g.fillStyle = 'rgba(30,18,8,.6)'; g.beginPath(); g.roundRect(x - 3, 20, b + 6, 17, 9); g.fill(); g.fillStyle = ['#ffc94d', '#c9d4e6', '#ff8f5a'][this.stufe]; if (voll > .02) { g.beginPath(); g.roundRect(x, 23, Math.max(11, b * voll), 11, 6); g.fill(); }
+    text(['Blöcke', 'Bodenplatten', 'Käfig'][this.stufe], W / 2, 50, 14, '#fff', 'center');
+    let y = 62; for (const [k, s, f, m] of [['breit', 'Breites Brett', '#ffb45c', 16], ['stahl', 'Stahlkugel', '#bcd4f2', 9], ['lupe', 'Zeitlupe', '#8fd8ff', 9]]) if (this[k] > 0) { text(s, 16, y, 15, f); g.fillStyle = f; g.fillRect(16, y + 11, 96 * this[k] / m, 4); y += 32; }
+    if (this.meldung) { const m = this.meldung, a = clamp(m.t * 3, 0, 1); g.globalAlpha = a; text(m.s, W / 2, H * .4, Math.min(62, W * .1), '#ffe9a8', 'center'); text(m.u, W / 2, H * .4 + 46, 23, '#fff', 'center'); g.globalAlpha = 1; }
+    else if (this.baelle.some(b => b.klebt) && !this.env.demo && !this.over) text('Klicken oder Leertaste: Abschlag', W / 2, H * .62, 22, '#fff', 'center');
+  }
+  // Rückfall ohne WebGL: dieselbe Ansicht mit einfachen Flächen
+  einfach(g) {
+    const W = this.W, H = this.H, vier = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach((q, i) => { const a = this.punkt(...q); g[i ? 'lineTo' : 'moveTo'](a[0], a[1]); }); g.closePath(); g.fill(); };
+    const kiste = (x, y, z, w, h, d, o, v) => { vier(o, [x - w, y + h, z - d], [x + w, y + h, z - d], [x + w, y + h, z + d], [x - w, y + h, z + d]); vier(v, [x - w, y, z + d], [x + w, y, z + d], [x + w, y + h, z + d], [x - w, y + h, z + d]); };
+    const kugel = (x, y, z, r, f) => { const a = this.punkt(x, y, z), b = this.punkt(x + r, y, z); g.fillStyle = f; g.beginPath(); g.arc(a[0], a[1], Math.abs(b[0] - a[0]), 0, 6.283); g.fill(); };
+    g.fillStyle = '#5d8f36'; g.fillRect(0, 0, W, H); vier('#82b84a', [-9.6, 0, -12.4], [9.6, 0, -12.4], [9.6, 0, 13], [-9.6, 0, 13]);
+    const F = { S: ['#f0c65a', '#c9952f'], H: ['#b9793f', '#8a5429'], T: ['#a9adb8', '#7b7f8c'], M: ['#a9c0de', '#6f88ab'], F: ['#d4553f', '#9c3324'] };
+    if (this.stufe) { for (const p of this.platten) if (p.hp > 0) kiste(kuekenX(p.c), 0, kuekenZ(p.r), .77, Math.max(0, p.h), .77, '#d8cfae', '#a39a7c'); if (this.stufe === 2 && this.kaefig.y > -1 && this.phase === 'spiel') { kiste(0, 0, -6.4, 2.7, 2.8, 1.4, '#c98a4b', 'rgba(230,200,120,.6)'); } }
+    for (let i = 0; i < 84; i++) this.feld[i].forEach(b => { if (b.wart <= 0) { kiste(kuekenX(i % 12), b.y * KUEKEN_HOCH, kuekenZ(i / 12 | 0), .76, 1.16, .76, ...(b.blink > .3 ? ['#fff', '#fff'] : F[b.a])); if (b.hp < KUEKEN_STOFF[b.a].hp) { const p = this.punkt(kuekenX(i % 12), b.y * KUEKEN_HOCH + 1.16, kuekenZ(i / 12 | 0)); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0] - 10, p[1] - 5); g.lineTo(p[0], p[1] + 3); g.lineTo(p[0] + 9, p[1] - 4); g.stroke(); } } });
+    if (this.phase !== 'spiel') for (const q of this.kueken) if (this.phase === 'jubel' || this.kaefig.y > -1) kugel(q.x, q.y + .5, q.z, .5, '#ffd94a');
+    for (const w of this.wuermer) for (let i = 0; i < 4; i++) kugel(w.x, i * .4 * w.h, w.z, .4, '#ef8a92'); for (const k of this.klumpen) kugel(k.x, k.y, k.z, .3, '#6b4a30'); for (const q of this.gaben) kugel(q.x, q.y, q.z, .6, KUEKEN_EXTRA[q.art][1]);
+    for (const b of this.baelle) kugel(b.x, .5, b.z, KUEKEN_R, this.stahl > 0 ? '#9fb6d4' : '#fff6e0');
+    if (this.zaun) kiste(0, 0, 11.3, 9.6, .8, .1, '#fff', '#ddd'); kugel(this.px, 1, KUEKEN_VORN + 1.3, 1, '#fff'); kugel(this.px, 2.2, KUEKEN_VORN + .8, .5, '#fff'); kugel(this.px, 2.8, KUEKEN_VORN + .8, .22, '#e0402f'); kiste(this.px, 0, KUEKEN_VORN, this.breite() / 2, 1.2, .2, '#c98a4b', '#93602f');
+  }
+}
+ChickRescue.F = Object.fromEntries(Object.entries({
+  weiss: '#fffaf2', creme: '#f3dcb8', braun: '#c98f55', orange: '#ff9a2e', rot: '#e5362f', blau: '#2f7fe0', schwarz: '#15131a', gelb: '#ffd940', gelb2: '#ffc022', gold: '#ffcf4a', gold2: '#f0b440', stahl: '#aebdd2', stahl2: '#e2ecfa', holz: '#b07a48',
+  brett1: '#d99a56', brett2: '#c27f3f', fass: '#dc4630', platte: '#ffe9bd', platte2: '#c9b795', erde: '#8a6040', loch: '#3a2417', ei: '#fff1d8', wurm: '#f58a94', wurm2: '#e8707f', wurm3: '#7c2738', hell: '#aee6ff'
+}).map(([k, v]) => [k, kuekenF(v)]));
 
 // ───────────────────────── Sinkhole: ein hungriges Loch räumt die Inselstadt leer ─────────────────────────
 const LOCH_KIPP = .74, LOCH_RASTER = 300, LOCH_STRASSE = 84, LOCH_BLOECKE = 10, LOCH_WELT = LOCH_RASTER * LOCH_BLOECKE + LOCH_STRASSE, LOCH_ZEIT = 120, LOCH_START = 21;
@@ -2890,7 +3678,8 @@ const SPIELE = [
   { id: 'glimm', name: 'Serpent Arena', kurz: 'Als Leuchtraupe wachsen und andere austricksen.', hilfe: 'Mit Maus oder Finger die Richtung zeigen (oder A/D). Antippen oder Leertaste zum Sprinten. Fremde Körper und der Dornenrand sind tödlich.', klasse: Glimmlinge, muenze: 20 },
   { id: 'klecks', name: 'Ink Arena', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
   { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 },
-  { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 }
+  { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 },
+  { id: 'kueken', name: 'Chick Rescue', kurz: 'Zerschlage die Stapel und befreie die Küken aus dem Käfig.', hilfe: 'Maus, Finger oder A/D bewegt die Henne, Klick oder Leertaste schlägt ab. Erst die Blöcke, dann die Bodenplatten, dann den Käfig treffen.', klasse: ChickRescue, muenze: 100 }
 ];
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
