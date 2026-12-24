@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c7enuN0jlSi++nVRB1lF6ZQko/cn+YaN5EtDJy3IUT4='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GPSVcjgWJ+qXRRxCQFmpQPbfWNnSKZdFBr+8LqLO7zQ='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -1399,6 +1399,390 @@ class Dame extends Brettspiel {
     if (this.zeiger >= 0 && this.zeiger < n * n && !this.env.demo) { const [x, y] = this.zeigerOrt(); g.lineWidth = 4; g.strokeStyle = '#22d3ee'; g.strokeRect(x - F / 2 + 3, y - F / 2 + 3, F - 6, F - 6); }
   }
   variantenHinweis() { return DAME_ARTEN[this.variante].text; }
+}
+
+// ───────────────────────── Go: gegen den Computer, zu zweit am Gerät oder online mit einem Freund ─────────────────────────
+// Aufbau: GoBrett (Regeln), GoPartie (Verlauf, Zählen, Ergebnis), GoFeld und GoDenker (Computergegner), GoPost (online, siehe 05-partie.js), Go (Brett und Eingabe, Rest in 06-brettspiel.js)
+// Farben: 1 Schwarz (beginnt, Seite 0), 2 Weiß (Seite 1). Punkte laufen von oben links nach unten rechts.
+// Ein Zug ist sein eigener Text: „dc.“ Stein auf Spalte d, Reihe c · „P.“ passen · nach zwei Pässen „T….“ Vorschlag, welche Gruppen tot sind (je Gruppe ihr erster Stein) · „J.“ einverstanden · „N.“ weiterspielen
+// Tote Steine gelten nur, wenn beide denselben Vorschlag tragen. Bei Uneinigkeit wird weitergespielt, danach leben beim nächsten doppelten Passen alle Steine, die noch stehen. Weil nach Fläche gezählt wird, kostet das Ausspielen niemanden Punkte.
+const GO_KOMI = 7.5, GO_ABC = 'abcdefghijklmnopqrs', GO_SPALTE = 'ABCDEFGHJKLMNOPQRST', GO_LANG = 5990, GO_VORSCHLAEGE = 6;
+const goZahl = v => String(v).replace('.', ',');
+const GO_NACHBAR = Object.fromEntries([9, 13, 19].map(n => [n, Array.from({ length: n * n }, (_, q) => { const x = q % n, y = q / n | 0, L = []; if (y) L.push(q - n); if (x) L.push(q - 1); if (x < n - 1) L.push(q + 1); if (y < n - 1) L.push(q + n); return L; })]));
+const GO_HASH = (() => { let s = 0x2545f491; const z = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; }, reihe = () => Int32Array.from({ length: 723 }, z); return { h1: reihe(), h2: reihe() }; })();
+
+class GoBrett {
+  constructor(n) { this.n = n; this.N = GO_NACHBAR[n]; this.b = new Uint8Array(n * n); this.h1 = this.h2 = 0; }
+  get key() { return this.h1 * 2097152 + (this.h2 & 2097151); }
+  um(q, f) { const i = q * 2 + (f || this.b[q]) - 1; this.b[q] = f; this.h1 ^= GO_HASH.h1[i]; this.h2 ^= GO_HASH.h2[i]; }
+  // Zusammenhängende Steine einer Farbe (oder freie Punkte) und die Zahl ihrer Freiheiten
+  gruppe(q) { const b = this.b, f = b[q], da = new Set([q]), S = [q], frei = new Set(); for (let i = 0; i < S.length; i++) for (const r of this.N[S[i]]) if (b[r] === f) { if (!da.has(r)) { da.add(r); S.push(r); } } else if (!b[r]) frei.add(r); return { S, frei }; }
+  gruppen() { const da = new Uint8Array(this.b.length), L = []; for (let q = 0; q < da.length; q++) if (this.b[q] && !da[q]) { const g = this.gruppe(q); for (const r of g.S) da[r] = 1; L.push({ q, f: this.b[q], ...g }); } return L; }
+  // Setzt und nimmt geschlagene Steine weg. null heißt Selbstmord, dann bleibt alles, wie es war.
+  setze(q, f) { this.um(q, f); const weg = []; for (const r of this.N[q]) if (this.b[r] === 3 - f) { const g = this.gruppe(r); if (!g.frei.size) for (const s of g.S) { this.um(s, 0); weg.push(s); } } if (!weg.length && !this.gruppe(q).frei.size) { this.um(q, 0); return null; } return weg; }
+  nimm(q, weg) { const f = this.b[q]; this.um(q, 0); for (const s of weg) this.um(s, 3 - f); }
+}
+
+// ── Eine Partie mit Verlauf, Notation, Zählen und Ergebnis ──
+class GoPartie {
+  constructor(text = '', v = '9') {
+    this.v = ['9', '13', '19'].includes(v) ? v : '9'; this.brett = new GoBrett(+this.v); this.m = []; this.san = []; this.u = []; this.ende = null; this.gef = [0, 0]; this.da = new Set([this.brett.key]);   // da: alle bisherigen Stellungen, keine darf wiederkehren
+    this.lage = { zaehlt: false, paesse: 0, streng: false, tot: null, vor: 0 }; if (text && !this.lies(text)) throw Error('Partie nicht lesbar');
+  }
+  get n() { return this.m.length; }
+  get dran() { return this.n & 1; }   // 0 Schwarz, 1 Weiß
+  get zaehlt() { return this.lage.zaehlt && !this.ende; }
+  static teile(text) { return typeof text === 'string' && /^(?:(?:[a-s]{2}|[PJN]|T(?:[a-s]{2}){0,250})\.)*$/.test(text) ? text.match(/[^.]+\./g) || [] : null; }
+  static code(m) { return m; }
+  code(q) { const n = this.brett.n; return GO_ABC[q % n] + GO_ABC[q / n | 0]; }
+  punkt(c) { const n = this.brett.n, x = GO_ABC.indexOf(c[0]), y = GO_ABC.indexOf(c[1]); return c.length === 2 && x >= 0 && y >= 0 && x < n && y < n ? y * n + x : -1; }
+  name(q) { const n = this.brett.n; return GO_SPALTE[q % n] + (n - (q / n | 0)); }
+  // Warum ein Stein hier nicht liegen darf; '' heißt erlaubt
+  grund(q) { const b = this.brett; if (this.ende || this.lage.zaehlt) return 'zu'; if (!(q >= 0 && q < b.b.length) || b.b[q]) return 'besetzt'; const weg = b.setze(q, this.dran + 1); if (!weg) return 'selbstmord'; const alt = this.da.has(b.key); b.nimm(q, weg); return alt ? 'ko' : ''; }
+  get zuege() {
+    if (this.ende) return []; const L = this.lage; if (L.zaehlt) return [...L.vor < GO_VORSCHLAEGE ? ['T.'] : [], ...L.tot ? ['J.'] : [], 'N.'];   // weitere T-Züge gibt es je nach markierten Gruppen, siehe finde
+    const Z = []; for (let q = 0; q < this.brett.b.length; q++) if (!this.grund(q)) Z.push(this.code(q) + '.'); Z.push('P.'); return Z;
+  }
+  finde(t) {
+    if (this.ende || typeof t !== 'string' || t.at(-1) !== '.') return undefined; const L = this.lage, z = t.slice(0, -1);
+    if (!L.zaehlt) return z === 'P' || z.length === 2 && !this.grund(this.punkt(z)) ? t : undefined;
+    if (z === 'N' || z === 'J' && L.tot) return t; if (z[0] !== 'T' || z.length % 2 === 0 || L.vor >= GO_VORSCHLAEGE) return undefined;
+    let alt = -1; for (let i = 1; i < z.length; i += 2) { const q = this.punkt(z.slice(i, i + 2)); if (q <= alt || !this.brett.b[q] || Math.min(...this.brett.gruppe(q).S) !== q) return undefined; alt = q; } return t;
+  }
+  lies(text) { const T = GoPartie.teile(text); return !!T && T.every(t => this.zieh(t)); }
+  text(ab = 0) { return this.m.slice(ab).join(''); }
+  // Vorschlag aus angetippten Punkten bauen: je Gruppe zählt ihr erster Stein
+  vorschlag(P) { return 'T' + [...new Set([...P].filter(q => this.brett.b[q]).map(q => Math.min(...this.brett.gruppe(q).S)))].sort((a, b) => a - b).map(q => this.code(q)).join('') + '.'; }
+  toteAus(t) { const L = []; for (let i = 1; i + 1 < t.length; i += 2) L.push(this.punkt(t.slice(i, i + 2))); return L; }
+  zieh(t) {
+    if (this.finde(t) === undefined) return false; const alt = this.lage, L = this.lage = { ...alt }, u = { alt, q: -1 }, wer = this.dran; let name;
+    if (t === 'P.') { name = 'Passen'; if (++L.paesse > 1) { if (L.streng) this.zaehle([], 'steht'); else Object.assign(L, { zaehlt: true, tot: null, vor: 0 }); } }
+    else if (t === 'N.') { name = 'Weiter'; Object.assign(L, { zaehlt: false, paesse: 0, streng: true, tot: null }); }
+    else if (t === 'J.') { name = 'Einig'; this.zaehle(L.tot, 'gezaehlt'); }
+    else if (t[0] === 'T') { name = 'Vorschlag'; L.tot = this.toteAus(t); L.vor++; }
+    else { u.q = this.punkt(t.slice(0, 2)); u.weg = this.brett.setze(u.q, wer + 1); this.gef[wer] += u.weg.length; this.da.add(this.brett.key); L.paesse = 0; name = this.name(u.q) + (u.weg.length ? ' ×' + u.weg.length : ''); }
+    this.u.push(u); this.m.push(t); this.san.push(name); if (!this.ende && this.n >= GO_LANG) this.zaehle([], 'steht'); return true;
+  }
+  zurueck() { if (!this.n) return; const u = this.u.pop(); this.m.pop(); this.san.pop(); this.ende = null; this.lage = u.alt; if (u.q >= 0) { this.da.delete(this.brett.key); this.brett.nimm(u.q, u.weg); this.gef[this.dran] -= u.weg.length; } }
+  // Fläche nach chinesischer Zählung: eigene lebende Steine und freie Punkte, die nur an die eigene Farbe grenzen
+  wertung(tot) {
+    const b = new GoBrett(this.brett.n); b.b.set(this.brett.b); for (const q of tot) if (b.b[q]) for (const r of b.gruppe(q).S) b.b[r] = 0; const N = b.b.length, F = new Uint8Array(N), da = new Uint8Array(N), steine = [0, 0], gebiet = [0, 0];
+    for (let q = 0; q < N; q++) { if (b.b[q]) { F[q] = b.b[q]; steine[b.b[q] - 1]++; } else if (!da[q]) { const { S } = b.gruppe(q); let um = 0; for (const s of S) { da[s] = 1; for (const r of b.N[s]) um |= b.b[r]; } if (um === 1 || um === 2) { gebiet[um - 1] += S.length; for (const s of S) F[s] = um; } } }
+    const summe = [steine[0] + gebiet[0], steine[1] + gebiet[1] + GO_KOMI]; return { F, lebt: b.b, steine, gebiet, summe, sieger: summe[0] > summe[1] ? 0 : 1, vor: Math.abs(summe[0] - summe[1]) };
+  }
+  zaehle(tot, art) { this.lage.tot = tot; this.lage.zaehlt = true; this.ende = { sieger: this.wertung(tot).sieger, art }; }
+}
+
+// ── Schnelles Feld für Zufallspartien ── Rand als eigene Farbe 3. Jede Kette kennt Zahl, Summe und Quadratsumme ihrer Freiheiten (mehrfach gezählt), daran ist Atari ohne Suchen zu erkennen.
+// 3 × 3-Muster um den letzten Zug: übliche Antworten wie Hane, Schnitt und Block. X und O sind die Farben, x und o jeweils alles andere, # der Rand.
+const goMuster = (() => {
+  let T = null; const Q = ['XOX...???', 'XO....?.?', 'XO?X..x.?', '.O.X.....', 'XO?O.o?o?', 'XO?O.X???', '?X?O.Oooo', 'OX?o.O???', 'X.?O.?##?', 'OX?X.O###', '?X?x.O###', '?XOx.x###', '?OXX.O###'];
+  const W = { '.': [0], X: [1], O: [2], '#': [3], x: [0, 2, 3], o: [0, 1, 3], '?': [0, 1, 2, 3] }, P = [0, 1, 2, 3, 5, 6, 7, 8];
+  return () => {
+    if (T) return T; T = new Uint8Array(65536); const eintrag = (m, i, c, k) => { if (i === 8) { T[c] = 1; return; } for (const w of W[m[P[i]]]) eintrag(m, i + 1, c | (k && (w === 1 || w === 2) ? 3 - w : w) << i * 2, k); };
+    for (const q of Q) { let m = [...q]; for (let s = 0; s < 2; s++) { for (let d = 0; d < 4; d++) { eintrag(m, 0, 0, 0); eintrag(m, 0, 0, 1); m = [6, 3, 0, 7, 4, 1, 8, 5, 2].map(i => m[i]); } m = [2, 1, 0, 5, 4, 3, 8, 7, 6].map(i => m[i]); } } return T;
+  };
+})();
+class GoFeld {
+  constructor(n) {
+    const W = this.W = n + 2, G = this.G = W * W; this.n = n; this.f = new Uint8Array(G).fill(3); this.kopf = new Int16Array(G); this.nach = new Int16Array(G); this.gr = new Int16Array(G); this.pl = new Int16Array(G); this.ps = new Int32Array(G); this.pq = new Int32Array(G); this.frei = new Int16Array(n * n); this.fp = new Int16Array(G); this.fn = 0; this.ko = 0;
+    this.D = [-W, -1, 1, W]; this.R = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]; this.marke = new Int32Array(G); this.mz = 0; this.z = (Math.random() * 4294967296 | 0) || 1; this.M = goMuster(); this.amaf = new Uint8Array(G); this.eigen = new Int32Array(G); this.laeufe = 0;
+    for (let y = 1; y <= n; y++) for (let x = 1; x <= n; x++) { const q = y * W + x; this.f[q] = 0; this.fp[q] = this.fn; this.frei[this.fn++] = q; }
+  }
+  static aus(brett) { const F = new GoFeld(brett.n); for (let q = 0; q < brett.b.length; q++) if (brett.b[q]) F.setz(F.von(q), brett.b[q]); F.ko = 0; return F; }
+  von(q) { return ((q / this.n | 0) + 1) * this.W + q % this.n + 1; }
+  zu(q) { return ((q / this.W | 0) - 1) * this.n + q % this.W - 1; }
+  gleich(o) { this.f.set(o.f); this.kopf.set(o.kopf); this.nach.set(o.nach); this.gr.set(o.gr); this.pl.set(o.pl); this.ps.set(o.ps); this.pq.set(o.pq); this.frei.set(o.frei); this.fp.set(o.fp); this.fn = o.fn; this.ko = o.ko; }
+  zufall() { let s = this.z; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.z = s; return (s >>> 0) / 4294967296; }
+  atari(q) { const h = this.kopf[q]; return this.pl[h] * this.pq[h] === this.ps[h] * this.ps[h]; }
+  letzte(q) { const h = this.kopf[q]; return this.ps[h] / this.pl[h]; }   // die eine Freiheit einer Kette in Atari
+  setz(q, s) {
+    const f = this.f, K = this.kopf, V = this.nach, D = this.D, pl = this.pl, ps = this.ps, pq = this.pq, i = this.fp[q], l = this.frei[--this.fn]; this.frei[i] = l; this.fp[l] = i; f[q] = s; K[q] = V[q] = q; this.gr[q] = 1; let c = 0, a = 0, b = 0, eng = true;
+    for (let d = 0; d < 4; d++) { const r = q + D[d], t = f[r]; if (t === 0) { c++; a += r; b += r * r; eng = false; } else if (t !== 3) { const h = K[r]; pl[h]--; ps[h] -= q; pq[h] -= q * q; if (t === s) eng = false; } } pl[q] = c; ps[q] = a; pq[q] = b; let weg = 0, wo = 0;
+    for (let d = 0; d < 4; d++) {
+      const r = q + D[d], t = f[r]; if (t === s) { let h = K[r], m = K[q]; if (h !== m) { if (this.gr[h] > this.gr[m]) { const x = h; h = m; m = x; } this.gr[m] += this.gr[h]; pl[m] += pl[h]; ps[m] += ps[h]; pq[m] += pq[h]; let p = h; do { K[p] = m; p = V[p]; } while (p !== h); const x = V[h]; V[h] = V[m]; V[m] = x; } }
+      else if (t === 3 - s && pl[K[r]] === 0) { const h = K[r]; let p = h; do { f[p] = 0; this.fp[p] = this.fn; this.frei[this.fn++] = p; for (let e = 0; e < 4; e++) { const o = p + D[e], u = f[o]; if (u === 1 || u === 2) { const k = K[o]; pl[k]++; ps[k] += p; pq[k] += p * p; } } weg++; wo = p; p = V[p]; } while (p !== h); }
+    }
+    this.ko = eng && weg === 1 ? wo : 0;
+  }
+  erlaubt(q, s) { if (q === this.ko) return false; for (let d = 0; d < 4; d++) { const r = q + this.D[d], t = this.f[r]; if (t === 0) return true; if (t !== 3 && this.atari(r) !== (t === s)) return true; } return false; }
+  auge(q, s) { const f = this.f, D = this.D, W = this.W; for (let d = 0; d < 4; d++) { const t = f[q + D[d]]; if (t !== s && t !== 3) return false; } let x = 0, r = 0; for (const d of [-W - 1, -W + 1, W - 1, W + 1]) { const t = f[q + d]; if (t === 3) r = 1; else if (t === 3 - s) x++; } return x + r < 2; }
+  // Hätte die Gruppe nach dem Zug höchstens eine Freiheit, kommt ihre Größe zurück, sonst 0
+  knapp(q, s) {
+    const f = this.f, D = this.D, M = this.marke, z = ++this.mz; let e = 0, g = 1; for (let d = 0; d < 4; d++) { const r = q + D[d], t = f[r]; if (t === 0) { if (++e > 1) return 0; M[r] = z; } else if (t === 3 - s && this.atari(r)) return 0; }
+    for (let d = 0; d < 4; d++) { const r = q + D[d]; if (f[r] !== s) continue; const h = this.kopf[r]; if (M[h] === z) continue; M[h] = z; g += this.gr[h]; let p = h; do { for (let k = 0; k < 4; k++) { const o = p + D[k]; if (f[o] === 0 && o !== q && M[o] !== z) { if (++e > 1) return 0; M[o] = z; } } p = this.nach[p]; } while (p !== h); } return g;
+  }
+  muster(q) { const f = this.f, R = this.R; let c = 0; for (let i = 0; i < 8; i++) c |= f[q + R[i]] << i * 2; return this.M[c]; }
+  // Eine Kette in Atari retten: weglaufen oder einen Angreifer schlagen
+  rette(r, s) { const z = this.letzte(r); if (z !== this.ko && !this.knapp(z, s) && this.erlaubt(z, s)) return z; const h = this.kopf[r]; let p = h; do { for (let k = 0; k < 4; k++) { const o = p + this.D[k]; if (this.f[o] === 3 - s && this.atari(o)) { const y = this.letzte(o); if (this.erlaubt(y, s)) return y; } } p = this.nach[p]; } while (p !== h); return 0; }
+  waehle(s, L) {
+    const f = this.f; if (L) {
+      if (f[L] === 3 - s && this.atari(L) && this.zufall() < .95) { const z = this.letzte(L); if (this.erlaubt(z, s)) return z; }
+      if (this.zufall() < .9) for (let d = 0; d < 4; d++) { const r = L + this.D[d]; if (f[r] === s && this.atari(r)) { const z = this.rette(r, s); if (z) return z; } }
+      if (this.zufall() < .9) { const a = this.zufall() * 8 | 0; for (let i = 0; i < 8; i++) { const q = L + this.R[i + a & 7]; if (f[q] === 0 && this.muster(q) && this.erlaubt(q, s) && !this.knapp(q, s)) return q; } }
+    }
+    let i = this.zufall() * this.fn | 0; for (let k = this.fn; k > 0; k--) { const q = this.frei[i]; if (++i >= this.fn) i = 0; if (!this.erlaubt(q, s) || this.auge(q, s)) continue; const g = this.knapp(q, s); if (g && (g > 4 || this.zufall() < .6)) continue; return q; } return 0;
+  }
+  besitzer(q) { let t = this.f[q]; if (!t) for (let d = 0; d < 4; d++) { const u = this.f[q + this.D[d]]; if (u !== 3) t |= u; } return t; }
+  // Zufallspartie bis zum Ende, liefert den Vorsprung von Schwarz mit Komi
+  lauf(s, L) {
+    const A = this.amaf; let p = 0; for (let i = this.n * this.n * 3; i > 0 && p < 2; i--) { const q = this.waehle(s, L); if (q) { this.setz(q, s); if (!A[q]) A[q] = s; p = 0; } else { this.ko = 0; p++; } L = q; s = 3 - s; }
+    const f = this.f, E = this.eigen; let v = 0; for (let y = 1; y <= this.n; y++) for (let x = 1; x <= this.n; x++) { const q = y * this.W + x; let t = f[q]; if (!t) { t = 0; for (let d = 0; d < 4; d++) { const u = f[q + this.D[d]]; if (u !== 3) t |= u; } } if (t === 1) { v++; E[q]++; } else if (t === 2) { v--; E[q]--; } } this.laeufe++; return v - GO_KOMI;
+  }
+}
+
+// Schätzt, welche Gruppen tot sind: erst Zufallspartien für alle, dann für jede unsichere Gruppe eine gezielte Suche, ob der Gegner sie fangen kann. Das Ergebnis ist nur ein Vorschlag und gilt erst als Zug, dem beide zustimmen.
+class GoSchaetzer {
+  constructor(p) { this.p = p; this.A = GoFeld.aus(p.brett); this.F = new GoFeld(p.brett.n); this.soll = { 9: 500, 13: 400, 19: 300 }[p.brett.n]; this.tot = null; this.K = null; this.T = []; }
+  rechne(ms) {
+    if (this.tot) return true; const bis = performance.now() + ms, F = this.F; do {
+      if (!this.K) { F.gleich(this.A); F.lauf(F.laeufe & 1 ? 1 : 2, 0); if (F.laeufe >= this.soll) this.K = this.p.brett.gruppen().map(g => ({ ...g, e: g.S.reduce((a, q) => a + F.eigen[F.von(q)], 0) / g.S.length / F.laeufe * (g.f === 1 ? 1 : -1) })).filter(g => { if (g.e < -.5) this.T.push(g.q); return g.e >= -.5 && g.e < .6; }).sort((a, b) => a.e - b.e).slice(0, 40); }
+      else if (this.D) { if (this.D.rechne(ms)) { if (this.D.quote > .57) this.T.push(this.g.q); this.D = null; } }
+      else if ((this.g = this.K.shift())) this.D = new GoDenker(this.p, { laeufe: this.p.brett.n === 9 ? 3000 : 1000, zeit: 400 }, this.g);
+      else { this.tot = this.T.sort((a, b) => a - b); return true; }
+    } while (performance.now() < bis); return false;
+  }
+}
+// Der Computer beim Zählen: vorschlagen, zustimmen oder weiterspielen
+class GoZaehler {
+  constructor(p) { this.p = p; this.S = new GoSchaetzer(p); }
+  rechne(ms) {
+    if (!this.S.rechne(ms)) return false; const p = this.p, L = p.lage, ich = p.dran, mein = p.wertung(this.S.tot);
+    if (!L.tot) this.best = p.vorschlag(this.S.tot); else { const dein = p.wertung(L.tot), gut = w => w.sieger === ich ? w.vor : -w.vor; const gleich = dein.sieger === mein.sieger; this.best = gut(dein) >= gut(mein) || gleich && gut(mein) - gut(dein) < 6 ? 'J.' : L.vor < 3 ? p.vorschlag(this.S.tot) : gleich ? 'J.' : 'N.'; } return true;
+  }
+}
+
+// ── Computergegner ── Baumsuche mit Zufallspartien (MCTS mit RAVE) in kurzen Scheiben, damit die Seite flüssig bleibt
+const GO_STUFEN = [
+  { name: 'Einsteiger', laeufe: 40, zeit: 400, fehl: .3, punkte: 20 }, { name: 'Leicht', laeufe: 150, zeit: 700, fehl: .08, punkte: 50 }, { name: 'Mittel', laeufe: 700, zeit: 1200, punkte: 100 },
+  { name: 'Stark', laeufe: 4000, zeit: 2000, punkte: 200 }, { name: 'Sehr stark', laeufe: 100000, zeit: 5000, punkte: 400 }
+];
+const GO_KNOTEN = 700000;
+let goBaum = null;   // Speicher für den Suchbaum, einmal angelegt und immer wieder benutzt
+class GoDenker {
+  constructor(p, stufe, ziel) {   // ziel: nur untersuchen, ob diese Gruppe zu fangen ist
+    this.p = p; this.st = stufe; this.ich = ziel ? 3 - ziel.f : p.dran + 1; this.A = GoFeld.aus(p.brett); this.F = new GoFeld(p.brett.n); const n = p.brett.n; if (!goBaum) { const a = T => new T(GO_KNOTEN); goBaum = { zug: a(Int16Array), kz: a(Int16Array), ke: a(Int32Array), v: a(Float32Array), w: a(Float32Array), rv: a(Float32Array), rw: a(Float32Array) }; }
+    const l = p.m[p.n - 1]; this.L = l && l.length === 3 ? this.A.von(p.punkt(l.slice(0, 2))) : 0; this.cpu = 0; this.zahl = 0; this.ab = n === 9 ? 4 : n === 13 ? 6 : 8; this.weg = new Int32Array(n * n * 4); this.ziel = 0; if (ziel) { this.ziel = this.A.von(ziel.q); this.L = this.ziel; } this.best = 'P.'; this.fertig = false; this.siebt = 200; this.E = [this.F.eigen, new Int32Array(this.F.G)]; this.L2 = [0, 0]; this.wn = 1; goBaum.kz[0] = 0; goBaum.v[0] = goBaum.w[0] = 0;
+    // Wurzel: nur Züge, die nach den echten Regeln erlaubt sind (auch Superko) und kein eigenes Auge füllen
+    this.F.gleich(this.A); this.erweitere(0, this.ich, this.L, ziel ? null : q => !p.grund(this.A.zu(q)));
+  }
+  erweitere(k, s, L, ok) {
+    const B = goBaum, F = this.F, n = F.n, W = F.W, f = F.f; if (this.wn + F.fn + 1 > GO_KNOTEN) return; const erst = this.wn, lx = L % W, ly = L / W | 0; let i = erst;
+    for (let j = 0; j < F.fn; j++) {
+      const q = F.frei[j]; if (!F.erlaubt(q, s) || F.auge(q, s) || ok && !ok(q)) continue; let v = 10, w = 5; const eng = F.knapp(q, s), x = q % W, y = q / W | 0;
+      if (eng) v += 8 + Math.min(20, eng * 2); if (F.muster(q)) { v += 8; w += 8; }
+      for (let d = 0; d < 4; d++) { const r = q + F.D[d], t = f[r]; if (t && t !== 3 && F.atari(r)) { const g = Math.min(30, 10 + F.gr[F.kopf[r]] * 4); if (t !== s || !eng) { v += g; w += g; } } }
+      if (L) { const a = Math.abs(x - lx), b = Math.abs(y - ly), e = a + b + Math.max(a, b), g = e < 3 ? 18 : e < 4 ? 15 : e < 5 ? 8 : e < 7 ? 4 : 0; v += g; w += g; }
+      const rand = Math.min(x, y, n + 1 - x, n + 1 - y); if (rand < 5) { let leer = true; for (let a = -3; a <= 3 && leer; a++) for (let b = Math.abs(a) - 3; b <= 3 - Math.abs(a); b++) { const X = x + a, Y = y + b; if (X > 0 && Y > 0 && X <= n && Y <= n && (t => t === 1 || t === 2)(f[Y * W + X])) { leer = false; break; } } if (leer) { v += 10; if (rand > 2) w += 10; } else if (rand === 1 && !F.muster(q)) v += 5; }
+      B.zug[i] = q; B.kz[i] = 0; B.v[i] = v; B.w[i] = w; B.rv[i] = B.rw[i] = 0; i++;
+    }
+    B.zug[i] = 0; B.kz[i] = 0; B.v[i] = 10; B.w[i] = 1; B.rv[i] = B.rw[i] = 0; i++; B.ke[k] = erst; B.kz[k] = i - erst; this.wn = i;
+  }
+  spiele() {
+    const B = goBaum, F = this.F, P = this.weg; F.gleich(this.A); F.amaf.fill(0); let k = 0, s = this.ich, L = this.L, t = 0, paesse = 0; P[0] = 0; const aus = !this.ziel && this.zahl % 3 === 2 ? 1 : 0; F.eigen = this.E[aus]; this.L2[aus]++;   // jeder dritte Lauf probiert, was geschieht, wenn der Computer jetzt passt
+    while (B.kz[k] && t < P.length - 1) {
+      const a = B.ke[k], e = a + B.kz[k]; let best = -1, wahl = a; for (let c = a; c < e; c++) { const v = B.v[c], rv = B.rv[c]; let q = B.w[c] / v; if (rv) { const be = rv / (rv + v + rv * v / 3000); q += be * (B.rw[c] / rv - q); } if (q > best) { best = q; wahl = c; } }
+      if (aus && !k) wahl = e - 1; k = wahl; P[++t] = k; const m = B.zug[k]; if (m) { F.setz(m, s); paesse = 0; } else { F.ko = 0; paesse++; } L = m; s = 3 - s; if (paesse > 1) break;
+      if (!B.kz[k] && B.v[k] >= this.ab + 40 || B.kz[k]) { if (!B.kz[k]) { this.erweitere(k, s, L); break; } } else break;
+    }
+    const v = F.lauf(s, L), sieg = this.ziel ? F.besitzer(this.ziel) === 1 ? 1 : 0 : (v > 0 ? .92 : 0) + .08 / (1 + Math.exp(-v / F.n)), A = F.amaf; let z = this.ich ^ (t & 1 ? 0 : 3);   // z: wer in den Knoten gezogen hat
+    for (let i = t; i >= 0; i--) { k = P[i]; const w = z === 1 ? sieg : 1 - sieg; B.v[k]++; B.w[k] += w; const o = 3 - z, a = B.ke[k], e = a + B.kz[k]; if (B.kz[k]) for (let c = a; c < e; c++) if (B.zug[c] && A[B.zug[c]] === o) { B.rv[c]++; B.rw[c] += 1 - w; } if (i && B.zug[k]) A[B.zug[k]] = z; z = o; }
+    this.zahl++;
+  }
+  rechne(ms) {
+    if (this.fertig) return true; const t = performance.now(), bis = t + Math.min(ms, Math.max(1, this.st.zeit - this.cpu)); let j; do { this.spiele(); j = performance.now(); } while (this.zahl < this.st.laeufe && j < bis); this.cpu += j - t;
+    if (this.ziel) { this.fertig = this.zahl >= this.st.laeufe || this.cpu >= this.st.zeit; if (this.fertig) { const B = goBaum, a = B.ke[0]; let b = a; for (let c = a; c < a + B.kz[0]; c++) if (B.v[c] > B.v[b]) b = c; this.quote = B.w[b] / B.v[b]; } return this.fertig; }
+    if (this.zahl >= this.siebt && !this.p.lage.streng) { this.siebt = this.zahl * 2; this.siebe(); }
+    const klar = this.zahl >= 250 && this.zahl % 100 < 40 && this.ruhig(.9); if (klar || this.zahl >= this.st.laeufe || this.cpu >= this.st.zeit || this.entschieden()) { this.fertig = true; this.best = this.entscheide(); } return this.fertig;
+  }
+  // Der führende Zug ist in der restlichen Zeit nicht mehr einzuholen
+  entschieden() { if (this.zahl < 500) return false; const B = goBaum, a = B.ke[0], e = a + B.kz[0]; let x = 0, y = 0; for (let c = a; c < e; c++) { const v = B.v[c]; if (v > 1e6 || !B.zug[c]) continue; if (v > x) { y = x; x = v; } else if (v > y) y = v; } return x - y > Math.min(this.st.laeufe - this.zahl, this.zahl * (this.st.zeit - this.cpu) / Math.max(1, this.cpu)); }
+  // 1 sicher meins, -1 sicher deins, und zwar egal, ob der Computer jetzt zieht oder passt
+  gehoert(q) { const a = this.E[0][q] / Math.max(1, this.L2[0]), b = this.E[1][q] / Math.max(1, this.L2[1]), v = a * b <= 0 ? 0 : Math.abs(a) < Math.abs(b) ? a : b; return this.ich === 1 ? v : -v; }
+  // Steht überall fest, wem was gehört?
+  ruhig(g) { const F = this.A; for (let y = 1; y <= F.n; y++) for (let x = 1; x <= F.n; x++) if (Math.abs(this.gehoert(y * F.W + x)) < g) return false; return true; }
+  // Um diesen Punkt herum ist alles entschieden, ein Zug bringt hier niemandem etwas
+  tief(q) { const A = this.A; if (Math.abs(this.gehoert(q)) < .92) return false; for (const d of A.R) if (A.f[q + d] !== 3 && Math.abs(this.gehoert(q + d)) < .92) return false; return true; }
+  siebe() { const B = goBaum, a = B.ke[0]; for (let c = a; c < a + B.kz[0]; c++) if (B.zug[c] && B.v[c] < 1e6 && this.tief(B.zug[c])) { B.v[c] = 1e7; B.w[c] = B.rv[c] = B.rw[c] = 0; } }
+  entscheide() {
+    const B = goBaum, p = this.p, A = this.A, a = B.ke[0], K = [], code = c => B.zug[c] ? p.code(A.zu(B.zug[c])) + '.' : 'P.'; for (let c = a; c < a + B.kz[0]; c++) if (B.zug[c] && (p.lage.streng || B.v[c] < 1e6 && !this.tief(B.zug[c]))) K.push(c); if (!K.length) return 'P.'; K.sort((x, y) => B.v[y] - B.v[x]);
+    const gepasst = p.m[p.n - 1] === 'P.', fest = this.ruhig(p.n > p.brett.b.length * .5 ? .8 : .9);
+    if (p.lage.streng) {   // Nach einem Streit zählt, was stehen bleibt: Tote Steine des Gegners müssen wirklich vom Brett
+      const steht = p.wertung([]).sieger === this.ich - 1; if (steht && (fest || gepasst)) return 'P.';
+      if (!steht) { const tot = c => { const q = B.zug[c]; let g = 0; for (const d of A.D) if (A.f[q + d] === 3 - this.ich && this.gehoert(q + d) > .4) g = Math.max(g, A.atari(q + d) ? 3 : 1); return g && A.knapp(q, this.ich) > 4 ? 0 : g; }, T = K.filter(tot).sort((x, y) => tot(y) - tot(x) || B.v[y] - B.v[x]); if (T.length && (fest || gepasst || B.w[K[0]] / B.v[K[0]] > .75)) return code(T[0]); }
+    } else if (fest || gepasst && this.ruhig(.6) && p.wertung(p.brett.gruppen().filter(g => (g.f === this.ich) !== (g.S.reduce((x, q) => x + this.gehoert(A.von(q)), 0) > 0)).map(g => g.q)).sieger === this.ich - 1) return 'P.';
+    if (this.st.fehl && Math.random() < this.st.fehl) { const M = K.slice(0, 12).filter(c => !A.knapp(B.zug[c], this.ich)); if (M.length) return code(M[rnd(M.length)]); }
+    // Wenn der beste Zug nur in fertiges Gebiet setzt, lieber einen offenen Punkt nehmen, der fast genauso gut ist
+    const quote = c => B.w[c] / B.v[c], offen = c => Math.abs(this.gehoert(B.zug[c])) < .85; if (!offen(K[0])) { const c = K.find(c => offen(c) && B.v[c] > 25 && quote(c) > quote(K[0]) - .04); if (c !== undefined) return code(c); } return code(K[0]);
+  }
+}
+
+const GoPost = new ZugPost({ id: 'go', titel: 'Go', Partie: GoPartie, partieWort: 'Gopartie', varianten: ['9', '13', '19'], namen: { 9: '9 × 9', 13: '13 × 13', 19: '19 × 19' }, enden: { gezaehlt: 'Ausgezählt', steht: 'Ausgezählt, alle stehenden Steine zählen' } });
+
+// ── Grafik ── Schiefer und Muschel auf hellem Holz
+const goSteinBild = new Map();
+function goStein(g, f, x, y, gr, art = 0) {   // f 1 Schwarz, 2 Weiß, 0 nur der Schatten; art wechselt die Maserung
+  const px = Math.max(12, Math.min(320, Math.ceil(gr * Math.hypot(g.getTransform().a, g.getTransform().b)))), key = (f * 4 + (f === 2 ? art & 3 : 0)) * 1000 + px; let cv = goSteinBild.get(key);
+  if (!cv) {
+    if (goSteinBild.size > 90) goSteinBild.clear(); cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'); c.scale(px / 100, px / 100);
+    if (!f) { const v = c.createRadialGradient(54, 57, 26, 54, 57, 46); v.addColorStop(0, 'rgba(30,14,0,.7)'); v.addColorStop(.55, 'rgba(30,14,0,.42)'); v.addColorStop(1, 'rgba(30,14,0,0)'); c.fillStyle = v; c.fillRect(0, 0, 100, 100); }
+    else {
+      const F = f === 1 ? ['#777d88', '#363941', '#17181c', '#050506'] : ['#ffffff', '#faf8f2', '#e2ddd0', '#a8a08e'], v = c.createRadialGradient(35, 30, 3, 47, 45, 53); F.forEach((q, i) => v.addColorStop([0, .32, .74, 1][i], q)); c.beginPath(); c.arc(50, 50, 48, 0, 6.283); c.fillStyle = v; c.fill(); c.save(); c.clip();
+      if (f === 2) { c.translate(50, 50); c.rotate([.5, -.7, 1.3, 2.4][art & 3]); c.strokeStyle = 'rgba(150,135,105,.17)'; c.lineWidth = 1.5; for (let i = -7; i < 9; i++) { c.beginPath(); c.ellipse(0, i * 8 + 60, 90, 62, 0, 3.5, 5.9); c.stroke(); } c.setTransform(px / 100, 0, 0, px / 100, 0, 0); }
+      const u = c.createLinearGradient(20, 15, 80, 95); u.addColorStop(.6, 'rgba(255,255,255,0)'); u.addColorStop(1, f === 1 ? 'rgba(150,170,210,.28)' : 'rgba(255,255,255,.55)'); c.lineWidth = 5; c.strokeStyle = u; c.beginPath(); c.arc(50, 50, 44, 0, 6.283); c.stroke();
+      c.translate(34, 27); c.rotate(-.6); const h = c.createRadialGradient(0, 0, 0, 0, 0, 17); h.addColorStop(0, f === 1 ? 'rgba(255,255,255,.6)' : '#fff'); h.addColorStop(1, 'rgba(255,255,255,0)'); c.scale(1.25, .72); c.fillStyle = h; c.fillRect(-18, -18, 36, 36); c.restore();
+    }
+    goSteinBild.set(key, cv);
+  }
+  g.drawImage(cv, x - gr / 2, y - gr / 2, gr, gr);
+}
+const goBretter = {}, GO_RAND = 30, goSterne = n => n === 9 ? [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]] : (n === 13 ? [3, 6, 9] : [3, 9, 15]).flatMap((x, _, L) => L.map(y => [x, y]));
+function goHolz(g, w, h, s) {   // Holz mit stehender Maserung
+  const z = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, v = g.createLinearGradient(0, 0, w, h); for (const [o, c] of [[0, '#edc584'], [.4, '#e0b168'], [.75, '#e7bb74'], [1, '#cf9a4e']]) v.addColorStop(o, c); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) { const x = z() * w, b = 20 + z() * 70, u = g.createLinearGradient(x, 0, x + b, 0), a = .05 + z() * .09; u.addColorStop(0, 'rgba(150,85,25,0)'); u.addColorStop(.5, `rgba(${z() < .5 ? '150,85,25' : '255,226,165'},${a})`); u.addColorStop(1, 'rgba(150,85,25,0)'); g.fillStyle = u; g.fillRect(x, 0, b, h); }
+  const mitte = w * (.3 + z() * .4); for (let x = -20; x < w + 20; x += 2.5 + z() * 7) { const d = (x - mitte) / w, bauch = d * 46 * Math.exp(-d * d * 9), y0 = h * (.35 + z() * .1); g.strokeStyle = `rgba(${z() < .8 ? '122,66,18' : '255,232,180'},${.08 + z() * .2})`; g.lineWidth = .5 + z() * 1.1; g.beginPath(); g.moveTo(x + z() * 3, 0); g.bezierCurveTo(x + bauch, y0 * .7, x + bauch + z() * 4, y0 * 1.6, x + z() * 6 - 3, h); g.stroke(); }
+  g.strokeStyle = 'rgba(95,48,10,.22)'; for (let i = 0; i < w * h / 900; i++) { const x = z() * w, y = z() * h; g.lineWidth = .4 + z() * .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + z() - .5, y + 4 + z() * 12); g.stroke(); }   // Poren
+}
+function goBrettBild(n) {   // 720 × 720 mit Rahmen und Linien
+  if (goBretter[n]) return goBretter[n]; const cv = goBretter[n] = document.createElement('canvas'); cv.width = cv.height = 1440; const g = cv.getContext('2d'), F = (720 - 2 * GO_RAND) / n, p = i => GO_RAND + (i + .5) * F; g.scale(2, 2);
+  const r = g.createLinearGradient(0, 0, 720, 720); for (const [o, c] of [[0, '#6b3a1c'], [.4, '#43210f'], [.7, '#59301a'], [1, '#2c1408']]) r.addColorStop(o, c); g.fillStyle = r; g.beginPath(); g.roundRect(0, 0, 720, 720, 18); g.fill(); const m = g.createLinearGradient(0, 0, 720, 720); m.addColorStop(0, '#fbe7a1'); m.addColorStop(.5, '#b07d2b'); m.addColorStop(1, '#f0cf7a');
+  g.save(); g.beginPath(); g.roundRect(9, 9, 702, 702, 11); g.clip(); goHolz(g, 720, 720, 77 + n); const l = g.createRadialGradient(250, 190, 60, 360, 360, 560); l.addColorStop(0, 'rgba(255,244,214,.3)'); l.addColorStop(.6, 'rgba(255,240,210,0)'); l.addColorStop(1, 'rgba(70,30,0,.3)'); g.fillStyle = l; g.fillRect(0, 0, 720, 720); g.restore();
+  g.strokeStyle = m; g.lineWidth = 2.5; g.beginPath(); g.roundRect(9, 9, 702, 702, 11); g.stroke(); g.lineCap = 'square';
+  for (let i = 0; i < n; i++) { g.lineWidth = i && i < n - 1 ? 1.1 : 2.2; for (const [f, o] of [['rgba(255,240,200,.35)', 1], ['#3a210c', 0]]) { g.strokeStyle = f; g.beginPath(); g.moveTo(p(0) + o, p(i) + o); g.lineTo(p(n - 1) + o, p(i) + o); g.moveTo(p(i) + o, p(0) + o); g.lineTo(p(i) + o, p(n - 1) + o); g.stroke(); } }
+  g.fillStyle = '#331b08'; for (const [x, y] of goSterne(n)) { g.beginPath(); g.arc(p(x), p(y), n === 19 ? 4 : 5, 0, 6.283); g.fill(); } return cv;
+}
+
+// ── Brett und Eingabe ──
+class Go extends Brettspiel {
+  get post() { return GoPost; }
+  get stufen() { return GO_STUFEN; }
+  get farben() { return ['Schwarz', 'Weiß']; }
+  get demoStufe() { return { laeufe: 120, zeit: 60, fehl: 0 }; }
+  denkerFuer(p, st) { return p.zaehlt ? new GoZaehler(p) : new GoDenker(p, st); }
+  zeichen(g, s, x, y, gr) { goStein(g, s + 1, x, y, gr * .86); if (!s) { g.lineWidth = Math.max(1, gr * .035); g.strokeStyle = 'rgba(190,200,225,.55)'; g.beginPath(); g.arc(x, y, gr * .42, 0, 6.283); g.stroke(); } }
+  menueKopf(g, m) { g.save(); g.beginPath(); g.roundRect(m - 230, 18, 460, 108, 14); g.clip(); g.translate(m - 230, 18); goHolz(g, 460, 108, 5); g.strokeStyle = '#3a210c'; g.lineWidth = 1.4; g.beginPath(); for (let i = 0; i < 9; i++) { g.moveTo(22 + i * 52, 0); g.lineTo(22 + i * 52, 108); } for (const y of [2, 54, 106]) { g.moveTo(0, y); g.lineTo(460, y); } g.stroke(); const S = [[1, 1, 1], [2, 2, 1], [3, 1, 2], [4, 1, 1], [4, 2, 2], [5, 0, 2], [5, 2, 1], [6, 1, 2], [7, 1, 1]]; for (const [x, y] of S) goStein(g, 0, 22 + x * 52, 2 + y * 52, 58); for (const [x, y, f] of S) goStein(g, f, 22 + x * 52, 2 + y * 52, 50, x); g.restore(); }
+  variantenHinweis() { return { 9: '9 × 9, eine Partie dauert etwa zehn Minuten, ideal zum Lernen', 13: '13 × 13, etwa eine halbe Stunde, mehr Platz für Kämpfe', 19: '19 × 19, das volle Brett, eine Stunde und mehr' }[this.variante]; }
+  get atariAn() { return Store.d.goAtari !== 0; }
+
+  // ── Ablauf ──
+  update(dt) {
+    super.update(dt); const p = this.p; if (this.env.demo || !p || this.schirm !== 'partie') return;
+    if (p !== this.altP || p.n !== this.altN) { this.altP = p; this.altN = p.n; this.vor = -1; this.passt2 = 0; this.schaetzer = null; this.tot = new Set(p.lage.tot || []); this.geaendert = false; this.W0 = null; if (p.zaehlt && !p.lage.tot && this.darf) this.schaetzer = new GoSchaetzer(p); }
+    if (this.passt2 > 0) this.passt2 -= dt; if (this.schaetzer && !this.anim && this.schaetzer.rechne(8)) { this.tot = new Set(this.schaetzer.tot); this.schaetzer = null; this.W0 = null; }
+  }
+  gezogen() {
+    const p = this.p, m = p.m[p.n - 1], u = p.u[p.n - 1]; this.anim = u.q >= 0 ? { q: u.q, weg: u.weg, f: p.brett.b[u.q], t: 0, tempo: u.weg.length ? 3.2 : 5 } : { q: -1, t: 0, tempo: 3 }; if (this.env.demo) return;
+    if (u.q >= 0) { Ton.ton(1150, .035, 'triangle', .2, .03, 500); Ton.ton(210, .07, 'sine', .22, .03, 120); if (u.weg.length) for (let i = 0; i < Math.min(5, u.weg.length); i++) Ton.ton(700 + i * 60, .05, 'triangle', .1, .16 + i * .05, 380); } else Ton.ton(420, .16, 'sine', .12, 0, 300);
+    if (m === 'N.') this.env.hinweis('Es geht weiter. Beim nächsten doppelten Passen zählen alle Steine, die noch stehen.');
+  }
+  ziehe(m) { this.vor = -1; if (this.art === 'online') return GoPost.zieh(this.freund, m); const ok = this.p.zieh(m); this.speichern(); return ok; }
+  passen() { if (!this.darf || this.p.zaehlt) return; if (!(this.passt2 > 0)) { this.passt2 = 3; return; } this.passt2 = 0; this.ziehe('P.'); }
+  // Zählen: am gemeinsamen Gerät genügt ein Knopf für beide
+  werten() { if (!this.darf || !this.p.zaehlt || this.schaetzer) return; const p = this.p; if (this.art === 'zwei') { if (p.lage.vor < GO_VORSCHLAEGE) this.ziehe(p.vorschlag(this.tot)); this.ziehe('J.'); this.n = p.n; } else if (p.lage.tot && !this.geaendert) this.ziehe('J.'); else this.ziehe(p.vorschlag(this.tot)); }
+  extraKnoepfe() {
+    const p = this.p, d = this.darf; if (p.ende) return [['Regeln', () => { this.hilfe = 1; }]];
+    if (p.zaehlt) return [[this.art === 'zwei' ? 'So werten' : p.lage.tot && !this.geaendert ? 'Einverstanden' : p.lage.tot ? 'Änderung senden' : 'Vorschlagen', () => this.werten(), { haupt: 1, aus: !d || !!this.schaetzer }], ['Weiterspielen', () => { if (this.darf) this.ziehe('N.'); }, { aus: !d }]];
+    const passen = [this.passt2 > 0 ? 'Wirklich passen?' : 'Passen', () => this.passen(), { aus: !d, an: this.passt2 > 0 }]; return this.vor >= 0 && d ? [['Stein setzen', () => { if (this.darf && this.vor >= 0) this.ziehe(p.code(this.vor) + '.'); }, { haupt: 1 }], passen] : [passen, ['Regeln', () => { this.hilfe = 1; }]];
+  }
+
+  // ── Texte ──
+  gruppenInAtari() { const p = this.p; if (!this.atariAn || p.ende || p.zaehlt) return []; if (this.atP !== p || this.atN !== p.n) { this.atP = p; this.atN = p.n; this.atL = p.brett.gruppen().filter(g => g.frei.size === 1); } const s = this.art === 'zwei' ? p.dran : this.ich; return this.atL.filter(g => g.f === s + 1); }
+  warnung() {
+    const p = this.p, l = p.m[p.n - 1], er = this.art === 'zwei' ? this.farben[p.dran ^ 1] : p.dran === this.ich ? this.art === 'cpu' ? 'Der Computer' : this.post.name(this.freund) : 'Du'; if (this.vor >= 0) return 'Zum Setzen noch einmal antippen';
+    if (l === 'P.') return er === 'Du' ? 'Du hast gepasst' : er + ' hat gepasst'; if (l === 'N.') return 'Uneinig, darum wird weitergespielt'; if (this.gruppenInAtari().length) return this.art === 'zwei' ? `Atari: ${this.farben[p.dran]} hat nur eine Freiheit` : 'Atari: Eine deiner Gruppen ist bedroht'; return p.lage.streng ? 'Nächstes Doppelpassen beendet' : '';
+  }
+  lageText() {
+    const p = this.p; if (p.ende) { const [a, b] = super.lageText(), w = this.rechnung(); return [a, w ? `Unterschied: ${goZahl(w.vor)} Punkte` : b]; } if (!p.zaehlt) return super.lageText();
+    if (this.schaetzer) return ['Wertung', 'Tote Steine werden geschätzt …']; if (this.art === 'zwei') return ['Tote Steine markieren', 'Gruppen antippen, dann werten']; const er = this.art === 'cpu' ? 'Der Computer' : this.post.name(this.freund); if (!this.darf) return ['Wertung', er + (p.lage.tot ? ' prüft deinen Vorschlag' : ' markiert tote Steine')]; return p.lage.tot ? ['Wertung bestätigen', er + ' schlägt das vor'] : ['Tote Steine markieren', 'Gruppen antippen, dann vorschlagen'];
+  }
+  // Aktuelle Wertung beim Zählen oder am Ende, sonst null
+  rechnung() { const p = this.p; if (!(p.zaehlt || p.ende && ['gezaehlt', 'steht'].includes(p.ende.art))) return null; const tot = p.ende || !this.tot ? p.lage.tot || [] : this.tot; if (this.W0 && this.wP === p && this.wN === p.n && this.wT === tot) return this.W0; this.wP = p; this.wN = p.n; this.wT = tot; return this.W0 = p.wertung(tot); }
+  beute(g, s, lx, y, lw) { const n = this.p.gef[s]; this.zeichen(g, s ^ 1, lx + 70, y + 47, 22); this.schrift(g, 16, '#9aa3b8', 'left', 600); g.fillText(this.passt(g, `${n} gefangen` + (s ? ` · Komi ${goZahl(GO_KOMI)}` : ''), lw - 96), lx + 85, y + 48); }
+  tafel(g) {
+    super.tafel(g); const p = this.p, w = this.rechnung(), Q = this.quer, o = this.art === 'online' ? this.post.partie(this.freund) : null, frei = !o || p.ende || Freundepost.leitung(this.freund) && o.ra !== p.n && o.ro !== p.n;
+    const satz = p.ende ? 'Gezählt werden lebende eigene Steine und umschlossene freie Punkte. Tote Steine sind durchgestrichen.' : !p.zaehlt ? '' : !this.darf ? 'Das Ergebnis gilt erst, wenn beide zustimmen.' : 'Tot ist, was nicht mehr zu retten ist. Seid ihr uneinig, spielt weiter: Danach zählt alles, was noch steht.'; if (!w) return;
+    if (!Q) { if (!frei) return; this.schrift(g, 20, '#eef1f8', 'left', 700); [0, 1].forEach(s => g.fillText(this.passt(g, `${this.farben[s]}: ${w.steine[s]} + ${w.gebiet[s]}${s ? ' + ' + goZahl(GO_KOMI) : ''} = ${goZahl(w.summe[s])}`, 326), 24 + s * 342, 893)); this.schrift(g, 19, '#9aa3b8', 'left', 500); g.fillText(this.passt(g, p.ende ? 'Lebende Steine plus umschlossene freie Punkte' : this.darf ? 'Uneinig? Spielt weiter, danach zählt alles, was noch steht.' : 'Das Ergebnis gilt erst, wenn beide zustimmen.', 672), 24, 922); return; }
+    if (frei && satz) { this.schrift(g, 15, '#9aa3b8', 'left', 500); this.absatz(g, satz, 744, 176, 360, 19); }
+    const x = 744, y = 246; g.fillStyle = '#10141f'; g.beginPath(); g.roundRect(x, y, 360, 230, 12); g.fill(); this.zeichen(g, 0, x + 222, y + 28, 34); this.zeichen(g, 1, x + 312, y + 28, 34); this.schrift(g, 19, '#fff', 'left', 800); g.fillText('Abrechnung', x + 18, y + 29);
+    [['Steine auf dem Brett', ...w.steine], ['Umschlossen', ...w.gebiet], ['Komi (Ausgleich)', '–', goZahl(GO_KOMI)], ['Summe', ...w.summe.map(goZahl)]].forEach(([t, a, b], i) => { const zy = y + 68 + i * 32 + (i === 3 ? 8 : 0); if (i === 3) { g.fillStyle = '#2b3450'; g.fillRect(x + 18, zy - 21, 324, 2); } this.schrift(g, 16, i === 3 ? '#fff' : '#9aa3b8', 'left', i === 3 ? 800 : 500); g.fillText(t, x + 18, zy); this.schrift(g, 19, i === 3 ? '#ffd666' : '#eef1f8', 'center'); g.fillText(a, x + 222, zy); g.fillText(b, x + 312, zy); });
+    this.schrift(g, 16, '#ffd666', 'left', 700); g.fillText(`${this.farben[w.sieger]} ${p.ende ? 'gewinnt' : 'läge vorn'} mit ${goZahl(w.vor)} Punkten`, x + 18, y + 206);
+  }
+
+  // ── Eingaben ──
+  get fg() { return (720 - 2 * GO_RAND) / this.p.brett.n; }
+  ort(q) { const n = this.p.brett.n, F = this.fg; let x = q % n, y = q / n | 0; if (this.gedreht) { x = n - 1 - x; y = n - 1 - y; } return [this.bx - 40 + GO_RAND + (x + .5) * F, this.by - 40 + GO_RAND + (y + .5) * F]; }
+  feldBei(x, y) { const n = this.p.brett.n, F = this.fg; let l = Math.floor((x - this.bx + 40 - GO_RAND) / F), r = Math.floor((y - this.by + 40 - GO_RAND) / F); if (l < 0 || r < 0 || l >= n || r >= n) return -1; if (this.gedreht) { l = n - 1 - l; r = n - 1 - r; } return r * n + l; }
+  // Vorschau vor dem Setzen: automatisch, sobald die Felder für den Finger klein werden
+  get finger() { return this.grob === undefined ? this.grob = matchMedia('(pointer: coarse)').matches : this.grob; }
+  get bestaetigen() { const b = Store.d.goBest; if (b === 1 || b === 2) return b === 1; const l = $('#feld').lage, px = l ? this.fg * l.m / l.d : 40; return px < (this.finger ? 34 : 18); }
+  zeig(x, y) { super.zeig(x, y); if (this.env.demo || this.schirm !== 'partie' || !this.p || this.hilfe) return; const q = this.feldBei(x, y); if (!this.unten) { this.unten = true; this.ab = q; } }
+  klick(x, y) {
+    if (this.hilfe) { const k = this.k.findLast(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (k) { Ton.klick(); k.f(); } else if (Math.abs(x - this.W / 2) > 350 || y > (this.quer ? 710 : 1110)) this.hilfe = 0; return; }
+    super.klick(x, y); this.unten = false; if (this.finger) this.maus = null;
+  }
+  tippe(q) {
+    if (!this.darf) return; const p = this.p; if (p.zaehlt) { if (this.schaetzer || !p.brett.b[q] || p.lage.vor >= GO_VORSCHLAEGE) return; const S = p.brett.gruppe(q).S, k = Math.min(...S), T = new Set(this.tot); T.has(k) ? T.delete(k) : T.add(k); this.tot = T; this.geaendert = p.vorschlag(T) !== p.vorschlag(p.lage.tot || []); Ton.klick(); return; }
+    const w = p.grund(q); if (w) { this.vor = -1; if (w === 'selbstmord') this.env.hinweis('Hier hätte dein Stein keine Freiheit und würde nichts schlagen. Das ist nicht erlaubt.'); if (w === 'ko') this.env.hinweis('Ko: Diese Stellung gab es schon. Setz erst woanders, dann darfst du vielleicht zurückschlagen.'); return; }
+    if (this.bestaetigen && !(this.vor === q && this.ab === q)) { this.vor = q; Ton.klick(); return; } this.ziehe(p.code(q) + '.');
+  }
+  taste(code, unten) {
+    if (!unten || this.env.demo) return; if (code === 'KeyH') { this.hilfe = this.hilfe ? 0 : 1; return; } if (this.hilfe) return; if (code === 'KeyZ' || code === 'Backspace') return this.zurueck(); if (code === 'KeyF') { this.gedreht = !this.gedreht; return; } if (this.schirm !== 'partie') return; if (code === 'KeyP') return this.passen(); const n = this.p.brett.n;
+    if (code === 'Space' || code === 'Enter') { if (this.zeiger >= 0 && this.zeiger < n * n) { const q = this.gedreht ? n * n - 1 - this.zeiger : this.zeiger; this.vor = this.ab = q; this.tippe(q); if (this.vor === q && this.p.zaehlt) this.vor = -1; } return; }
+    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[code]; if (!d) return; if (this.zeiger < 0 || this.zeiger >= n * n) { this.zeiger = n * n >> 1; return; } const r = (this.zeiger / n | 0) + d[0], l = this.zeiger % n + d[1]; if (r >= 0 && l >= 0 && r < n && l < n) this.zeiger = r * n + l;
+  }
+
+  // ── Zeichnen ──
+  brettMalen(g) {
+    const p = this.p, b = p.brett, n = b.n, F = this.fg, gr = F * .97, X = this.bx - 40, Y = this.by - 40; g.drawImage(goBrettBild(n), X, Y, 720, 720);
+    this.schrift(g, n === 19 ? 12 : 14, 'rgba(70,36,8,.75)', 'center', 700); for (let i = 0; i < n; i++) { const k = this.gedreht ? n - 1 - i : i, a = GO_RAND + (i + .5) * F; g.fillText(GO_SPALTE[k], X + a, Y + 720 - 20); g.fillText(n - k, X + 21, Y + a + 1); }
+    this.steineMalen(g); this.zeigerMalen(g);
+    if (this.finger && this.unten && this.maus && this.darf && !p.zaehlt && this.bestaetigen && this.feldBei(...this.maus) >= 0) {   // Lupe, solange der Finger liegt
+      const [mx, my] = this.maus, [ox, oy] = this.ort(this.feldBei(mx, my)), R = 112, cx = clamp(mx, X + R + 4, X + 716 - R), cy = my - 190 < Y + R + 4 ? my + 190 : my - 190, m = 2.3; g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.clip(); g.translate(cx - ox * m, cy - oy * m); g.scale(m, m); g.drawImage(goBrettBild(n), X, Y, 720, 720); this.steineMalen(g); this.zeigerMalen(g); g.restore(); g.lineWidth = 6; g.strokeStyle = '#2a160a'; g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#f0cf7a'; g.stroke();
+    }
+  }
+  steineMalen(g) {
+    const p = this.p, b = p.brett, F = this.fg, gr = F * .97, a = this.anim, w = this.rechnung(), S = [], art = q => q * 7 + (q >> 3); for (let q = 0; q < b.b.length; q++) if (b.b[q] && !(a && a.q === q)) S.push(q);
+    if (w) for (let q = 0; q < w.F.length; q++) if (w.F[q]) { const [x, y] = this.ort(q); g.fillStyle = w.F[q] === 1 ? 'rgba(22,26,70,.4)' : 'rgba(255,255,255,.52)'; g.fillRect(x - F / 2, y - F / 2, F, F); }
+    const blass = q => w && w.lebt[q] !== b.b[q]; for (const q of S) if (!blass(q)) { const [x, y] = this.ort(q); goStein(g, 0, x, y, gr * 1.14); }
+    for (const q of S) { const [x, y] = this.ort(q); if (blass(q)) g.globalAlpha = .5; goStein(g, b.b[q], x, y, gr, art(q)); g.globalAlpha = 1; }
+    if (a && a.q >= 0) {
+      const t = Math.min(1, a.t * (a.weg.length ? 2 : 1)), h = (1 - t) ** 2, [x, y] = this.ort(a.q); g.globalAlpha = .35 + .65 * t; goStein(g, 0, x + h * F * .28, y + h * F * .42, gr * (1.14 + h * .35)); g.globalAlpha = Math.min(1, .45 + t); goStein(g, a.f, x, y - h * F * .16, gr * (1 + h * .2), art(a.q));
+      const v = a.weg.length ? clamp(a.t * 1.7 - .55, 0, 1) : 1; if (v < 1) for (const q of a.weg) { const [u, z] = this.ort(q); g.globalAlpha = 1 - v; goStein(g, 3 - a.f, u, z - v * F * .35, gr * (1 + v * .12), art(q)); } g.globalAlpha = 1;
+    }
+    if (w) for (let q = 0; q < w.F.length; q++) if (w.lebt[q] !== b.b[q] || !b.b[q] && w.F[q]) { const [x, y] = this.ort(q); if (b.b[q]) { const r = F * .24; g.lineWidth = Math.max(2.5, F * .08); g.lineCap = 'round'; g.strokeStyle = '#e0352b'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); g.lineCap = 'butt'; } else { const r = F * .13; g.fillStyle = w.F[q] === 1 ? '#15161a' : '#fffdf6'; g.fillRect(x - r, y - r, r * 2, r * 2); g.lineWidth = 1; g.strokeStyle = w.F[q] === 1 ? 'rgba(255,255,255,.45)' : 'rgba(60,30,5,.6)'; g.strokeRect(x - r, y - r, r * 2, r * 2); } }
+    if (this.env.demo || !w) { let i = p.n - 1; while (i >= 0 && p.u[i].q < 0) i--; if (i >= 0 && b.b[p.u[i].q]) { const [x, y] = this.ort(p.u[i].q); g.lineWidth = Math.max(2, F * .07); g.strokeStyle = b.b[p.u[i].q] === 1 ? '#ffd666' : '#d0432f'; g.beginPath(); g.arc(x, y, F * .23, 0, 6.283); g.stroke(); } }
+    if (!this.env.demo && !a) { g.lineWidth = Math.max(2, F * .07); g.strokeStyle = `rgba(255,70,55,${.65 + Math.sin(this.t * 4) * .3})`; for (const G of this.gruppenInAtari()) for (const q of G.S) { const [x, y] = this.ort(q); g.beginPath(); g.arc(x, y, F * .45, 0, 6.283); g.stroke(); } }
+  }
+  zeigerMalen(g) {
+    const p = this.p, F = this.fg, gr = F * .97, X = this.bx - 40, Y = this.by - 40; if (this.env.demo) return; const geist = (q, a, linien) => { const [x, y] = this.ort(q), G = [GO_RAND + F / 2, 720 - GO_RAND - F / 2]; if (linien) { g.lineWidth = 2; g.strokeStyle = 'rgba(20,120,235,.8)'; g.beginPath(); g.moveTo(X + G[0], y); g.lineTo(X + G[1], y); g.moveTo(x, Y + G[0]); g.lineTo(x, Y + G[1]); g.stroke(); } g.globalAlpha = a; goStein(g, p.dran + 1, x, y, gr); g.globalAlpha = 1; if (linien) { g.lineWidth = 3; g.strokeStyle = '#1478eb'; g.beginPath(); g.arc(x, y, F * .5, 0, 6.283); g.stroke(); } };
+    const m = this.maus && this.darf && !this.anim && !this.hilfe ? this.feldBei(...this.maus) : -1; if (m >= 0 && !p.zaehlt) { if (this.hN !== p.n || this.hP !== p || this.hQ !== m) { this.hN = p.n; this.hP = p; this.hQ = m; this.hG = p.grund(m); } if (!this.hG) { if (this.vor !== m) geist(m, .5, this.finger && this.unten); } else if (this.hG !== 'besetzt') { const [x, y] = this.ort(m), r = F * .2; g.lineWidth = 3; g.strokeStyle = 'rgba(208,40,30,.85)'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); } }
+    if (this.vor >= 0 && this.darf && !(this.finger && this.unten && m >= 0)) geist(this.vor, .72, true);
+    if (this.zeiger >= 0 && this.zeiger < p.brett.b.length) { const n = p.brett.n, x = X + GO_RAND + (this.zeiger % n + .5) * F, y = Y + GO_RAND + ((this.zeiger / n | 0) + .5) * F; g.lineWidth = 3; g.strokeStyle = '#0aa3bd'; g.strokeRect(x - F / 2 + 1, y - F / 2 + 1, F - 2, F - 2); }
+  }
+  menueMalen(g) { super.menueMalen(g); const w = this.quer ? 150 : 124; this.knopf(g, this.W - w - (this.quer ? 40 : 14), this.quer ? 30 : 134, w, this.quer ? 52 : 56, 'Regeln', () => { this.hilfe = 1; }, { haupt: !Store.d.goGelesen, gr: this.quer ? 20 : 23 }); }
+  draw(g) { super.draw(g); if (this.hilfe && !this.env.demo) this.hilfeMalen(g); }
+
+  // ── Regeln kurz erklärt, mit Schaltern für die Hilfen ──
+  hilfeMalen(g) {
+    if (!Store.d.goGelesen) { Store.d.goGelesen = 1; Store.save(); } this.k = []; const x = (this.W - 700) / 2, y = 10, eins = this.hilfe === 1, Q = this.quer, H = Q ? 700 : 1100, gr = Q ? 17.5 : 23, zh = Q ? 22 : 29; g.fillStyle = 'rgba(6,8,15,.72)'; g.fillRect(0, 0, this.W, this.H); g.fillStyle = '#151a27'; g.beginPath(); g.roundRect(x, y, 700, H, 18); g.fill(); g.lineWidth = 2; g.strokeStyle = '#8b6cff'; g.stroke(); this.schrift(g, 28, '#fff', 'left', 800); g.fillText(eins ? 'Go in Kürze: Setzen und Schlagen' : 'Go in Kürze: Leben und Zählen', x + 26, y + 38);
+    // Kleine Ausschnitte: X Schwarz, O Weiß, + frei, * freier Punkt mit grüner Marke, ! Stelle, um die es geht
+    const bild = (bx, by, Z) => { const F = 30, w = Z[0].length * F, h = Z.length * F; g.save(); g.beginPath(); g.roundRect(bx, by, w, h, 8); g.clip(); g.drawImage(goBrettBild(9), 80, 80, w * 2, h * 2, bx, by, w, h); g.fillStyle = '#e4b870'; g.fillRect(bx, by, w, h); g.strokeStyle = '#3a210c'; g.lineWidth = 1.2; g.beginPath(); Z.forEach((_, i) => { g.moveTo(bx, by + (i + .5) * F); g.lineTo(bx + w, by + (i + .5) * F); }); [...Z[0]].forEach((_, i) => { g.moveTo(bx + (i + .5) * F, by); g.lineTo(bx + (i + .5) * F, by + h); }); g.stroke(); Z.forEach((z, r) => [...z].forEach((c, l) => { const X = bx + (l + .5) * F, Y = by + (r + .5) * F; if (c === 'X' || c === 'O') { goStein(g, 0, X, Y, 33); goStein(g, c === 'X' ? 1 : 2, X, Y, 28, l + r); } else if (c === '*' || c === '!') { g.beginPath(); g.arc(X, Y, 6, 0, 6.283); g.fillStyle = c === '*' ? '#18a558' : '#e0352b'; g.fill(); } })); g.restore(); };
+    const T = eins ? [
+      ['Setzen', 'Schwarz beginnt. Ihr setzt abwechselnd je einen Stein auf einen Schnittpunkt. Steine wandern nicht. Ziel ist, mehr vom Brett zu besetzen und zu umschließen als der andere.', ['+++++', '+X+O+', '+++++', '+O+X+', '+++++']],
+      ['Freiheiten', 'Freie Punkte direkt neben einem Stein, waagerecht und senkrecht, sind seine Freiheiten (grün). Verbundene Steine teilen sie sich. Bleibt nur eine übrig, steht die Gruppe in Atari.', ['++*++', '+*X*+', '+*X*+', '++*++']],
+      ['Schlagen', 'Setzt Schwarz auf den roten Punkt, hat Weiß keine Freiheit mehr und kommt vom Brett. Ein Zug, der die eigene Gruppe ohne Freiheit lässt und nichts schlägt, ist verboten.', ['++X++', '+XO!+', '++X++']],
+      ['Ko', 'Keine Stellung darf ein zweites Mal entstehen. Wer hier geschlagen wurde, darf also nicht sofort zurückschlagen, sondern muss erst woanders setzen.', ['+XO++', 'X!XO+', '+XO++']]
+    ] : [
+      ['Leben', 'Eine Gruppe mit zwei getrennten freien Stellen im Inneren, den Augen, ist nie zu schlagen. Fülle deine eigenen Augen nicht zu.', ['XXXXX', 'X*X*X', 'XXXXX']],
+      ['Passen', 'Bringt kein Zug mehr etwas, passt du. Passen beide nacheinander, wird gezählt. Vorher schließt ihr offene Grenzen: Auch neutrale Punkte bringen beim Setzen je einen Punkt.'],
+      ['Tote Steine', 'Steine, die nicht mehr zu retten sind, müsst ihr nicht einzeln schlagen. Einer markiert sie, der andere stimmt zu, ändert oder lässt weiterspielen. Wer weiterspielen lässt, gibt dem anderen den ersten Zug.'],
+      ['Uneinig?', 'Dann schlagt die strittigen Steine wirklich. Nach dem nächsten doppelten Passen zählt alles, was noch steht. Das kostet niemanden Punkte, weil Züge im eigenen Gebiet nichts abziehen.'],
+      ['Zählen', `Eigene Steine auf dem Brett plus umschlossene freie Punkte. Weiß bekommt ${goZahl(GO_KOMI)} Punkte Komi, weil Schwarz den ersten Zug hat. Ein Unentschieden gibt es beim Zählen damit nicht. Gefangene zählen nicht extra.`]
+    ];
+    let ty = y + 78; for (const [t, s, b] of T) { if (b) bild(x + 700 - 26 - 150 + (5 - b[0].length) * 15, ty - 12, b); this.schrift(g, Q ? 21 : 27, '#ffd666', 'left', 800); g.fillText(t, x + 26, ty); this.schrift(g, gr, '#d5daea', 'left', 500); const e = this.absatz(g, s, x + 26, ty + zh + 5, b ? 470 : 648, zh); ty = Math.max(e, b ? ty + b.length * 30 : 0) + (Q ? 15 : 24); }
+    const best = [0, 1, 2].includes(Store.d.goBest) ? Store.d.goBest : 0, ky = y + H - 126; if (eins) { this.knopf(g, x + 26, ky, 319, 46, `Atari-Warnung: ${this.atariAn ? 'an' : 'aus'}`, () => { Store.d.goAtari = this.atariAn ? 0 : 1; Store.save(); }, { an: this.atariAn, gr: 19 }); this.knopf(g, x + 355, ky, 319, 46, `Zugvorschau: ${['automatisch', 'immer', 'nie'][best]}`, () => { Store.d.goBest = (best + 1) % 3; Store.save(); }, { an: best !== 2, gr: 19 }); }
+    this.knopf(g, x + 26, ky + 56, 319, 52, eins ? 'Weiter: Leben und Zählen' : 'Zurück: Setzen und Schlagen', () => { this.hilfe = eins ? 2 : 1; }, { gr: 19 }); this.knopf(g, x + 355, ky + 56, 319, 52, 'Schließen', () => { this.hilfe = 0; }, { haupt: 1, gr: 20 });
+  }
 }
 
 // ───────────────────────── Chick Rescue: Breakout in 3D mit eigener kleiner WebGL-Zeichnung ─────────────────────────
@@ -4816,7 +5200,8 @@ const SPIELE = [
   { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 },
   { id: 'kueken', name: 'Chick Rescue', kurz: 'Zerschlage die Stapel und befreie die Küken aus dem Käfig.', hilfe: 'Maus, Finger oder A/D bewegt die Henne, Klick oder Leertaste schlägt ab. Erst die Blöcke, dann die Bodenplatten, dann den Käfig treffen.', klasse: ChickRescue, muenze: 100 },
   { id: 'schach', name: 'Chess', kurz: 'Gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Figur antippen, dann eines der markierten Felder. Z nimmt einen Zug zurück, F dreht das Brett. Online-Partien startest du mit Freunden aus deiner Freundesliste.', klasse: Schach, muenze: 10, mehr: true },
-  { id: 'dame', name: 'Checkers', kurz: 'Dame nach drei Regelwerken: gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Stein antippen, dann das Zielfeld. Wer schlagen kann, muss schlagen; bei mehreren Wegen die Felder nacheinander antippen. Z nimmt einen Zug zurück, F dreht das Brett.', klasse: Dame, muenze: 10, mehr: true }
+  { id: 'dame', name: 'Checkers', kurz: 'Dame nach drei Regelwerken: gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Stein antippen, dann das Zielfeld. Wer schlagen kann, muss schlagen; bei mehreren Wegen die Felder nacheinander antippen. Z nimmt einen Zug zurück, F dreht das Brett.', klasse: Dame, muenze: 10, mehr: true },
+  { id: 'go', name: 'Go', kurz: 'Gebiet umschließen auf 9 × 9, 13 × 13 oder 19 × 19: gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Schnittpunkt antippen, um einen Stein zu setzen; auf kleinen Bildschirmen erst zur Vorschau, dann noch einmal zum Bestätigen. P passt, Z nimmt einen Zug zurück, F dreht das Brett, H zeigt die Regeln.', klasse: Go, muenze: 10, mehr: true }
 ];
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
