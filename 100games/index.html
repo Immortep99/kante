@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UNkdQob1EXi8euRL12q82HehuJagz3+88oORcAdvPxA='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c7enuN0jlSi++nVRB1lF6ZQko/cn+YaN5EtDJy3IUT4='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -320,6 +320,348 @@ function zeichneStein(g, n, x, y, b, rund, joker) {
   g.font = `800 ${gr}px Bahnschrift, "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = gr * .2; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeText(s, x, y + gr * .04);
   g.fillStyle = !joker && n > NMAX ? '#ffe066' : '#fff'; g.fillText(s, x, y + gr * .04);
+}
+
+// ───────────────────────── Online-Partien mit Freunden: gemeinsam für alle Spiele (Anleitung in PARTIE.md) ─────────────────────────
+// Post: Einladen, Annehmen, Ablehnen. ZugPost: zwei Spieler, offenes Brett. TischPost: Gastgeber und bis zu drei Gäste, verdeckte Karten.
+// Der Transport (Freundepost in 30-freunde.js) kennt nur beidseitig bestätigte Freunde. Alles, was hier in nimm ankommt, ist fremde Eingabe.
+const POST_WARTEN = 120000, POST_ENDE = { auf: 'Aufgegeben', einig: 'Remis vereinbart', weg: 'Dein Freund hat diese Partie nicht mehr', fehler: 'Die Stände passten nicht zusammen' };
+const Posten = {
+  alle: [], von(id) { return this.alle.find(p => p.id === id); },
+  // Schach reist ohne Umschlag, damit frühere Fassungen es weiter verstehen. Alle anderen stecken in { s: Spiel, m: Nachricht }, das überlesen frühere Fassungen.
+  nimm(freund, w) { if (!w || typeof w !== 'object' || Array.isArray(w)) return; const p = w.s === undefined ? this.von('schach') : typeof w.s === 'string' && w.s !== 'schach' ? this.von(w.s) : null, m = p && (w.s === undefined ? w : w.m); if (m && typeof m === 'object' && !Array.isArray(m) && p.klasse) p.nimm(freund, m); },
+  tick() { for (const p of this.alle) p.tick(); }
+};
+
+class Post {
+  constructor(o) {
+    Object.assign(this, { key: `hundertgames.${o.id}.v1`, titel: o.id, varianten: [''], punkte: 0, gezeigt: 0, aus: new Map(), ein: new Map(), ruhig: new Map(), leitung: new Map(), zur: new Set(), oeffne: '', geladen: false, neu() { } }, o); Posten.alle.push(this);
+  }
+  get klasse() { const s = SPIELE.find(q => q.id === this.id); return s && s.klasse; }
+  da() { if (!this.geladen) this.laden(); return this; }
+  idOk(g) { return typeof g === 'string' && /^[a-z0-9]{12}$/.test(g); }
+  neueId() { return [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join(''); }
+  name(id) { const f = Freunde.liste().find(q => q.id === id); return f ? f.name : 'Dein Freund'; }
+  sende(id, m) { return Freundepost.sende(id, this.id === 'schach' ? m : { s: this.id, m }); }
+  hier() { return spiel && this.klasse && spiel instanceof this.klasse; }
+  offen(id) { return this.hier() && spiel.freund === id; }
+  meld(id, text, start) { if (this.offen(id)) return; if (start) { if (this.hier() && spiel.schirm === 'online') spiel.onlineAuf(id); else { this.zur.add(id); Ton.bonus(); } return; } hinweis(`${this.titel}: ${this.name(id)} ${text}`); }
+  zahl(v) { return Number.isFinite(v) && v > 0 && v < 1e12 ? Math.floor(v) : 0; }
+  gespeichert() { let j = null; try { j = JSON.parse(localStorage.getItem(this.key)); } catch { } if (!j || typeof j !== 'object') return null; this.punkte = this.zahl(j.punkte); this.gezeigt = Math.min(this.punkte, this.zahl(j.gezeigt)); return j; }
+  merken(o) { try { localStorage.setItem(this.key, JSON.stringify({ v: 1, punkte: this.punkte, gezeigt: this.gezeigt, ...o })); } catch { } }
+  // Texte der Leiste oben auf der Seite
+  vName(v) { return (this.namen || {})[v] || v; }
+  einText(id) { const o = this.partie(id), e = this.ein.get(id), v = this.varianten.length > 1 && e ? ` (${this.vName(e.v)})` : ''; return `${this.name(id)} lädt dich zu einer Partie ${this.titel}${v} ein.` + (o && !o.p.ende ? ' Eure laufende Partie endet dann ohne Wertung.' : ''); }
+  zurText(id) { return `${this.name(id)} hat deine Einladung ${this.zuWort || 'zu ' + this.titel} angenommen.`; }
+  ablehnen(id) { const e = this.ein.get(id); if (!e) return; this.ein.delete(id); this.ruhig.set(id, Date.now()); this.sende(id, { a: 'nein', g: e.g }); this.neu(); }
+  einDa(id, e) { const alt = this.ein.get(id); if (Date.now() - (this.ruhig.get(id) || 0) < 15000) { this.sende(id, { a: 'nein', g: e.g }); return; } this.ein.set(id, { ...e, t: Date.now() }); if (!alt) Ton.bonus(); this.neu(); }
+  einWeg(id, g) { const e = this.ein.get(id); if (!e || e.g !== g) return false; this.ein.delete(id); hinweis(this.name(id) + ' hat die Einladung zurückgezogen.'); this.neu(); return true; }
+  einAlt() { const n = Date.now(); for (const [id, e] of [...this.ein]) if (n - e.t > POST_WARTEN + 5000 || !Freundepost.leitung(id) && n - e.t > 5000) { this.ein.delete(id); this.neu(); } }
+}
+
+// ── Zwei Spieler, offenes Brett ──
+// Beide Seiten halten die ganze Partie und gleichen nur Stände ab: Wie viele Züge habe ich, und welche fehlen dir. Eine Nachricht darf deshalb verloren gehen oder doppelt kommen.
+// Übernommen wird vom Freund immer nur ein Zug, wenn er dran ist und die eigenen Regeln ihn erlauben.
+class ZugPost extends Post {
+  constructor(o) { super({ sieg: 150, remisPunkte: 50, on: new Map(), ...o, enden: { ...POST_ENDE, ...o.enden } }); }
+  laden() {
+    this.geladen = true; const j = this.gespeichert(), alt = this.on; this.on = new Map(); if (!j) return;
+    for (const [id, q] of Object.entries(j.on && typeof j.on === 'object' ? j.on : {})) try {
+      const v = q.v === undefined ? this.varianten[0] : q.v; if (!this.idOk(q.g) || !this.varianten.includes(v)) continue; const p = new this.Partie(q.z, v), e = q.ende, a = alt.get(id); if (!p.ende && e && Object.hasOwn(this.enden, e.art)) p.ende = { sieger: [0, 1].includes(e.sieger) ? e.sieger : -1, art: e.art };
+      this.on.set(id, { g: q.g, v, ich: q.ich ? 1 : 0, p, ro: Number.isInteger(q.ro) ? q.ro : -1, rj: Number.isInteger(q.rj) ? q.rj : -1, ra: -1, quitt: q.quitt ? 1 : 0, pn: a && a.g === q.g ? a.pn : -1, t: 0, schick: 1 });
+    } catch { }
+  }
+  sichern() { const on = {}; for (const [id, o] of this.on) on[id] = { g: o.g, v: o.v || undefined, ich: o.ich, z: o.p.text(), ro: o.ro, rj: o.rj, quitt: o.quitt, ende: o.p.ende }; this.merken({ on }); }
+  partie(id) { return this.da().on.get(id); }
+
+  // ── Einladen ── Nichts beginnt, ohne dass beide Seiten zugestimmt haben
+  einladen(id, ich, v = this.varianten[0]) {
+    const e = this.ein.get(id); if (e) return this.annehmen(id); const a = { g: this.neueId(), ich, v, t: Date.now() };
+    if (!this.sende(id, { a: 'ein', g: a.g, f: ich, v: v || undefined })) { hinweis('Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'); return false; } this.aus.set(id, a); this.neu(); return true;
+  }
+  abbrechen(id) { const a = this.aus.get(id); if (!a) return; this.aus.delete(id); this.sende(id, { a: 'zur', g: a.g }); this.neu(); }
+  annehmen(id) { const e = this.ein.get(id); if (!e) return false; if (!this.sende(id, { a: 'ja', g: e.g })) { hinweis('Die Verbindung ist gerade weg. Versuch es gleich noch einmal.'); return false; } this.beginne(id, e.g, e.f ^ 1, e.v); return true; }
+  beginne(id, g, ich, v) { this.da(); this.ein.delete(id); this.aus.delete(id); this.on.set(id, { g, v, ich, p: new this.Partie('', v), ro: -1, rj: -1, ra: -1, quitt: 0, pn: -1, t: 0, schick: 1 }); this.sichern(); this.neu(); }
+  jaDa(id, a) { this.beginne(id, a.g, a.ich, a.v); this.meld(id, 'hat angenommen', true); }
+
+  // ── Eigene Handlungen ── Erst sichern, dann senden
+  zieh(id, m) { const o = this.partie(id); if (!o || o.p.ende || o.p.dran !== o.ich || !o.p.zieh(m)) return false; this.gezogen(id, o); return true; }
+  gezogen(id, o) { o.ra = -1; if (o.p.ende) this.beendet(o); this.sichern(); o.schick = 1; this.schicke(id, o); this.neu(); }
+  ende(id, o, sieger, art) { if (o.p.ende) return; o.p.ende = { sieger, art }; this.beendet(o); this.sichern(); o.schick = 1; this.schicke(id, o); this.neu(); }
+  // Punkte für das Ergebnis, aber nicht für sofortiges Aufgeben
+  beendet(o) { o.quitt = 0; const e = o.p.ende; if (e.art === 'weg' || e.art === 'fehler' || o.p.n < 8 && (e.art === 'auf' || e.art === 'einig')) return; if (e.sieger === o.ich) this.punkte += this.sieg; else if (e.sieger < 0) this.punkte += this.remisPunkte; }
+  aufgeben(id) { const o = this.partie(id); if (o) this.ende(id, o, o.ich ^ 1, 'auf'); }
+  remis(id) { const o = this.partie(id); if (!o || o.p.ende) return; if (o.ra === o.p.n) { o.rj = o.ra; return this.ende(id, o, -1, 'einig'); } if (o.ro === o.p.n) return; o.ro = o.p.n; this.sichern(); o.schick = 1; this.schicke(id, o); }
+  remisNein(id) { const o = this.partie(id); if (o) o.ra = -1; }
+  loesche(id) { const o = this.partie(id); if (o && o.p.ende) { this.on.delete(id); this.sichern(); } }
+  schicke(id, o) {
+    const n = o.p.n, ab = o.pn < 0 ? n : Math.min(o.pn, n), T = []; let l = 0;   // Solange unbekannt ist, was der Freund schon hat, geht nur die Zahl hinaus
+    for (const t of this.Partie.teile(o.p.text(ab))) { if (T.length >= 120 || (l += t.length) > 1200) break; T.push(t); }
+    const m = { a: 'st', g: o.g, n, ab, z: T.join('') }; if (o.p.ende) { m.e = 1; if (o.p.ende.art === 'auf' && o.p.ende.sieger !== o.ich) m.auf = 1; if (o.quitt) m.q = 1; } if (o.ro >= 0) m.ro = o.ro; if (o.rj >= 0) m.rj = o.rj;
+    if (!this.sende(id, m)) return false; o.schick = o.ack = 0; o.t = Date.now(); return true;
+  }
+
+  // ── Post vom Freund ── Nur bekannte Felder in der erwarteten Form zählen
+  nimm(id, s) {
+    if (!this.idOk(s.g)) return; this.da(); const g = s.g, a = this.aus.get(id), o = this.on.get(id);
+    if (s.a === 'ein') {
+      const v = s.v === undefined ? this.varianten[0] : s.v; if (s.f !== 0 && s.f !== 1 || !this.varianten.includes(v)) return;
+      if (a) return a.g < g ? this.jaDa(id, a) : this.jaDa(id, { g, v, ich: s.f ^ 1 });   // beide haben sich gleichzeitig eingeladen: Damit haben beide zugestimmt, die kleinere Kennung gilt
+      this.einDa(id, { g, f: s.f, v });
+    } else if (s.a === 'zur') this.einWeg(id, g);
+    else if (s.a === 'nein') { if (a && a.g === g) { this.aus.delete(id); hinweis(this.name(id) + ' möchte gerade nicht spielen.'); this.neu(); } }
+    else if (s.a === 'ja') { if (a && a.g === g) this.jaDa(id, a); else if (!o || o.g !== g) this.sende(id, { a: 'weg', g }); }
+    else if (s.a === 'weg') { if (o && o.g === g) { if (!o.p.ende) this.ende(id, o, -1, 'weg'); o.quitt = 1; o.schick = 0; this.sichern(); this.neu(); } }
+    else if (s.a === 'st') this.abgleich(id, s, o, a);
+  }
+  abgleich(id, s, o, a) {
+    const ganz = v => Number.isInteger(v) && v >= 0 && v <= 6000, T = typeof s.z === 'string' ? this.Partie.teile(s.z) : null; if (!ganz(s.n) || !ganz(s.ab) || !T || T.length > 120 || s.ab + T.length > s.n) return;
+    if (!o || o.g !== s.g) { if (a && a.g === s.g) { this.jaDa(id, a); o = this.on.get(id); } else { this.sende(id, { a: 'weg', g: s.g }); return; } }
+    const p = o.p; let neu = 0, falsch = false;
+    for (let i = 0; i < T.length && !falsch; i++) {
+      const n = s.ab + i; if (n < p.n) { if (this.Partie.code(p.m[n]) !== T[i]) falsch = true; continue; } if (n > p.n || p.ende) break;
+      const m = p.dran === o.ich ? undefined : p.finde(T[i]); if (m === undefined) falsch = true; else { p.zieh(m); neu = 1; }
+    }
+    if (falsch) { if (!p.ende) this.ende(id, o, -1, 'fehler'); o.quitt = 1; o.schick = 0; this.sichern(); this.sende(id, { a: 'weg', g: s.g }); return; }
+    o.pn = Math.min(s.n, p.n); let anders = neu;
+    if (neu) { o.ra = -1; if (p.ende) this.beendet(o); }
+    if (!p.ende && s.auf === 1) { p.ende = { sieger: o.ich, art: 'auf' }; this.beendet(o); anders = 1; }
+    if (!p.ende && o.ro >= 0 && s.rj === o.ro && p.n - o.ro <= 1) { p.ende = { sieger: -1, art: 'einig' }; this.beendet(o); anders = 1; }
+    if (!p.ende && s.e === 1 && s.n === p.n) { p.ende = { sieger: -1, art: 'weg' }; anders = 1; }   // drüben vorbei, ohne dass hier ein Grund bekannt ist
+    if (!p.ende && ganz(s.ro) && s.ro === p.n && o.rs !== s.ro) { o.rs = o.ra = s.ro; this.meld(id, 'bietet Remis an'); }
+    if (s.e === 1 && p.ende && !o.quitt) { o.quitt = 1; anders = 1; }
+    if (anders) this.sichern(); if (neu || p.ende && anders) this.meld(id, p.ende ? `und du habt eure ${this.partieWort || 'Partie'} beendet` : 'hat gezogen, du bist dran');
+    if (o.pn < p.n || s.n > p.n && !p.ende || s.e === 1 && s.q !== 1 || p.ende && !o.quitt) { o.schick = 1; if (Date.now() - o.t > 400) this.schicke(id, o); } else if (neu) o.ack = Date.now() + 2500;   // die Quittung wartet kurz, meist reist sie mit dem Antwortzug
+    this.neu();
+  }
+
+  // Zweimal je Sekunde: Leitungen beobachten, Fehlendes nachreichen, alte Einladungen vergessen
+  tick() {
+    this.da(); const jetzt = Date.now();
+    for (const [id, a] of [...this.aus]) if (jetzt - a.t > POST_WARTEN) { this.abbrechen(id); hinweis(`${this.name(id)} hat nicht geantwortet. Vielleicht läuft dort noch eine ältere Fassung ohne ${this.titel}.`); }
+    this.einAlt();
+    for (const [id, o] of this.on) {
+      const c = Freundepost.leitung(id); if (!c) { if (this.leitung.has(id)) { this.leitung.delete(id); o.fort = jetzt; } if (o.fort && jetzt - o.fort > 4000) { o.fort = 0; if (this.offen(id) && !o.p.ende) hinweis('Die Verbindung zu ' + this.name(id) + ' ist weg. Eure Partie ist gespeichert.'); } continue; }
+      if (this.leitung.get(id) !== c) { this.leitung.set(id, c); o.fort = 0; o.pn = -1; if (!(o.p.ende && o.quitt)) o.schick = 1; }
+      if (o.schick || o.ack && jetzt > o.ack || jetzt - o.t > 6000 && (o.p.ende ? !o.quitt : o.pn < o.p.n)) this.schicke(id, o);
+    }
+  }
+}
+
+// ── Tisch mit Gastgeber, 2 bis 4 Plätze, verdeckte Karten ──
+// Nur der Gastgeber hält den ganzen Stand. Jeder Gast bekommt allein seine eigene Sicht (regeln.sicht) und schickt Wünsche zurück, die der Gastgeber prüft. Gäste sind Freunde des Gastgebers, nicht unbedingt untereinander:
+// Sie erfahren voneinander nur die Platznummer. Geht eine Nachricht verloren, kommt der neueste Stand noch einmal; ein Wunsch gilt nur für den Stand, auf den er sich bezieht, und nur einmal.
+const TISCH_GROSS = 1800, TISCH_WUNSCH = 300;
+class TischPost extends Post {
+  constructor(o) { super({ min: 2, max: 4, tisch: null, gast: new Map(), ...o }); }
+  static mische(L) { for (let i = L.length - 1; i > 0; i--) { const g = 4294967296 - 4294967296 % (i + 1); let z; do z = crypto.getRandomValues(new Uint32Array(1))[0]; while (z >= g); const j = z % (i + 1);[L[i], L[j]] = [L[j], L[i]]; } return L; }
+  laden() {
+    this.geladen = true; const j = this.gespeichert(), alt = this.tisch; this.tisch = null; this.gast = new Map(); if (!j) return; const t = j.tisch;
+    if (t && this.idOk(t.g) && Array.isArray(t.gaeste) && t.z) this.tisch = { ...t, gaeste: t.gaeste.map((q, i) => ({ ...q, ra: -1, t: 0, tr: -1, ...(alt && alt.g === t.g && alt.gaeste[i] ? { ra: alt.gaeste[i].ra } : {}) })) };
+    for (const [id, q] of Object.entries(j.gast && typeof j.gast === 'object' ? j.gast : {})) if (q && this.idOk(q.g)) this.gast.set(id, { ...q, t: 0, ack: 1 });
+  }
+  sichern() { const t = this.tisch; this.merken({ tisch: t && t.z ? { ...t, gaeste: t.gaeste.map(({ id, st, q }) => ({ id, st, q })) } : null, gast: Object.fromEntries([...this.gast].map(([id, q]) => [id, { g: q.g, p: q.p, n: q.n, r: q.r, w: q.w, i: q.i, tu: q.tu, zu: q.zu, v: q.v }])) }); }
+  partie() { return null; }
+  einText(id) { const e = this.ein.get(id), o = this.da().gast.get(id); return `${this.name(id)} lädt dich an einen Tisch ein: ${this.titel}, bis zu ${e ? e.n : this.max} Spieler.` + (o && !o.zu ? ' Euren laufenden Tisch verlässt du damit.' : ''); }
+  zurText(id) { return `${this.titel}: Am Tisch von ${this.name(id)} geht es los.`; }
+
+  // ── Gastgeber ── Platz 0. oeffne lädt ein, starte verteilt
+  einladen(ids, v = this.varianten[0]) {
+    this.da(); if (this.tisch) this.schliesse(); const g = this.neueId(), n = Math.min(this.max, ids.length + 1), gaeste = []; for (const id of [...new Set(ids)].slice(0, this.max - 1)) if (this.sende(id, { a: 'ein', g, n, v: v || undefined })) gaeste.push({ id, st: 'ein', q: 0, ra: -1, tr: -1, t: Date.now() });
+    if (!gaeste.length) { hinweis('Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'); return false; } this.tisch = { g, v, gaeste, z: null, r: 0 }; this.neu(); return true;
+  }
+  get bereit() { const t = this.tisch; return !!t && !t.z && t.gaeste.filter(q => q.st === 'ja').length + 1 >= this.min; }
+  starte() {
+    if (!this.bereit) return false; const t = this.tisch; for (const q of t.gaeste) if (q.st === 'ein') this.sende(q.id, { a: 'zur', g: t.g }); t.gaeste = t.gaeste.filter(q => q.st === 'ja'); t.z = this.regeln.neu(t.gaeste.length + 1, t.v); t.r = 1; this.sichern(); this.tick(); this.neu(); return true;
+  }
+  // Der Wunsch eines Platzes, auch der eigene (0) oder der eines Computerspielers. Geprüft wird an einer Kopie, damit ein Fehler nichts halb verändert.
+  spiele(platz, d) { const t = this.tisch; if (!t || !t.z || this.regeln.fertig(t.z)) return false; const z = structuredClone(t.z); let ok = false; try { ok = this.regeln.zug(z, platz, d) === true; } catch { } if (ok) { t.z = z; this.weiter(); } return ok; }
+  aendere(f) { const t = this.tisch; if (!t || !t.z) return; f(t.z); this.weiter(); }   // was der Gastgeber selbst auslöst: neue Runde, Zeit um
+  weiter() { this.tisch.r++; this.sichern(); this.neu(); }
+  dabei(platz) { const q = platz && this.tisch && this.tisch.gaeste[platz - 1]; return platz === 0 ? 'ja' : !q ? '' : q.st === 'raus' ? 'raus' : Freundepost.leitung(q.id) ? 'ja' : 'fort'; }
+  schliesse() { const t = this.tisch; if (!t) return; for (const q of t.gaeste) if (q.st !== 'raus' && q.st !== 'nein') this.sende(q.id, { a: q.st === 'ein' ? 'zur' : 'weg', g: t.g }); this.tisch = null; this.sichern(); this.neu(); }
+  gastWeg(q) { q.st = 'raus'; const t = this.tisch, i = t.gaeste.indexOf(q) + 1; hinweis(`${this.titel}: ${this.name(q.id)} hat den Tisch verlassen.`); if (t.z) { if (this.regeln.raus) this.regeln.raus(t.z, i); this.weiter(); } else this.neu(); }
+
+  // ── Gast ──
+  annehmen(id) {
+    const e = this.ein.get(id); if (!e) return false; if (!this.sende(id, { a: 'ja', g: e.g })) { hinweis('Die Verbindung ist gerade weg. Versuch es gleich noch einmal.'); return false; }
+    this.da(); this.ein.delete(id); this.gast.set(id, { g: e.g, v: e.v, n: e.n, p: 0, r: 0, w: null, i: 0, tu: null, zu: 0, t: Date.now() }); this.sichern(); this.neu(); return true;
+  }
+  wunsch(id, d) { const o = this.da().gast.get(id); if (!o || o.zu || !o.w || o.tu || JSON.stringify(d).length > TISCH_WUNSCH) return false; o.tu = { i: ++o.i, r: o.r, d }; o.t = 0; this.sichern(); this.gastSende(id, o); return true; }
+  verlasse(id) { const o = this.da().gast.get(id); if (!o) return; if (!o.zu) this.sende(id, { a: 'raus', g: o.g }); this.gast.delete(id); this.zur.delete(id); this.sichern(); this.neu(); }
+  gastSende(id, o) { if (this.sende(id, o.tu ? { a: 'tu', g: o.g, ...o.tu } : { a: 'ok', g: o.g, r: o.r })) { o.t = Date.now(); o.ack = 0; return true; } return false; }
+
+  nimm(id, s) {
+    if (!this.idOk(s.g)) return; this.da(); const g = s.g, t = this.tisch && this.tisch.g === g ? this.tisch : null, q = t && t.gaeste.find(x => x.id === id), o = this.gast.get(id), ganz = v => Number.isInteger(v) && v >= 0 && v < 1e7;
+    if (s.a === 'ein') { const v = s.v === undefined ? this.varianten[0] : s.v; if (ganz(s.n) && s.n >= this.min && s.n <= this.max && this.varianten.includes(v)) this.einDa(id, { g, n: s.n, v }); return; }
+    if (s.a === 'zur') { if (!this.einWeg(id, g) && o && o.g === g && !o.w) { this.gast.delete(id); this.sichern(); hinweis(`${this.titel}: Der Tisch von ${this.name(id)} kam nicht zustande.`); this.neu(); } return; }
+    if (s.a === 'weg') { if (o && o.g === g && !o.zu) { o.zu = 1; o.tu = null; this.sichern(); this.meld(id, 'hat den Tisch geschlossen'); this.neu(); } return; }
+    if (s.a === 'bl') {
+      if (!o || o.g !== g) { this.sende(id, { a: 'raus', g }); return; } if (o.zu || !ganz(s.r) || s.r < o.r || !ganz(s.q) || !ganz(s.n) || s.n < this.min || s.n > this.max || !ganz(s.p) || s.p < 1 || s.p >= s.n || o.w && (s.p !== o.p || s.n !== o.n) || JSON.stringify(s.w).length > TISCH_GROSS) return;
+      const w = this.regeln.sichtOk(s.w, s.p, s.n); if (!w) return; const erst = !o.w; Object.assign(o, { p: s.p, n: s.n, r: s.r, w }); if (o.tu && s.q >= o.tu.i) o.tu = null; if (!o.ack) o.ack = Date.now() + 4000; this.sichern(); if (erst) this.meld(id, '', true); this.neu(); return;
+    }
+    // Ab hier Post an den Gastgeber
+    if (!q || q.st === 'raus' || q.st === 'nein') { if (s.a === 'ja' || s.a === 'ok' || s.a === 'tu') this.sende(id, { a: 'weg', g }); return; }
+    if (s.a === 'nein') { if (q.st === 'ein') { q.st = 'nein'; hinweis(this.name(id) + ' möchte gerade nicht spielen.'); this.neu(); } return; }
+    if (s.a === 'raus') return this.gastWeg(q);
+    if ((s.a === 'ja' || s.a === 'ok') && q.st === 'ein') { q.st = 'ja'; this.neu(); return; }
+    if (!t.z || !ganz(s.r)) return;
+    if (s.a === 'ok') q.ra = Math.min(s.r, t.r);
+    else if (s.a === 'tu' && ganz(s.i)) { if (s.i > q.q) { q.q = s.i; const d = s.d; if (s.r !== t.r || d === undefined || JSON.stringify(d).length > TISCH_WUNSCH || !this.spiele(t.gaeste.indexOf(q) + 1, d)) { q.ra = q.tr = -1; this.sichern(); } } else q.ra = q.tr = -1; }
+  }
+  tick() {
+    this.da(); const n = Date.now(), t = this.tisch; this.einAlt();
+    if (t) t.gaeste.forEach((q, i) => {
+      if (q.st === 'ein' && n - q.t > POST_WARTEN) { q.st = 'nein'; this.sende(q.id, { a: 'zur', g: t.g }); hinweis(this.name(q.id) + ' hat nicht geantwortet.'); this.neu(); }
+      if (q.st !== 'ja' || !t.z) return; const c = Freundepost.leitung(q.id); if (!c) return; if (this.leitung.get(q.id) !== c) { this.leitung.set(q.id, c); q.ra = q.tr = -1; }
+      // Nur der neueste Stand zählt. Bei viel Betrieb werden Zwischenstände übersprungen, damit die Rate reicht.
+      if (q.ra < t.r && n - q.t > (q.tr === t.r ? 9000 : (c.pl || []).length > 10 ? 3000 : 250) && this.sende(q.id, { a: 'bl', g: t.g, r: t.r, p: i + 1, n: t.gaeste.length + 1, q: q.q, w: this.regeln.sicht(t.z, i + 1) })) { q.t = n; q.tr = t.r; }
+    });
+    for (const [id, o] of this.gast) { const c = Freundepost.leitung(id); if (!c || o.zu) continue; if (this.leitung.get('g' + id) !== c) { this.leitung.set('g' + id, c); o.t = 0; o.ack = 1; } if (o.ack && n > o.ack || o.tu && n - o.t > 9000) this.gastSende(id, o); }
+  }
+}
+
+// ───────────────────────── Gemeinsame Anzeige für Brettspiele zu zweit: Menü, Seitentafel, Computer, Online-Liste ─────────────────────────
+// Ein Spiel erbt davon und ergänzt Brett, Eingabe und Computergegner. Was es liefern muss, steht in PARTIE.md.
+const BRETT_SCHRIFT = 'Bahnschrift, "Segoe UI", sans-serif';
+class Brettspiel {
+  // ── Vom Spiel zu ergänzen ──
+  get post() { throw Error('post fehlt'); }   // sein ZugPost
+  get stufen() { return []; }   // { name, punkte, … } für den Computergegner
+  get farben() { return ['Weiß', 'Schwarz']; }
+  get demoStufe() { return this.stufen[0]; }
+  get id() { return this.post.id; }
+  neuePartie(text = '', v = this.post.varianten[0]) { return new this.post.Partie(text, v); }
+  denkerFuer() { return null; }   // { rechne(ms) → fertig?, best }
+  gezogen() { }   // ein Zug ist dazugekommen: Ton, this.anim = { t: 0, … }
+  tippe() { }   // Feld angetippt (aus feldBei)
+  feldBei() { return -1; }
+  brettMalen() { }
+  zeichen() { }   // (g, seite, x, y, größe) kleines Bild der Seite
+  beute() { }   // (g, seite, x, y, breite) zweite Zeile der Spielertafel
+  menueKopf() { }   // (g, mitte)
+  warnung() { return ''; }
+  extraKnoepfe() { return []; }   // höchstens zwei, etwa [['Passen', f]]
+  variantenName(v) { return this.post.vName(v); }
+  variantenHinweis() { return ''; }   // ein Satz zur gewählten Variante
+
+  vText(v) { return this.post.varianten.length > 1 && v ? ' · ' + this.variantenName(v) : ''; }
+  variantenZeile(g, x, y, w, h) { const V = this.post.varianten, b = (w - (V.length - 1) * 10) / V.length; V.forEach((v, i) => this.knopf(g, x + i * (b + 10), y, b, h, this.variantenName(v), () => { this.variante = v; }, { an: this.variante === v, gr: this.quer ? 18 : 22 })); }
+
+  constructor(env) {
+    this.env = env; this.fx = new Effekte(); this.over = false; this.t = 0; this.k = []; this.maus = null; this.freund = ''; this.wahl = -1; this.zeiger = -1; this.um = null; this.anim = null; this.seiteNr = 0; this.farbe = 2; this.stufe = 2; this.gedreht = false; this.schirm = 'menue'; this.score = 0; this.variante = this.post.varianten[0]; this.masse();
+    if (env.demo) { this.art = 'demo'; this.beginne(this.neuePartie()); return; }
+    this.post.da(); this.score = this.post.gezeigt; const st = Store.d.stand[this.id], id = this.post.oeffne; this.post.oeffne = '';
+    if (Number.isInteger(Store.d[this.id + 'Stufe']) && this.stufen[Store.d[this.id + 'Stufe']]) this.stufe = Store.d[this.id + 'Stufe'];
+    if (id && this.post.partie(id)) return this.onlineAuf(id);
+    if (st && typeof st === 'object') try {
+      if (st.art === 'online' && this.post.partie(st.id)) return this.onlineAuf(st.id);
+      if (st.art === 'cpu' || st.art === 'zwei') { const p = this.neuePartie(st.z, st.v); if (!p.ende) { this.variante = p.v || this.variante; this.art = st.art; this.ich = st.ich ? 1 : 0; if (this.stufen[st.stufe]) this.stufe = st.stufe; this.gedreht = !!st.gedreht; this.beginne(p); } }
+    } catch { }
+  }
+  masse() {
+    if (this.env.demo) { this.W = this.H = 720; this.quer = true; this.bx = this.by = 40; return; }
+    const f = $('#feld'), r = f ? f.getBoundingClientRect() : { width: 2, height: 1 }; this.quer = r.width > r.height * 1.05; [this.W, this.H] = this.quer ? [1120, 720] : [720, 1130]; this.bx = this.by = 40;
+  }
+  beginne(p) { this.p = p; this.schirm = 'partie'; this.n = p.n; this.wahl = -1; this.um = null; this.anim = null; this.denker = null; this.warte = .5; this.fertig = !!p.ende; this.sicher = 0; }
+  onlineAuf(id) { const o = this.post.partie(id); if (!o) return; this.freund = id; this.art = 'online'; this.ich = o.ich; this.gedreht = !!o.ich; this.beginne(o.p); this.speichern(); }
+  start(art) {
+    this.freund = ''; this.art = art; if (art === 'cpu') { this.ich = this.farbe === 2 ? rnd(2) : this.farbe; Store.d[this.id + 'Stufe'] = this.stufe; this.gedreht = !!this.ich; } else this.gedreht = false; this.beginne(this.neuePartie('', this.variante)); this.speichern();
+  }
+  menue() { if (this.art !== 'online' && this.p && this.p.ende) delete Store.d.stand[this.id]; this.schirm = 'menue'; this.freund = ''; this.p = null; this.denker = null; }
+  get computer() { return this.p && !this.p.ende && (this.art === 'demo' || this.art === 'cpu' && this.p.dran !== this.ich); }
+  get darf() { const p = this.p; return !!p && this.schirm === 'partie' && !p.ende && (this.art === 'zwei' || (this.art === 'cpu' || this.art === 'online') && p.dran === this.ich); }
+  update(dt) {
+    this.t += dt; this.fx.step(dt); this.masse(); if (this.anim && (this.anim.t += dt * (this.anim.tempo || 5)) >= 1) this.anim = null; if (this.sicher > 0) this.sicher -= dt;
+    if (!this.env.demo && this.post.punkte !== this.score) { this.score = this.post.gezeigt = this.post.punkte; this.post.sichern(); }
+    if (this.schirm !== 'partie') return;
+    if (this.art === 'online') { const o = this.post.partie(this.freund); if (!o) return this.menue(); if (o.p !== this.p) { this.ich = o.ich; this.gedreht = !!o.ich; this.beginne(o.p); } }
+    const p = this.p; if (p.n > this.n) this.gezogen(); this.n = p.n;
+    if (p.ende && !this.fertig) this.schluss();
+    if (this.env.demo && !p.ende && p.n > 180) this.over = true;
+    if (this.env.demo && p.ende && (this.pause = (this.pause || 0) + dt) > 3) this.over = true;
+    if (!this.computer || this.anim) return; this.warte -= dt;
+    if (!this.denker) this.denker = this.denkerFuer(p, this.env.demo ? this.demoStufe : this.stufen[this.stufe]);
+    if (this.denker.rechne(this.env.demo ? 3 : 8) && this.warte <= 0) { const m = this.denker.best; this.denker = null; this.warte = this.env.demo ? .7 : .45; p.zieh(m); this.speichern(); }
+  }
+  schluss() {
+    this.fertig = true; if (this.env.demo) return; const e = this.p.ende; if (this.art === 'cpu') { if (e.sieger === this.ich) this.post.punkte += this.stufen[this.stufe].punkte; else if (e.sieger < 0) this.post.punkte += this.stufen[this.stufe].punkte / 4 | 0; this.post.sichern(); }
+    if (this.art !== 'online') delete Store.d.stand[this.id]; Store.save(); const gut = this.art === 'zwei' ? e.sieger >= 0 : e.sieger === this.ich; if (gut) { Ton.bonus(); for (let i = 0; i < 5; i++) this.fx.funken(120 + i * 120, 200, stufenFarbe(i * 2), 16, 260); } else Ton.ende();
+  }
+  speichern() {
+    if (this.env.demo) return; if (this.schirm === 'partie' && this.p) { if (this.art === 'online') Store.d.stand[this.id] = { art: 'online', id: this.freund }; else if (this.p.ende) delete Store.d.stand[this.id]; else Store.d.stand[this.id] = { art: this.art, ich: this.ich, stufe: this.stufe, gedreht: this.gedreht, z: this.p.text(), v: this.p.v || undefined }; } Store.save();
+  }
+  zeig(x, y) { this.maus = [x, y]; }
+  klick(x, y) {
+    if (this.env.demo) return; const k = this.k.findLast(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (k) { if (!k.aus) { Ton.klick(); k.f(); } return; }
+    if (this.um) { this.um = null; return; } if (this.schirm === 'partie') { const q = this.feldBei(x, y); if (q >= 0) this.tippe(q); }
+  }
+  zurueck() { if (this.schirm !== 'partie' || this.art === 'online' || !this.p.n || this.p.ende && this.art === 'cpu') return; const p = this.p; this.denker = null; this.um = null; this.wahl = -1; this.anim = null; p.zurueck(); if (this.art === 'cpu') while (p.n && p.dran !== this.ich) p.zurueck(); this.n = p.n; this.fertig = false; this.warte = .5; this.speichern(); }
+  aufgeben() { if (this.sicher <= 0) { this.sicher = 3; return; } this.sicher = 0; if (this.art === 'online') this.post.aufgeben(this.freund); else { this.denker = null; this.p.ende = { sieger: (this.art === 'cpu' ? this.ich : this.p.dran) ^ 1, art: 'auf' }; } }
+  schrift(g, gr, farbe = '#eef1f8', ort = 'left', dick = 700) { g.font = `${dick} ${gr}px ${BRETT_SCHRIFT}`; g.fillStyle = farbe; g.textAlign = ort; g.textBaseline = 'middle'; }
+  passt(g, t, w) { if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+  absatz(g, t, x, y, w, zh) { let z = ''; for (const wort of t.split(' ')) { if (z && g.measureText(z + ' ' + wort).width > w) { g.fillText(z, x, y); y += zh; z = wort; } else z = z ? z + ' ' + wort : wort; } g.fillText(z, x, y); return y + zh; }
+  knopf(g, x, y, w, h, text, f, o = {}) {
+    const auf = !o.aus && this.maus && this.maus[0] >= x && this.maus[0] <= x + w && this.maus[1] >= y && this.maus[1] <= y + h; g.globalAlpha = o.aus ? .4 : 1; if (o.haupt) { const v = g.createLinearGradient(x, 0, x + w, 0); v.addColorStop(0, '#8b6cff'); v.addColorStop(1, '#6d8bff'); g.fillStyle = v; } else g.fillStyle = o.an ? '#2f2858' : '#1b2133';
+    g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.lineWidth = 2; g.strokeStyle = o.an || auf ? '#8b6cff' : '#2b3450'; g.stroke(); this.schrift(g, o.gr || 20, '#fff', 'center'); g.fillText(this.passt(g, text, w - 14), x + w / 2, y + h / 2 + 1); g.globalAlpha = 1; this.k.push({ x, y, w, h, f, aus: o.aus });
+  }
+  draw(g) {
+    this.k = []; if (this.schirm === 'partie' && this.p) { this.brettMalen(g); if (!this.env.demo) this.tafel(g); } else if (this.schirm === 'online') this.onlineMalen(g); else this.menueMalen(g);
+    this.fx.draw(g);
+  }
+  wer(s) { return this.art === 'zwei' ? this.farben[s] : s === this.ich ? 'Du' : this.art === 'cpu' ? `Computer (${this.stufen[this.stufe].name})` : this.post.name(this.freund); }
+  lageText() {
+    const p = this.p, e = p.ende; if (e) return [e.sieger < 0 ? ['weg', 'fehler'].includes(e.art) ? 'Ohne Wertung' : 'Remis' : this.art === 'zwei' ? `${this.farben[e.sieger]} gewinnt` : e.sieger === this.ich ? 'Gewonnen!' : 'Verloren', this.post.enden[e.art]];
+    const sch = this.warnung(); if (this.art === 'zwei') return [`${this.farben[p.dran]} ist am Zug`, sch]; if (p.dran === this.ich) return ['Du bist am Zug', sch]; return [this.art === 'cpu' ? 'Computer denkt nach' : `${this.post.name(this.freund)} ist am Zug`, sch];
+  }
+  tafel(g) {
+    const Q = this.quer, x = Q ? 744 : 24, w = Q ? 360 : 672, p = this.p, oben = this.gedreht ? 0 : 1, o = this.art === 'online' ? this.post.partie(this.freund) : null, da = o && Freundepost.leitung(this.freund);
+    const zeile = (s, y, lx, lw) => {
+      g.fillStyle = p.dran === s && !p.ende ? '#2a2350' : '#151a27'; g.beginPath(); g.roundRect(lx, y, lw, 66, 12); g.fill(); if (p.dran === s && !p.ende) { g.strokeStyle = '#8b6cff'; g.lineWidth = 2; g.stroke(); }
+      this.zeichen(g, s, lx + 30, y + 33, 48); this.schrift(g, 20); g.fillText(this.passt(g, this.wer(s), lw - 80), lx + 60, y + 21); if (o && s !== this.ich) { g.beginPath(); g.arc(lx + lw - 16, y + 18, 6, 0, 6.283); g.fillStyle = da ? '#4ade80' : '#3a4460'; g.fill(); }
+      this.beute(g, s, lx, y, lw);
+    };
+    let y; if (Q) { zeile(oben, 20, x, w); zeile(oben ^ 1, 634, x, w); y = 116; } else { zeile(oben, 734, x, 330); zeile(oben ^ 1, 734, x + 342, 330); y = 834; }
+    const [t1, t2] = this.lageText(); this.schrift(g, 28, p.ende ? '#ffd666' : '#fff', 'left', 800); g.fillText(this.passt(g, t1, w), x, y); y += 32; this.schrift(g, 18, p.ende ? '#9aa3b8' : '#ff8a8a'); if (t2) g.fillText(this.passt(g, t2, w), x, y); y += 26;
+    if (o && !da && !p.ende) { this.schrift(g, 16, '#ffb35c', 'left', 600); this.absatz(g, `Keine Verbindung zu ${this.post.name(this.freund)}. Die Partie ist gespeichert und geht weiter, sobald ihr beide 100 Games offen habt.`, x, y, w, 20); }
+    else if (o && !p.ende && o.ra === p.n) { this.schrift(g, 18, '#22d3ee'); g.fillText(this.passt(g, `${this.post.name(this.freund)} bietet Remis an`, w), x, y); }
+    else if (o && !p.ende && o.ro === p.n) { this.schrift(g, 17, '#9aa3b8'); g.fillText('Dein Remisangebot ist verschickt', x, y); }
+    if (Q) {   // Zugliste
+      const h = 230, ly = 246, Z = Math.ceil(p.n / 2), zz = 8, ab = Math.max(0, Z - zz); g.fillStyle = '#10141f'; g.beginPath(); g.roundRect(x, ly, w, h, 12); g.fill(); for (let i = ab; i < Z; i++) { const zy = ly + 23 + (i - ab) * 26.5; this.schrift(g, 17, '#6b7590', 'right'); g.fillText(i + 1 + '.', x + 44, zy); [0, 1].forEach(s => { const n = i * 2 + s, t = p.san[n]; if (t) { this.schrift(g, 19, n === p.n - 1 ? '#ffd666' : '#eef1f8'); g.fillText(this.passt(g, t, 134), x + 62 + s * 140, zy); } }); } if (!p.n) { this.schrift(g, 17, '#6b7590', 'center'); g.fillText('Noch keine Züge', x + w / 2, ly + h / 2); }
+    }
+    const K = [], sicher = this.sicher > 0; if (p.ende) { if (o) { const aus = this.post.aus.has(this.freund), ein = this.post.ein.has(this.freund); K.push([ein ? 'Revanche annehmen' : aus ? 'Einladung läuft …' : 'Revanche', () => this.post.einladen(this.freund, this.ich ^ 1, this.p.v), { haupt: 1, aus: !da || aus }], ['Andere Partie', () => { this.menue(); this.schirm = 'online'; }]); } else K.push(['Neue Partie', () => { if (this.art === 'cpu') this.farbe = this.ich ^ 1; this.start(this.art); }, { haupt: 1 }], ['Andere Spielart', () => { this.menue(); }]); }
+    else if (o && o.ra === p.n) K.push(['Remis annehmen', () => this.post.remis(this.freund), { haupt: 1 }], ['Weiterspielen', () => this.post.remisNein(this.freund)]);
+    else { if (o) K.push(['Remis anbieten', () => this.post.remis(this.freund), { aus: o.ro === p.n || p.n < 2 || !da }]); else K.push(['Zug zurück', () => this.zurueck(), { aus: !p.n }]); K.push([sicher ? 'Wirklich aufgeben?' : 'Aufgeben', () => this.aufgeben(), { an: sicher }]); }
+    K.push(...this.extraKnoepfe(), ['Brett drehen', () => { this.gedreht = !this.gedreht; }], [`${this.post.titel}-Menü`, () => { this.speichern(); this.menue(); }]);
+    const kw = Q ? 175 : 331, voll = K.length > 4, kh = Q ? voll ? 38 : 58 : voll ? 50 : 76, ky = Q ? 494 : 946; K.forEach(([t, f, opt], i) => this.knopf(g, x + (i % 2) * (kw + 10), ky + (i >> 1) * (kh + 10), kw, kh, t, f, { gr: Q ? 18 : 25, ...opt }));
+  }
+  grund(g) { g.save(); g.fillStyle = '#121624'; g.beginPath(); g.roundRect(0, 0, this.W, this.H, 20); g.fill(); g.restore(); }
+  menueMalen(g) {
+    this.grund(g); const Q = this.quer, W = this.W, m = W / 2; this.menueKopf(g, m); this.schrift(g, 40, '#fff', 'center', 800); g.fillText(this.post.titel, m, 158);
+    const V = this.post.varianten.length > 1; let y = 196; const st = Store.d.stand[this.id]; if (st && st.art !== 'online') { this.knopf(g, Q && V ? 40 : m - 200, y, 400, Q ? 56 : 74, 'Angefangene Partie fortsetzen', () => { try { const p = this.neuePartie(st.z, st.v); this.variante = p.v || this.variante; this.art = st.art; this.ich = st.ich ? 1 : 0; this.stufe = this.stufen[st.stufe] ? st.stufe : 2; this.gedreht = !!st.gedreht; this.beginne(p); } catch { delete Store.d.stand[this.id]; } }, { haupt: 1, gr: Q ? 20 : 25 }); } const da = st && st.art !== 'online'; if (V && Q) { this.variantenZeile(g, da ? 460 : 240, y, da ? 620 : 640, 56); y += 74; } else y += da ? Q ? 74 : 98 : Q ? 34 : 49; if (V && !Q) { this.variantenZeile(g, 30, y, 660, 66); y += 82; }
+    const kasten = (x, y, w, h, t, u) => { g.fillStyle = '#171d2e'; g.beginPath(); g.roundRect(x, y, w, h, 16); g.fill(); this.schrift(g, 27, '#fff', 'left', 800); g.fillText(t, x + 22, y + 32); this.schrift(g, 17, '#9aa3b8', 'left', 500); this.absatz(g, u, x + 22, y + 64, w - 44, 21); }, kh = Q ? 48 : 66, gr = Q ? 18 : 24;
+    const cx = Q ? 40 : 30, cw = Q ? 620 : 660, ch = Q ? 410 : 432; kasten(cx, y, cw, ch, 'Gegen den Computer', V ? this.variantenHinweis() + '.' : 'Fünf Stufen. Je stärker der Gegner, desto mehr Punkte bringt ein Sieg.'); const lw = (cw - 44 - 20) / 3;
+    this.stufen.forEach((s, i) => this.knopf(g, cx + 22 + (i % 3) * (lw + 10), y + 92 + (i / 3 | 0) * (kh + 10), lw, kh, s.name, () => { this.stufe = i; }, { an: this.stufe === i, gr })); this.schrift(g, 16, '#ffd666', 'center', 600); g.fillText(`Sieg: ${this.stufen[this.stufe].punkte} Punkte`, cx + 22 + 2 * (lw + 10) + lw / 2, y + 92 + kh + 10 + kh / 2);
+    const fy = y + 92 + 2 * (kh + 10) + 8; [...this.farben, 'Zufall'].forEach((t, i) => this.knopf(g, cx + 22 + i * (lw + 10), fy, lw, kh, t, () => { this.farbe = i; }, { an: this.farbe === i, gr })); this.knopf(g, cx + 22, y + ch - (Q ? 80 : 72), cw - 44, Q ? 60 : 62, 'Spielen', () => this.start('cpu'), { haupt: 1, gr: 25 });
+    const n = [...this.post.on.values()].filter(o => !o.p.ende && o.p.dran === o.ich).length, zx = Q ? 680 : 30, zw = Q ? 400 : 325, zh = Q ? 197 : 222, zy = Q ? y : y + ch + 16, ox = Q ? zx : 365, oy = Q ? y + zh + 16 : zy;
+    kasten(zx, zy, zw, zh, 'Zu zweit hier', 'Ihr zieht abwechselnd an diesem Gerät.'); this.knopf(g, zx + 22, zy + zh - kh - 26, zw - 44, kh + 6, 'Spielen', () => this.start('zwei'), { haupt: 1, gr });
+    kasten(ox, oy, zw, zh, 'Online', n ? `Du bist in ${n === 1 ? 'einer Partie' : n + ' Partien'} am Zug.` : 'Lade jemanden aus deiner Freundesliste ein.'); this.knopf(g, ox + 22, oy + zh - kh - 26, zw - 44, kh + 6, 'Mit Freund spielen', () => { this.schirm = 'online'; this.seiteNr = 0; }, { haupt: 1, gr });
+  }
+  onlineMalen(g) {
+    this.grund(g); const Q = this.quer, W = this.W, x = Q ? 120 : 30, w = W - 2 * x, gr = Q ? 18 : 23, h = Q ? 72 : 92; this.schrift(g, 36, '#fff', 'left', 800); g.fillText(this.passt(g, 'Online mit Freunden' + this.vText(this.variante), w - 150), x, 52); this.knopf(g, x + w - 130, 28, 130, Q ? 48 : 62, 'Zurück', () => { this.schirm = 'menue'; }, { gr });
+    const z = Freunde.zahlen(), auf = () => { fenster('freunde'); Freunde.zeigen(); }, L = Freunde.liste(); let y = 116;
+    if (!z.an || !L.length) { this.schrift(g, 21, '#9aa3b8', 'left', 500); y = this.absatz(g, z.an ? 'Du hast noch keine bestätigten Freunde. Schick jemandem eine Einladung und nimm seine Anfrage an.' : 'Für Online-Partien brauchst du die gemeinsame Freundesliste. Sie ist gerade ausgeschaltet.', x, y + 10, w, 28); this.knopf(g, x, y + 10, 300, h - 12, 'Freunde öffnen', auf, { haupt: 1, gr }); return; }
+    this.schrift(g, 20, '#9aa3b8', 'left', 500); g.fillText('Du spielst', x, y + 24); [...this.farben, 'Zufall'].forEach((t, i) => this.knopf(g, x + 110 + i * 135, y, 125, Q ? 48 : 60, t, () => { this.farbe = i; }, { an: this.farbe === i, gr })); y += Q ? 66 : 80;
+    if (Freunde.FR.stand === 'doppelt') { this.schrift(g, 18, '#ffb35c', 'left', 600); y = this.absatz(g, 'Deine Freundesliste läuft gerade in einem anderen Fenster, zum Beispiel in Edge Runner. Schließ es, dann geht es hier weiter.', x, y + 8, w, 24) + 6; }
+    const P = this.post, R = L.map(f => { const o = P.partie(f.id), c = Freundepost.leitung(f.id); return { f, o, c, r: P.ein.has(f.id) ? 0 : o && !o.p.ende ? 1 : c ? 2 : f.online ? 3 : 4 }; }).sort((a, b) => a.r - b.r), je = Q ? 6 : 8, seiten = Math.ceil(R.length / je); this.seiteNr = Math.min(this.seiteNr, seiten - 1);
+    for (const { f, o, c } of R.slice(this.seiteNr * je, this.seiteNr * je + je)) {
+      const ein = P.ein.has(f.id), aus = P.aus.has(f.id), lauf = o && !o.p.ende, kw = Q ? 180 : 185, ky = y + 10, kh = h - 28; g.fillStyle = ein ? '#2a2350' : '#171d2e'; g.beginPath(); g.roundRect(x, y, w, h - 8, 14); g.fill(); g.beginPath(); g.arc(x + 22, y + h * .3, 7, 0, 6.283); g.fillStyle = f.online ? '#4ade80' : '#3a4460'; g.fill();
+      const tw = w - (ein ? 2 : 1) * (kw + 10) - 56; this.schrift(g, Q ? 22 : 25); g.fillText(this.passt(g, f.name, tw), x + 40, y + h * .3); this.schrift(g, Q ? 16 : 19, '#9aa3b8', 'left', 500); g.fillText(this.passt(g, ein ? 'lädt dich zu einer Partie ein' + this.vText(P.ein.get(f.id).v) : lauf ? (o.p.dran === o.ich ? 'Du bist am Zug' : 'Dein Freund ist am Zug') + `, Zug ${(o.p.n >> 1) + 1}` + this.vText(o.p.v) : aus ? 'Warte auf Antwort' : c ? 'Bereit zum Spielen' : f.online ? 'Online, aber nicht in 100 Games' : 'Offline', tw), x + 40, y + h * .62);
+      const kx = x + w - kw - 12; if (ein) { this.knopf(g, kx, ky, kw, kh, 'Annehmen', () => { if (P.annehmen(f.id)) this.onlineAuf(f.id); }, { haupt: 1, gr }); this.knopf(g, kx - kw - 10, ky, kw, kh, 'Ablehnen', () => P.ablehnen(f.id), { gr }); }
+      else if (lauf) this.knopf(g, kx, ky, kw, kh, 'Weiterspielen', () => this.onlineAuf(f.id), { haupt: 1, gr }); else if (aus) this.knopf(g, kx, ky, kw, kh, 'Abbrechen', () => P.abbrechen(f.id), { gr }); else this.knopf(g, kx, ky, kw, kh, 'Einladen', () => P.einladen(f.id, this.farbe === 2 ? rnd(2) : this.farbe, this.variante), { haupt: 1, gr, aus: !c }); y += h;
+    }
+    if (seiten > 1) this.knopf(g, x, y + 6, 220, h - 20, `Weitere (${this.seiteNr + 1}/${seiten})`, () => { this.seiteNr = (this.seiteNr + 1) % seiten; }, { gr }); this.knopf(g, x + w - 220, y + 6, 220, h - 20, 'Freunde verwalten', auf, { gr });
+  }
 }
 
 // ───────────────────────── Zahlenschmiede: Kacheln schieben und verschmelzen ─────────────────────────
@@ -840,6 +1182,223 @@ class Schaumschlacht {
     this.fx.draw(g);
     g.restore();
   }
+}
+
+// ───────────────────────── Dame: gegen den Computer, zu zweit am Gerät oder online mit einem Freund ─────────────────────────
+// Aufbau: DameBrett (Regeln), DamePartie (Verlauf und Ergebnis), DameDenker (Computergegner), DamePost (online, siehe 05-partie.js), Dame (Brett und Eingabe, Rest in 06-brettspiel.js)
+// Steine: 1 Stein, 2 Dame, Rot trägt zusätzlich die 8. Nur dunkle Felder zählen, von oben links nach unten rechts; Weiß steht unten und beginnt.
+// Überall gilt: Schlagzwang, eine begonnene Schlagfolge wird zu Ende gesprungen, geschlagene Steine verschwinden erst danach und dürfen nicht zweimal übersprungen werden, die Dame fliegt.
+const DAME_ARTEN = {
+  d: { name: 'Deutsch', n: 8, reihen: 3, rueck: 0, mehr: 0, durch: 0, text: '8 × 8, Steine schlagen nur vorwärts, freie Wahl beim Schlagen' },
+  r: { name: 'Russisch', n: 8, reihen: 3, rueck: 1, mehr: 0, durch: 1, text: '8 × 8, Steine schlagen auch rückwärts und werden mitten im Schlagen zur Dame' },
+  i: { name: 'International', n: 10, reihen: 4, rueck: 1, mehr: 1, durch: 0, text: '10 × 10, Steine schlagen auch rückwärts, die längste Schlagfolge ist Pflicht' }
+};
+const DAME_ZEICHEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', DAME_MATT = 30000;
+// Nachbarfelder je Brettgröße: 0 links oben, 1 rechts oben, 2 links unten, 3 rechts unten
+const DAME_NACHBAR = Object.fromEntries([8, 10].map(n => {
+  const h = n / 2, N = new Int8Array(n * h * 4).fill(-1); for (let q = 0; q < n * h; q++) { const r = q / h | 0, l = q % h * 2 + (r & 1 ? 0 : 1); [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b], d) => { const y = r + a, x = l + b; if (x >= 0 && y >= 0 && x < n && y < n) N[q * 4 + d] = y * h + (x >> 1); }); } return [n, N];
+}));
+const DAME_HASH = (() => { let s = 0x1b873593; const z = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; }, reihe = n => Int32Array.from({ length: n }, z); return { h1: reihe(800), h2: reihe(800), s1: z(), s2: z() }; })();
+
+// Ein Zug: w Weg (Felder), s geschlagene Felder, g geschlagene Steine, f Stein vorher, z Stein nachher
+class DameBrett {
+  constructor(v = 'd') {
+    const A = DAME_ARTEN[v]; this.A = A; this.n = A.n; this.h = A.n / 2; this.N = DAME_NACHBAR[A.n]; this.b = new Uint8Array(A.n * this.h); this.anz = new Int16Array(16); this.h1 = this.h2 = 0; this.seite = 0; this.halb = 0; this.u = []; const k = A.reihen * this.h; for (let q = 0; q < k; q++) { this.setz(q, 9); this.setz(this.b.length - 1 - q, 1); }
+  }
+  kopie() { const n = Object.create(DameBrett.prototype); Object.assign(n, this); n.b = this.b.slice(); n.anz = this.anz.slice(); n.u = this.u.slice(); return n; }
+  setz(q, f) { const T = DAME_HASH, i = f * 50 + q; this.b[q] = f; this.anz[f]++; this.h1 ^= T.h1[i]; this.h2 ^= T.h2[i]; }
+  weg(q) { const T = DAME_HASH, f = this.b[q], i = f * 50 + q; this.b[q] = 0; this.anz[f]--; this.h1 ^= T.h1[i]; this.h2 ^= T.h2[i]; }
+  zug(m) { this.u.push({ m, h1: this.h1, h2: this.h2, halb: this.halb }); this.weg(m.w[0]); for (const q of m.s) this.weg(q); this.setz(m.w[m.w.length - 1], m.z); this.halb = m.s.length || (m.f & 7) === 1 ? 0 : this.halb + 1; this.seite ^= 8; this.h1 ^= DAME_HASH.s1; this.h2 ^= DAME_HASH.s2; }
+  zurueck() { const { m, h1, h2, halb } = this.u.pop(); this.weg(m.w[m.w.length - 1]); for (let i = 0; i < m.s.length; i++) this.setz(m.s[i], m.g[i]); this.setz(m.w[0], m.f); this.halb = halb; this.seite ^= 8; this.h1 = h1; this.h2 = h2; }
+  ziel(q, s) { return (q / this.h | 0) === (s ? this.n - 1 : 0); }   // Grundreihe des Gegners
+  wieder() { const U = this.u; let n = 0; for (let i = 4; i <= this.halb; i += 2) { const o = U[U.length - i]; if (o && o.h1 === this.h1 && o.h2 === this.h2) n++; } return n; }
+  zuege() {
+    const b = this.b, N = this.N, s = this.seite, A = this.A, x = s ^ 8, L = [], frei = (d, f) => (f & 7) === 2 || (s ? d > 1 : d < 2);
+    for (let q = 0; q < b.length; q++) {
+      const f = b[q]; if (!f || (f & 8) !== s) continue; const W = [q], S = []; b[q] = 0;
+      const fertig = z => { L.push({ w: W.slice(), s: S.slice(), g: S.map(t => b[t]), f, z: (z & 7) === 1 && this.ziel(W[W.length - 1], s) ? 2 | s : z }); };
+      // Springt von p aus weiter und sagt, ob das ging
+      const weiter = (p, z) => {
+        let ging = false; for (let d = 0; d < 4; d++) {
+          if (!A.rueck && !frei(d, z)) continue; let t = N[p * 4 + d]; const dame = (z & 7) === 2; if (dame) while (t >= 0 && !b[t]) t = N[t * 4 + d];
+          if (t < 0 || !b[t] || (b[t] & 8) !== x || S.includes(t)) continue; let l = N[t * 4 + d]; if (l < 0 || b[l]) continue; ging = true; S.push(t);
+          if (!dame) { W.push(l); const oben = this.ziel(l, s); if (oben && !A.rueck || !weiter(l, oben && A.durch ? 2 | s : z)) fertig(oben && A.durch ? 2 | s : z); W.pop(); }
+          else { let mehr = false; const l0 = l; for (; l >= 0 && !b[l]; l = N[l * 4 + d]) { W.push(l); if (weiter(l, z)) mehr = true; W.pop(); } if (!mehr) for (l = l0; l >= 0 && !b[l]; l = N[l * 4 + d]) { W.push(l); fertig(z); W.pop(); } }
+          S.pop();
+        } return ging;
+      };
+      weiter(q, f); b[q] = f;
+    }
+    if (L.length) {
+      let K = L; if (A.mehr) { const m = Math.max(...L.map(z => z.s.length)); K = L.filter(z => z.s.length === m); }
+      if (K.length < 2) return K; const da = new Set(); return K.filter(z => { const k = z.w[0] + '.' + z.w[z.w.length - 1] + '.' + z.s.slice().sort((p, q) => p - q); return !da.has(k) && da.add(k); });   // verschiedene Wege mit demselben Ergebnis zählen einmal
+    }
+    for (let q = 0; q < b.length; q++) { const f = b[q]; if (!f || (f & 8) !== s) continue; for (let d = 0; d < 4; d++) { if (!frei(d, f)) continue; for (let t = N[q * 4 + d]; t >= 0 && !b[t]; t = N[t * 4 + d]) { L.push({ w: [q, t], s: [], g: [], f, z: (f & 7) === 1 && this.ziel(t, s) ? 2 | s : f }); if ((f & 7) === 1) break; } } }
+    return L;
+  }
+}
+
+// ── Eine Partie mit Verlauf, Notation und Ergebnis ──
+class DamePartie {
+  constructor(text = '', v = 'd') { this.v = Object.hasOwn(DAME_ARTEN, v) ? v : 'd'; this.brett = new DameBrett(this.v); this.m = []; this.san = []; this.ende = null; this.zuege = this.brett.zuege(); if (text && !this.lies(text)) throw Error('Partie nicht lesbar'); }
+  get n() { return this.m.length; }
+  get dran() { return this.n & 1; }   // 0 Weiß, 1 Rot
+  static teile(text) { return typeof text === 'string' && /^(?:[A-Za-x]{2,24}\.)*$/.test(text) ? text.match(/[A-Za-x]+\./g) || [] : null; }
+  static code(m) { return m.w.map(q => DAME_ZEICHEN[q]).join('') + '.'; }
+  finde(teil) { return this.ende ? undefined : this.zuege.find(m => DamePartie.code(m) === teil); }
+  lies(text) { const T = DamePartie.teile(text); return !!T && T.every(t => { const m = this.finde(t); return m !== undefined && this.zieh(m); }); }
+  text(ab = 0) { return this.m.slice(ab).map(DamePartie.code).join(''); }
+  feld(q) { const b = this.brett; if (b.n === 10) return String(q + 1); const r = q / b.h | 0; return 'abcdefgh'[q % b.h * 2 + (r & 1 ? 0 : 1)] + (b.n - r); }
+  zieh(m) {
+    if (this.ende || !this.zuege.includes(m)) return false; const b = this.brett, W = m.s.length ? m.w : [m.w[0], m.w.at(-1)]; b.zug(m); this.m.push(m); this.san.push(W.map(q => this.feld(q)).join(m.s.length ? 'x' : '-') + (m.z !== m.f ? ' D' : '')); this.zuege = b.zuege();
+    if (!this.zuege.length) this.ende = { sieger: this.dran ^ 1, art: b.anz[1 | b.seite] + b.anz[2 | b.seite] ? 'fest' : 'leer' };
+    else if (b.wieder() >= 2) this.ende = { sieger: -1, art: 'dreimal' }; else if (b.halb >= 50) this.ende = { sieger: -1, art: 'ruhig' };
+    return true;
+  }
+  zurueck() { if (!this.n) return; this.brett.zurueck(); this.m.pop(); this.san.pop(); this.ende = null; this.zuege = this.brett.zuege(); }
+}
+
+// ── Computergegner ── Rechnet wie beim Schach in kurzen Scheiben, damit die Seite flüssig bleibt
+const DAME_STUFEN = [
+  { name: 'Einsteiger', tiefe: 1, zeit: 60, rausch: 160, punkte: 20 }, { name: 'Leicht', tiefe: 3, zeit: 150, rausch: 60, punkte: 50 }, { name: 'Mittel', tiefe: 5, zeit: 500, rausch: 14, punkte: 100 },
+  { name: 'Stark', tiefe: 10, zeit: 700, rausch: 0, punkte: 200 }, { name: 'Sehr stark', tiefe: 40, zeit: 2200, rausch: 0, punkte: 400 }
+];
+class DameDenker {
+  constructor(partie, stufe) { this.b = partie.brett.kopie(); this.wurzel = partie.zuege.slice(); this.st = stufe; this.best = this.wurzel[0]; this.fertig = this.wurzel.length === 1; this.cpu = 0; this.knoten = 0; this.tief = 0; this.tt = new Map(); this.hist = new Int32Array(16 * 2500); this.lauf = this.los(); }
+  rechne(ms) {
+    if (this.fertig) return true; const t = performance.now(); this.frist = t + Math.min(ms, Math.max(1, this.st.zeit - this.cpu)); const r = this.lauf.next(); this.cpu += performance.now() - t;
+    if (r.done || this.cpu >= this.st.zeit) { this.fertig = true; this.lauf = this.tt = null; } return this.fertig;
+  }
+  *los() {
+    const b = this.b, st = this.st, L = this.wurzel.map(m => ({ m, v: Math.random() })).sort((x, y) => x.v - y.v);
+    if (st.rausch) { let best = -1e9; for (const z of L) { b.zug(z.m); const v = -(yield* this.suche(st.tiefe - 1, -1e6, 1e6, 1)) + (Math.random() + Math.random() - 1) * st.rausch; b.zurueck(); if (v > best) { best = v; this.best = z.m; } if (performance.now() > this.frist) yield; } return; }
+    for (let d = 1; d <= st.tiefe; d++) {
+      let a = -1e6, erst = true, best = L[0]; for (const z of L) { b.zug(z.m); let v; if (erst) v = -(yield* this.suche(d - 1, -1e6, 1e6, 1)); else { v = -(yield* this.suche(d - 1, -a - 1, -a, 1)); if (v > a) v = -(yield* this.suche(d - 1, -1e6, -a, 1)); } b.zurueck(); if (v > a) { a = v; best = z; this.best = z.m; } erst = false; if (performance.now() > this.frist) yield; }
+      this.tief = d; this.wert = a; L.unshift(L.splice(L.indexOf(best), 1)[0]); if (Math.abs(a) > DAME_MATT - 200) return;
+    }
+  }
+  werte() {
+    const b = this.b, B = b.b, h = b.h, n = b.n, A = b.anz, ges = A[1] + A[2] + A[9] + A[10]; let v = 0;
+    for (let q = 0; q < B.length; q++) { const f = B[q]; if (!f) continue; const r = q / h | 0, vor = f & 8 ? r : n - 1 - r, l = q % h, mitte = l > 0 && l < h - 1 ? 4 : 0, w = (f & 7) === 1 ? 100 + vor * vor + mitte + (vor === 0 && ges > n ? 12 : 0) : 300 + mitte * 2; v += f & 8 ? -w : w; }
+    if (v) v += Math.sign(v) * (n * 5 - ges) * 2;   // wer vorne liegt, tauscht gern ab
+    return Math.round(b.seite ? -v : v) + 3;
+  }
+  remis() { return this.b.halb >= 50 || this.b.wieder() > 0; }
+  alt(d, al, be) { const b = this.b, t = this.tt.get(b.h1 * 2097152 + (b.h2 & 2097151)); return t && t.d >= d && (t.a === 0 || t.a === 1 && t.v >= be || t.a === 2 && t.v <= al) ? { v: t.v } : t ? { m: t.m } : null; }
+  merke(m, v, d, a) { if (Math.abs(v) > DAME_MATT - 200) return; const b = this.b; if (this.tt.size > 150000) this.tt.clear(); this.tt.set(b.h1 * 2097152 + (b.h2 & 2097151), { m, v, d, a }); }
+  ordne(L, tm) { if (L.length < 2) return; const R = m => { const k = m.w[0] * 50 + m.w[m.w.length - 1]; return k === tm ? 1e9 : m.s.length * 1e7 + (m.z !== m.f ? 5e6 : 0) + this.hist[m.f * 2500 + k]; }; for (const m of L) m.o = R(m); L.sort((x, y) => y.o - x.o); }
+  gut(m, d) { const i = m.f * 2500 + m.w[0] * 50 + m.w[m.w.length - 1]; this.hist[i] = Math.min(4e6, this.hist[i] + d * d); }
+  // Unterste Ebenen am Stück. Solange geschlagen werden muss, geht es weiter, sonst wäre die Bewertung wertlos
+  kurz(d, al, be, ply) {
+    if (this.remis()) return 0; const b = this.b, L = b.zuege(); this.knoten++; if (!L.length) return ply - DAME_MATT; if (d <= 0 && !L[0].s.length || ply > 90) return this.werte(); const t = d > 0 ? this.alt(d, al, be) : null; if (t && t.v !== undefined) return t.v; this.ordne(L, t ? t.m : -1); const a0 = al; let best = -1e6, bm = L[0];
+    for (const m of L) { b.zug(m); const v = -this.kurz(d - 1, -be, -al, ply + 1); b.zurueck(); if (v > best) { best = v; bm = m; if (v > al) al = v; if (v >= be) { this.gut(m, Math.max(1, d)); break; } } }
+    if (d > 0) this.merke(bm.w[0] * 50 + bm.w[bm.w.length - 1], best, d, best >= be ? 1 : best > a0 ? 0 : 2); return best;
+  }
+  *suche(d, al, be, ply) {
+    if (d < 3) return this.kurz(d, al, be, ply); if (this.remis()) return 0; const b = this.b, L = b.zuege(); this.knoten++; if (!L.length) return ply - DAME_MATT; if (L.length === 1 && ply < 30) d++; const t = this.alt(d, al, be); if (t && t.v !== undefined) return t.v; this.ordne(L, t ? t.m : -1); const a0 = al; let best = -1e6, bm = L[0], z = 0;
+    for (const m of L) {
+      b.zug(m); let v; if (!z++) v = -(yield* this.suche(d - 1, -be, -al, ply + 1)); else { const r = z > 4 && d > 3 && !m.s.length && m.z === m.f ? 1 : 0; v = -(yield* this.suche(d - 1 - r, -al - 1, -al, ply + 1)); if (v > al && (r || v < be)) v = -(yield* this.suche(d - 1, -be, -al, ply + 1)); }
+      b.zurueck(); if (v > best) { best = v; bm = m; if (v > al) al = v; if (v >= be) { this.gut(m, d); break; } } if (performance.now() > this.frist) yield;
+    }
+    this.merke(bm.w[0] * 50 + bm.w[bm.w.length - 1], best, d, best >= be ? 1 : best > a0 ? 0 : 2); return best;
+  }
+}
+
+const DamePost = new ZugPost({ id: 'dame', titel: 'Dame', Partie: DamePartie, partieWort: 'Damepartie', varianten: Object.keys(DAME_ARTEN), namen: Object.fromEntries(Object.entries(DAME_ARTEN).map(([k, a]) => [k, a.name])), enden: { leer: 'Alle Steine geschlagen', fest: 'Kein Zug mehr möglich', dreimal: 'Dreimal dieselbe Stellung', ruhig: '25 Züge ohne Schlagen und Steinzug' } });
+
+// ── Grafik ── Elfenbein und Mahagoni auf einem Brett aus grünem und hellem Marmor
+const dameSteinBild = new Map();
+function dameStein(g, f, x, y, gr) {   // Mittelpunkt und Größe in Spielmaß
+  const px = Math.max(16, Math.min(320, Math.ceil(gr * Math.hypot(g.getTransform().a, g.getTransform().b)))), key = f * 1000 + px; let cv = dameSteinBild.get(key);
+  if (!cv) {
+    if (dameSteinBild.size > 60) dameSteinBild.clear(); cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), s = f & 8; c.scale(px / 100, px / 100);
+    const sch = c.createRadialGradient(50, 62, 20, 50, 62, 46); sch.addColorStop(0, 'rgba(0,0,0,.6)'); sch.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sch; c.fillRect(0, 0, 100, 100); const F = s ? ['#d8584a', '#8f211c', '#4f0d0e', '#2a0506'] : ['#fffdf5', '#f1e3c4', '#c9ac78', '#6f5530'];
+    const kreis = (y, r, st, lw) => { c.beginPath(); c.arc(50, y, r, 0, 6.283); if (lw) { c.lineWidth = lw; c.strokeStyle = st; c.stroke(); } else { c.fillStyle = st; c.fill(); } };
+    const scheibe = u => {
+      kreis(u + 6, 38, F[3]); c.fillStyle = F[2]; c.beginPath(); c.arc(50, u + 5, 37, 0, 3.1416); c.arc(50, u, 37, 3.1416, 0, true); c.fill(); c.strokeStyle = F[3]; c.lineWidth = 1; for (let i = 1; i < 16; i++) { const a = i * Math.PI / 16, X = 50 + Math.cos(a) * 37, Y = u + Math.sin(a) * 37; c.beginPath(); c.moveTo(X, Y); c.lineTo(X, Y + 5); c.stroke(); }   // geriffelter Rand
+      const v = c.createRadialGradient(36, u - 16, 4, 50, u, 42); v.addColorStop(0, F[0]); v.addColorStop(.55, F[1]); v.addColorStop(1, F[2]); kreis(u, 37, v); kreis(u, 36.5, s ? 'rgba(255,190,170,.45)' : 'rgba(255,255,255,.8)', 1.4);
+      for (const r of [29, 20]) { kreis(u + 1, r, s ? 'rgba(255,170,150,.35)' : 'rgba(255,255,255,.9)', 1.6); kreis(u, r, s ? 'rgba(30,0,0,.55)' : 'rgba(110,80,35,.5)', 2.4); } };
+    if ((f & 7) === 2) {
+      scheibe(56); scheibe(43); c.save(); c.translate(50, 43); const k = c.createLinearGradient(0, -18, 0, 16); k.addColorStop(0, '#fff3b0'); k.addColorStop(.5, '#f2b632'); k.addColorStop(1, '#a86a08'); c.fillStyle = k; c.strokeStyle = '#4a2c04'; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath(); [[-17, 13], [-20, -9], [-9, 0], [0, -16], [9, 0], [20, -9], [17, 13]].forEach(([X, Y], i) => c[i ? 'lineTo' : 'moveTo'](X, Y)); c.closePath(); c.stroke(); c.fill();
+      for (const [X, Y] of [[-20, -10], [0, -17], [20, -10]]) { c.beginPath(); c.arc(X, Y, 3.4, 0, 6.283); c.stroke(); c.fill(); } c.fillStyle = s ? '#fff' : '#a3231d'; c.beginPath(); c.arc(0, 7, 3, 0, 6.283); c.fill(); c.restore();
+    } else scheibe(50);
+    dameSteinBild.set(key, cv);
+  }
+  g.drawImage(cv, x - gr / 2, y - gr / 2, gr, gr);
+}
+const dameBretter = {};
+function dameBrettBild(n) {   // Brett mit Rahmen, 720 × 720, das Feld beginnt bei 40
+  if (dameBretter[n]) return dameBretter[n]; const cv = dameBretter[n] = document.createElement('canvas'); cv.width = cv.height = 1440; const g = cv.getContext('2d'), F = 640 / n; g.scale(2, 2); let s = 41 + n; const z = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const rahmen = g.createLinearGradient(0, 0, 720, 720); for (const [o, c] of [[0, '#5a2b1c'], [.35, '#3a170f'], [.7, '#4b2016'], [1, '#250d08']]) rahmen.addColorStop(o, c); g.fillStyle = rahmen; g.beginPath(); g.roundRect(0, 0, 720, 720, 18); g.fill();
+  g.save(); g.clip(); for (let i = 0; i < 70; i++) { const y = z() * 720; g.strokeStyle = `rgba(${z() < .5 ? '0,0,0' : '255,170,110'},${.04 + z() * .08})`; g.lineWidth = .6 + z() * 2; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(240, y + z() * 20 - 10, 480, y + z() * 20 - 10, 720, y); g.stroke(); } g.restore();
+  const messing = g.createLinearGradient(0, 0, 720, 720); messing.addColorStop(0, '#fbe7a1'); messing.addColorStop(.5, '#b07d2b'); messing.addColorStop(1, '#f0cf7a'); g.strokeStyle = messing; g.lineWidth = 2; g.beginPath(); g.roundRect(6, 6, 708, 708, 14); g.stroke(); g.lineWidth = 4; g.strokeRect(37, 37, 646, 646);
+  for (let r = 0; r < n; r++) for (let l = 0; l < n; l++) {
+    const x = 40 + l * F, y = 40 + r * F, d = r + l & 1; g.save(); g.beginPath(); g.rect(x, y, F, F); g.clip(); g.fillStyle = d ? `hsl(${158 + z() * 6},${34 + z() * 6}%,${21 + z() * 3}%)` : `hsl(${42 + z() * 6},${36 + z() * 8}%,${83 + z() * 4}%)`; g.fillRect(x, y, F, F);
+    for (let i = 0; i < 5; i++) { g.strokeStyle = d ? `rgba(170,225,200,${.04 + z() * .1})` : `rgba(140,110,70,${.05 + z() * .12})`; g.lineWidth = .5 + z() * 1.6; let X = x + z() * F, Y = y; g.beginPath(); g.moveTo(X, Y); for (let k = 0; k < 4; k++) { X += (z() - .5) * F * .5; Y += F / 4; g.lineTo(X, Y); } g.stroke(); }   // Marmoradern
+    g.strokeStyle = d ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.strokeRect(x + .7, y + .7, F - 1.4, F - 1.4); g.restore();
+  }
+  const v = g.createLinearGradient(0, 0, 720, 720); v.addColorStop(0, 'rgba(255,255,255,.14)'); v.addColorStop(.45, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = v; g.fillRect(40, 40, 640, 640); return cv;
+}
+
+// ── Brett und Eingabe ──
+class Dame extends Brettspiel {
+  get post() { return DamePost; }
+  get stufen() { return DAME_STUFEN; }
+  get farben() { return ['Weiß', 'Rot']; }
+  get demoStufe() { return { tiefe: 3, zeit: 120, rausch: 40 }; }
+  denkerFuer(p, st) { return new DameDenker(p, st); }
+  zeichen(g, s, x, y, gr) { dameStein(g, 1 | (s ? 8 : 0), x, y, gr * 1.1); }
+  menueKopf(g, m) { [1, 9, 2, 10, 1, 9].forEach((f, i) => dameStein(g, f, m - 250 + i * 100, 74, 96)); }
+  warnung() { const p = this.p; return p.zuege.length && p.zuege[0].s.length ? 'Schlagzwang' : ''; }
+  beute(g, s, lx, y, lw) {
+    const a = this.p.brett.anz, voll = this.p.brett.A.reihen * this.p.brett.h, x = s ? 0 : 8, n = voll - a[1 | x] - a[2 | x], e = voll - a[1 | s * 8] - a[2 | s * 8]; for (let i = 0; i < n; i++) dameStein(g, 1 | x, lx + 70 + i * Math.min(17, (lw - 130) / 20), y + 47, 24);
+    if (n > e) { this.schrift(g, 16, '#9aa3b8', 'right'); g.fillText('+' + (n - e), lx + lw - 12, y + 47); }
+  }
+  gezogen() {
+    const p = this.p, m = p.m[p.n - 1], k = m.w.length - 1; this.wahl = -1; this.anim = { m, t: 0, tempo: 5 / (.5 + k * .5) }; for (const q of m.s) { const [x, y] = this.ort(q); this.fx.funken(x, y, m.f & 8 ? '#f1e3c4' : '#d8584a', 10, 130); }
+    if (this.env.demo) return; for (let i = 0; i < k; i++) if (m.s.length) Ton.ton(190 + i * 30, .12, 'triangle', .2, i * .11, 95); else Ton.ton(330, .06, 'triangle', .16, 0, 240); if (m.z !== m.f) Ton.ton(780, .2, 'sine', .12, .1, 1170);
+  }
+
+  // ── Eingaben ── Felder als Nummer der dunklen Felder
+  get fg() { return 640 / this.p.brett.n; }
+  ort(q) { const b = this.p.brett, F = 640 / b.n; let r = q / b.h | 0, l = q % b.h * 2 + (r & 1 ? 0 : 1); if (this.gedreht) { r = b.n - 1 - r; l = b.n - 1 - l; } return [this.bx + (l + .5) * F, this.by + (r + .5) * F]; }
+  feldBei(x, y) { const b = this.p.brett, F = 640 / b.n; let l = Math.floor((x - this.bx) / F), r = Math.floor((y - this.by) / F); if (l < 0 || r < 0 || l >= b.n || r >= b.n) return -1; if (this.gedreht) { l = b.n - 1 - l; r = b.n - 1 - r; } return r + l & 1 ? r * b.h + (l >> 1) : -1; }
+  // Züge, die zum bisher angetippten Weg passen
+  moegliche() { return this.wahl < 0 ? [] : this.p.zuege.filter(m => this.pfad.every((q, i) => m.w[i] === q)); }
+  tippe(q) {
+    if (!this.darf) return; const p = this.p, C = this.moegliche(), Z = C.filter(m => m.w.at(-1) === q), X = C.filter(m => m.w[this.pfad.length] === q);
+    if (Z.length === 1) return this.ziehe(Z[0]); if (X.length === 1) return this.ziehe(X[0]); if (X.length) { this.pfad.push(q); Ton.klick(); return; } if (Z.length) return this.ziehe(Z[0]);
+    const f = p.brett.b[q], meins = f && f >> 3 === p.dran; if (meins && q !== this.wahl) { if (p.zuege.some(m => m.w[0] === q)) { this.wahl = q; this.pfad = [q]; return; } if (p.zuege[0].s.length) this.env.hinweis('Schlagzwang: Zieh mit einem der markierten Steine.'); } this.wahl = -1;
+  }
+  ziehe(m) { this.wahl = -1; if (this.art === 'online') DamePost.zieh(this.freund, m); else { this.p.zieh(m); this.speichern(); } }
+  taste(code, unten) {
+    if (!unten || this.env.demo) return; if (code === 'KeyZ' || code === 'Backspace') return this.zurueck(); if (code === 'KeyF') { this.gedreht = !this.gedreht; return; } if (this.schirm !== 'partie') return; const n = this.p.brett.n;
+    if (code === 'Space' || code === 'Enter') { if (this.zeiger >= 0) { const q = this.feldBei(...this.zeigerOrt()); if (q >= 0) this.tippe(q); } return; }
+    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[code]; if (!d) return; if (this.zeiger < 0 || this.zeiger >= n * n) { this.zeiger = (n - 3) * n + (n >> 1); return; } const r = (this.zeiger / n | 0) + d[0], l = this.zeiger % n + d[1]; if (r >= 0 && l >= 0 && r < n && l < n) this.zeiger = r * n + l;
+  }
+  zeigerOrt() { const n = this.p.brett.n; return [this.bx + (this.zeiger % n + .5) * this.fg, this.by + ((this.zeiger / n | 0) + .5) * this.fg]; }   // Zeiger in Bildfeldern, unabhängig vom Drehen
+
+  // ── Zeichnen ──
+  brettMalen(g) {
+    const p = this.p, b = p.brett, n = b.n, F = this.fg, gr = F * 1.02, letzter = p.m[p.n - 1], feld = (q, f) => { const [x, y] = this.ort(q); g.fillStyle = f; g.fillRect(x - F / 2, y - F / 2, F, F); }; g.drawImage(dameBrettBild(n), this.bx - 40, this.by - 40, 720, 720);
+    if (n === 8) { this.schrift(g, 17, 'rgba(255,224,176,.8)', 'center'); for (let i = 0; i < 8; i++) { const k = this.gedreht ? 7 - i : i; g.fillText('abcdefgh'[k], this.bx + (i + .5) * F, this.by + 660); g.fillText(8 - k, this.bx - 19, this.by + (i + .5) * F + 1); } }
+    else { this.schrift(g, 12, 'rgba(225,245,235,.6)', 'left', 600); for (let q = 0; q < b.b.length; q++) { const [x, y] = this.ort(q); g.fillText(q + 1, x - F / 2 + 4, y - F / 2 + 9); } }
+    if (letzter) for (const q of [letzter.w[0], letzter.w.at(-1)]) feld(q, 'rgba(255,214,60,.4)');
+    const a = this.anim, C = this.moegliche(), pfad = this.wahl >= 0 ? this.pfad : [], mein = this.darf && !a, muss = mein && p.zuege.length && p.zuege[0].s.length;
+    if (muss && this.wahl < 0) for (const q of new Set(p.zuege.map(m => m.w[0]))) { const [x, y] = this.ort(q); g.lineWidth = 4; g.strokeStyle = `rgba(255,170,60,${.65 + Math.sin(this.t * 4) * .3})`; g.strokeRect(x - F / 2 + 3, y - F / 2 + 3, F - 6, F - 6); }
+    pfad.forEach((q, i) => feld(q, i === pfad.length - 1 ? 'rgba(80,220,140,.55)' : 'rgba(80,220,140,.28)'));
+    for (let q = 0; q < b.b.length; q++) { const f = b.b[q]; if (!f || a && q === a.m.w.at(-1) || q === this.wahl) continue; const [x, y] = this.ort(q); dameStein(g, f, x, y, gr); }
+    if (this.wahl >= 0) { const [x, y] = this.ort(pfad.at(-1)); dameStein(g, b.b[this.wahl], x, y - 4, gr * 1.04); }
+    if (a) {
+      const k = a.m.w.length - 1, u = Math.min(k - .0001, a.t * k), i = Math.floor(u), w = (1 - Math.cos((u - i) * Math.PI)) / 2, [x, y] = this.ort(a.m.w[i]), [v, z] = this.ort(a.m.w[i + 1]);
+      a.m.s.forEach((q, j) => { g.globalAlpha = clamp(j + 1 - u + .15, 0, 1); if (g.globalAlpha > .01) { const [X, Y] = this.ort(q); dameStein(g, a.m.g[j], X, Y, gr); } }); g.globalAlpha = 1; dameStein(g, a.m.f, x + (v - x) * w, y + (z - y) * w - Math.sin(w * 3.14) * (a.m.s.length ? 16 : 4), gr * 1.04);
+    }
+    const punkt = (q, r, voll) => { const [x, y] = this.ort(q); g.beginPath(); g.arc(x, y, F * r, 0, 6.283); g.fillStyle = voll ? 'rgba(70,225,140,.9)' : 'rgba(70,225,140,.4)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke(); };
+    const Ende = new Set(C.map(m => m.w.at(-1))); for (const q of new Set(C.map(m => m.w[pfad.length]))) if (!Ende.has(q)) punkt(q, .11, false); for (const q of Ende) punkt(q, .16, true);
+    if (C.length) for (const q of new Set(C.flatMap(m => m.s))) { const [x, y] = this.ort(q); g.lineWidth = 3; g.strokeStyle = 'rgba(255,90,80,.9)'; g.beginPath(); g.arc(x, y, F * .43, 0, 6.283); g.stroke(); }
+    if (this.zeiger >= 0 && this.zeiger < n * n && !this.env.demo) { const [x, y] = this.zeigerOrt(); g.lineWidth = 4; g.strokeStyle = '#22d3ee'; g.strokeRect(x - F / 2 + 3, y - F / 2 + 3, F - 6, F - 6); }
+  }
+  variantenHinweis() { return DAME_ARTEN[this.variante].text; }
 }
 
 // ───────────────────────── Chick Rescue: Breakout in 3D mit eigener kleiner WebGL-Zeichnung ─────────────────────────
@@ -2687,7 +3246,7 @@ class Lagerrobbi {
 }
 
 // ───────────────────────── Schach: gegen den Computer, zu zweit am Gerät oder online mit einem Freund ─────────────────────────
-// Aufbau: SchachBrett (Regeln), SchachPartie (Verlauf und Ergebnis), SchachDenker (Computergegner), SchachPost (Online-Partien), Schach (Anzeige)
+// Aufbau: SchachBrett (Regeln), SchachPartie (Verlauf und Ergebnis), SchachDenker (Computergegner), SchachPost (Online-Partien, siehe 05-partie.js), Schach (Brett und Eingabe, Rest in 06-brettspiel.js)
 // Figuren: 1 Bauer, 2 Springer, 3 Läufer, 4 Turm, 5 Dame, 6 König, Schwarz trägt zusätzlich die 8. Felder im 0x88-Brett: Reihe * 16 + Linie, a8 = 0.
 const SCHACH_DIA = [-17, -15, 15, 17], SCHACH_GER = [-16, -1, 1, 16], SCHACH_ALLE = [...SCHACH_DIA, ...SCHACH_GER], SCHACH_SPR = [-33, -31, -18, -14, 14, 18, 31, 33];
 const SCHACH_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', SCHACH_ZEICHEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', SCHACH_UM = ';,:.';   // Umwandlung in Springer, Läufer, Turm, Dame
@@ -2913,108 +3472,9 @@ class SchachDenker {
   }
 }
 
-// ── Online-Partien ──
-// Beide Seiten halten die ganze Partie und gleichen nur Stände ab: Wie viele Züge habe ich, und welche fehlen dir. Eine Nachricht darf deshalb verloren gehen oder doppelt kommen.
-// Übernommen wird vom Freund immer nur ein Zug, wenn er dran ist und die eigenen Regeln ihn erlauben. Der Transport (Freundepost) steht in 30-freunde.js.
-// Eigener Speicherplatz, damit ein zweites Fenster von 100 Games keine Züge überschreibt. Die Freundesliste liegt woanders und wird hier nie angefasst.
-const SCHACH_SIEG_ONLINE = 150, SCHACH_REMIS_ONLINE = 50, SCHACH_WARTEN = 120000;
-const SchachPost = {
-  key: 'hundertgames.schach.v1', punkte: 0, gezeigt: 0, on: new Map(), aus: new Map(), ein: new Map(), leitung: new Map(), ruhig: new Map(), zur: new Set(), oeffne: '', geladen: false, neu() { },
-  laden() {
-    this.geladen = true; let j = null; try { j = JSON.parse(localStorage.getItem(this.key)); } catch { } const alt = this.on; this.on = new Map(); if (!j || typeof j !== 'object') return;
-    const zahl = v => Number.isFinite(v) && v > 0 && v < 1e12 ? Math.floor(v) : 0; this.punkte = zahl(j.punkte); this.gezeigt = Math.min(this.punkte, zahl(j.gezeigt));
-    for (const [id, q] of Object.entries(j.on && typeof j.on === 'object' ? j.on : {})) try {
-      if (!this.idOk(q.g)) continue; const p = new SchachPartie(q.z), e = q.ende, a = alt.get(id); if (!p.ende && e && Object.hasOwn(SCHACH_ENDE, e.art)) p.ende = { sieger: [0, 1].includes(e.sieger) ? e.sieger : -1, art: e.art };
-      this.on.set(id, { g: q.g, ich: q.ich ? 1 : 0, p, ro: Number.isInteger(q.ro) ? q.ro : -1, rj: Number.isInteger(q.rj) ? q.rj : -1, ra: -1, quitt: q.quitt ? 1 : 0, pn: a && a.g === q.g ? a.pn : -1, t: 0, schick: 1 });
-    } catch { }
-  },
-  sichern() {
-    const on = {}; for (const [id, o] of this.on) on[id] = { g: o.g, ich: o.ich, z: o.p.text(), ro: o.ro, rj: o.rj, quitt: o.quitt, ende: o.p.ende };
-    try { localStorage.setItem(this.key, JSON.stringify({ v: 1, punkte: this.punkte, gezeigt: this.gezeigt, on })); } catch { }
-  },
-  da() { if (!this.geladen) this.laden(); return this; },
-  idOk: g => typeof g === 'string' && /^[a-z0-9]{12}$/.test(g),
-  neueId: () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join(''),
-  name(id) { const f = Freunde.liste().find(q => q.id === id); return f ? f.name : 'Dein Freund'; },
-  partie(id) { return this.da().on.get(id); },
-
-  // ── Einladen ── Nichts beginnt, ohne dass beide Seiten zugestimmt haben
-  einladen(id, ich) {
-    const e = this.ein.get(id); if (e) return this.annehmen(id); const a = { g: this.neueId(), ich, t: Date.now() };
-    if (!Freundepost.sende(id, { a: 'ein', g: a.g, f: ich })) { hinweis('Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'); return false; } this.aus.set(id, a); this.neu(); return true;
-  },
-  abbrechen(id) { const a = this.aus.get(id); if (!a) return; this.aus.delete(id); Freundepost.sende(id, { a: 'zur', g: a.g }); this.neu(); },
-  annehmen(id) { const e = this.ein.get(id); if (!e) return false; if (!Freundepost.sende(id, { a: 'ja', g: e.g })) { hinweis('Die Verbindung ist gerade weg. Versuch es gleich noch einmal.'); return false; } this.beginne(id, e.g, e.f ^ 1); return true; },
-  ablehnen(id) { const e = this.ein.get(id); if (!e) return; this.ein.delete(id); this.ruhig.set(id, Date.now()); Freundepost.sende(id, { a: 'nein', g: e.g }); this.neu(); },
-  beginne(id, g, ich) { this.da(); this.ein.delete(id); this.aus.delete(id); this.on.set(id, { g, ich, p: new SchachPartie(), ro: -1, rj: -1, ra: -1, quitt: 0, pn: -1, t: 0, schick: 1 }); this.sichern(); this.neu(); },
-  jaDa(id, a) { this.beginne(id, a.g, a.ich); this.meld(id, 'hat angenommen', true); },
-
-  // ── Eigene Handlungen ── Erst sichern, dann senden
-  zieh(id, m) { const o = this.partie(id); if (!o || o.p.ende || o.p.dran !== o.ich || !o.p.zieh(m)) return false; this.gezogen(id, o); return true; },
-  gezogen(id, o) { o.ra = -1; if (o.p.ende) this.beendet(o); this.sichern(); o.schick = 1; this.schicke(id, o); this.neu(); },
-  ende(id, o, sieger, art) { if (o.p.ende) return; o.p.ende = { sieger, art }; this.beendet(o); this.sichern(); o.schick = 1; this.schicke(id, o); this.neu(); },
-  // Punkte für das Ergebnis, aber nicht für sofortiges Aufgeben
-  beendet(o) { o.quitt = 0; const e = o.p.ende; if (e.art === 'weg' || e.art === 'fehler' || o.p.n < 8 && (e.art === 'auf' || e.art === 'einig')) return; if (e.sieger === o.ich) this.punkte += SCHACH_SIEG_ONLINE; else if (e.sieger < 0) this.punkte += SCHACH_REMIS_ONLINE; },
-  aufgeben(id) { const o = this.partie(id); if (o) this.ende(id, o, o.ich ^ 1, 'auf'); },
-  remis(id) { const o = this.partie(id); if (!o || o.p.ende) return; if (o.ra === o.p.n) { o.rj = o.ra; return this.ende(id, o, -1, 'einig'); } if (o.ro === o.p.n) return; o.ro = o.p.n; this.sichern(); o.schick = 1; this.schicke(id, o); },
-  remisNein(id) { const o = this.partie(id); if (o) o.ra = -1; },
-  loesche(id) { const o = this.partie(id); if (o && o.p.ende) { this.on.delete(id); this.sichern(); } },
-  schicke(id, o) {
-    const n = o.p.n, ab = o.pn < 0 ? n : Math.min(o.pn, n);   // Solange unbekannt ist, was der Freund schon hat, geht nur die Zahl hinaus
-    const m = { a: 'st', g: o.g, n, ab, z: SchachPartie.teile(o.p.text(ab)).slice(0, 120).join('') }; if (o.p.ende) { m.e = 1; if (o.p.ende.art === 'auf' && o.p.ende.sieger !== o.ich) m.auf = 1; if (o.quitt) m.q = 1; } if (o.ro >= 0) m.ro = o.ro; if (o.rj >= 0) m.rj = o.rj;
-    if (!Freundepost.sende(id, m)) return false; o.schick = o.ack = 0; o.t = Date.now(); return true;
-  },
-
-  // ── Post vom Freund ── Alles hier ist fremde Eingabe: nur bekannte Felder in der erwarteten Form zählen
-  nimm(id, s) {
-    if (!s || typeof s !== 'object' || Array.isArray(s) || !this.idOk(s.g) || !SPIELE.some(q => q.klasse === Schach)) return; this.da(); const g = s.g, a = this.aus.get(id), o = this.on.get(id), jetzt = Date.now();
-    if (s.a === 'ein') {
-      if (s.f !== 0 && s.f !== 1) return;
-      if (a) return a.g < g ? this.jaDa(id, a) : this.jaDa(id, { g, ich: s.f ^ 1 });   // beide haben sich gleichzeitig eingeladen: Damit haben beide zugestimmt, die kleinere Kennung gilt
-      if (jetzt - (this.ruhig.get(id) || 0) < 15000) { Freundepost.sende(id, { a: 'nein', g }); return; }
-      const e = this.ein.get(id); this.ein.set(id, { g, f: s.f, t: jetzt }); if (!e) { Ton.bonus(); } this.neu();
-    } else if (s.a === 'zur') { const e = this.ein.get(id); if (e && e.g === g) { this.ein.delete(id); hinweis(this.name(id) + ' hat die Einladung zurückgezogen.'); this.neu(); } }
-    else if (s.a === 'nein') { if (a && a.g === g) { this.aus.delete(id); hinweis(this.name(id) + ' möchte gerade nicht spielen.'); this.neu(); } }
-    else if (s.a === 'ja') { if (a && a.g === g) this.jaDa(id, a); else if (!o || o.g !== g) Freundepost.sende(id, { a: 'weg', g }); }
-    else if (s.a === 'weg') { if (o && o.g === g) { if (!o.p.ende) this.ende(id, o, -1, 'weg'); o.quitt = 1; o.schick = 0; this.sichern(); this.neu(); } }
-    else if (s.a === 'st') this.abgleich(id, s, o, a);
-  },
-  abgleich(id, s, o, a) {
-    const ganz = v => Number.isInteger(v) && v >= 0 && v <= 6000, T = SchachPartie.teile(s.z); if (!ganz(s.n) || !ganz(s.ab) || !T || T.length > 120 || s.ab + T.length > s.n) return;
-    if (!o || o.g !== s.g) { if (a && a.g === s.g) { this.jaDa(id, a); o = this.on.get(id); } else { Freundepost.sende(id, { a: 'weg', g: s.g }); return; } }
-    const p = o.p; let neu = 0, falsch = false;
-    for (let i = 0; i < T.length && !falsch; i++) {
-      const n = s.ab + i; if (n < p.n) { if (SchachPartie.code(p.m[n]) !== T[i]) falsch = true; continue; } if (n > p.n || p.ende) break;
-      const m = p.dran === o.ich ? undefined : p.finde(T[i]); if (m === undefined) falsch = true; else { p.zieh(m); neu = 1; }
-    }
-    if (falsch) { if (!p.ende) this.ende(id, o, -1, 'fehler'); o.quitt = 1; o.schick = 0; this.sichern(); Freundepost.sende(id, { a: 'weg', g: s.g }); return; }
-    o.pn = Math.min(s.n, p.n); let anders = neu;
-    if (neu) { o.ra = -1; if (p.ende) this.beendet(o); }
-    if (!p.ende && s.auf === 1) { p.ende = { sieger: o.ich, art: 'auf' }; this.beendet(o); anders = 1; }
-    if (!p.ende && o.ro >= 0 && s.rj === o.ro && p.n - o.ro <= 1) { p.ende = { sieger: -1, art: 'einig' }; this.beendet(o); anders = 1; }
-    if (!p.ende && s.e === 1 && s.n === p.n) { p.ende = { sieger: -1, art: 'weg' }; anders = 1; }   // drüben vorbei, ohne dass hier ein Grund bekannt ist
-    if (!p.ende && ganz(s.ro) && s.ro === p.n && o.rs !== s.ro) { o.rs = o.ra = s.ro; this.meld(id, 'bietet Remis an'); }
-    if (s.e === 1 && p.ende && !o.quitt) { o.quitt = 1; anders = 1; }
-    if (anders) this.sichern(); if (neu || p.ende && anders) this.meld(id, p.ende ? 'und du habt eure Schachpartie beendet' : 'hat gezogen, du bist dran');
-    if (o.pn < p.n || s.n > p.n && !p.ende || s.e === 1 && s.q !== 1 || p.ende && !o.quitt) { o.schick = 1; if (Date.now() - o.t > 400) this.schicke(id, o); } else if (neu) o.ack = Date.now() + 2500;   // die Quittung wartet kurz, meist reist sie mit dem Antwortzug
-    this.neu();
-  },
-  offen: id => spiel instanceof Schach && spiel.freund === id,
-  meld(id, text, start) { if (this.offen(id)) return; if (start) { if (spiel instanceof Schach && spiel.schirm === 'online') spiel.onlineAuf(id); else { this.zur.add(id); Ton.bonus(); } return; } hinweis('Schach: ' + this.name(id) + ' ' + text); },
-
-  // Zweimal je Sekunde: Leitungen beobachten, Fehlendes nachreichen, alte Einladungen vergessen
-  tick() {
-    this.da(); const jetzt = Date.now();
-    for (const [id, a] of [...this.aus]) if (jetzt - a.t > SCHACH_WARTEN) { this.abbrechen(id); hinweis(this.name(id) + ' hat nicht geantwortet. Vielleicht läuft dort noch eine ältere Fassung ohne Schach.'); }
-    for (const [id, e] of [...this.ein]) if (jetzt - e.t > SCHACH_WARTEN + 5000 || !Freundepost.leitung(id) && jetzt - e.t > 5000) { this.ein.delete(id); this.neu(); }
-    for (const [id, o] of this.on) {
-      const c = Freundepost.leitung(id); if (!c) { if (this.leitung.has(id)) { this.leitung.delete(id); o.fort = jetzt; } if (o.fort && jetzt - o.fort > 4000) { o.fort = 0; if (this.offen(id) && !o.p.ende) hinweis('Die Verbindung zu ' + this.name(id) + ' ist weg. Eure Partie ist gespeichert.'); } continue; }
-      if (this.leitung.get(id) !== c) { this.leitung.set(id, c); o.fort = 0; o.pn = -1; if (!(o.p.ende && o.quitt)) o.schick = 1; }
-      if (o.schick || o.ack && jetzt > o.ack || jetzt - o.t > 6000 && (o.p.ende ? !o.quitt : o.pn < o.p.n)) this.schicke(id, o);
-    }
-  }
-};
-const SCHACH_ENDE = { matt: 'Schachmatt', patt: 'Patt', material: 'Zu wenig Material zum Mattsetzen', dreimal: 'Dreimal dieselbe Stellung', fuenfzig: '50 Züge ohne Bauernzug und Schlagen', auf: 'Aufgegeben', einig: 'Remis vereinbart', weg: 'Dein Freund hat diese Partie nicht mehr', fehler: 'Die Stände passten nicht zusammen' };
+// ── Online-Partien ── Ablauf in 05-partie.js, Transport in 30-freunde.js
+const SCHACH_ENDE = { matt: 'Schachmatt', patt: 'Patt', material: 'Zu wenig Material zum Mattsetzen', dreimal: 'Dreimal dieselbe Stellung', fuenfzig: '50 Züge ohne Bauernzug und Schlagen' };
+const SchachPost = new ZugPost({ id: 'schach', titel: 'Schach', Partie: SchachPartie, enden: SCHACH_ENDE, partieWort: 'Schachpartie', zuWort: 'zum Schach' });
 
 // ── Figuren ── Eigene Umrisse in einem Feld von 100 × 100, gezeichnet wie gedrechseltes Holz
 const SCHACH_FORM = (() => {
@@ -3056,73 +3516,30 @@ function schachHolz() {   // Brett mit Rahmen, 720 × 720, ein Feld misst 80
 }
 
 // ── Anzeige und Bedienung ──
-const SCHACH_SCHRIFT = 'Bahnschrift, "Segoe UI", sans-serif', SCHACH_FARBE = ['Weiß', 'Schwarz'];
-class Schach {
-  constructor(env) {
-    this.env = env; this.fx = new Effekte(); this.over = false; this.t = 0; this.k = []; this.maus = null; this.freund = ''; this.wahl = -1; this.zeiger = -1; this.um = null; this.anim = null; this.seiteNr = 0; this.farbe = 2; this.stufe = 2; this.gedreht = false; this.schirm = 'menue'; this.score = 0; this.masse();
-    if (env.demo) { this.art = 'demo'; this.beginne(new SchachPartie()); return; }
-    SchachPost.da(); this.score = SchachPost.gezeigt; const st = Store.d.stand.schach, id = SchachPost.oeffne; SchachPost.oeffne = '';
-    if (Number.isInteger(Store.d.schachStufe) && SCHACH_STUFEN[Store.d.schachStufe]) this.stufe = Store.d.schachStufe;
-    if (id && SchachPost.partie(id)) return this.onlineAuf(id);
-    if (st && typeof st === 'object') try {
-      if (st.art === 'online' && SchachPost.partie(st.id)) return this.onlineAuf(st.id);
-      if (st.art === 'cpu' || st.art === 'zwei') { const p = new SchachPartie(st.z); if (!p.ende) { this.art = st.art; this.ich = st.ich ? 1 : 0; if (SCHACH_STUFEN[st.stufe]) this.stufe = st.stufe; this.gedreht = !!st.gedreht; this.beginne(p); } }
-    } catch { }
-  }
-  masse() {
-    if (this.env.demo) { this.W = this.H = 720; this.quer = true; this.bx = this.by = 40; return; }
-    const f = $('#feld'), r = f ? f.getBoundingClientRect() : { width: 2, height: 1 }; this.quer = r.width > r.height * 1.05; [this.W, this.H] = this.quer ? [1120, 720] : [720, 1130]; this.bx = this.by = 40;
-  }
-  beginne(p) { this.p = p; this.schirm = 'partie'; this.n = p.n; this.wahl = -1; this.um = null; this.anim = null; this.denker = null; this.warte = .5; this.fertig = !!p.ende; this.sicher = 0; }
-  onlineAuf(id) { const o = SchachPost.partie(id); if (!o) return; this.freund = id; this.art = 'online'; this.ich = o.ich; this.gedreht = !!o.ich; this.beginne(o.p); this.speichern(); }
-  start(art) {
-    this.freund = ''; this.art = art; if (art === 'cpu') { this.ich = this.farbe === 2 ? rnd(2) : this.farbe; Store.d.schachStufe = this.stufe; this.gedreht = !!this.ich; } else this.gedreht = false; this.beginne(new SchachPartie()); this.speichern();
-  }
-  menue() { if (this.art !== 'online' && this.p && this.p.ende) delete Store.d.stand.schach; this.schirm = 'menue'; this.freund = ''; this.p = null; this.denker = null; }
-  get computer() { return this.p && !this.p.ende && (this.art === 'demo' || this.art === 'cpu' && this.p.dran !== this.ich); }
-  get darf() { const p = this.p; return !!p && this.schirm === 'partie' && !p.ende && (this.art === 'zwei' || (this.art === 'cpu' || this.art === 'online') && p.dran === this.ich); }
+class Schach extends Brettspiel {
+  get post() { return SchachPost; }
+  get stufen() { return SCHACH_STUFEN; }
+  get demoStufe() { return { tiefe: 2, zeit: 120, rausch: 40 }; }
+  denkerFuer(p, st) { return new SchachDenker(p, st); }
+  zeichen(g, s, x, y, gr) { schachFigur(g, 6 | (s ? 8 : 0), x, y, gr); }
+  warnung() { return this.p.brett.schach() ? 'Schach! ' : ''; }
+  menueKopf(g, m) { [2, 4, 5, 6, 3, 2].forEach((f, i) => schachFigur(g, f | (i % 2 ? 8 : 0), m - 250 + i * 100, 74, 104)); }
+  beute(g, s, lx, y, lw) { const { L, v } = this.p.beute(); L[s].forEach((f, i) => schachFigur(g, f, lx + 68 + i * Math.min(17, (lw - 130) / 15), y + 47, 27)); const vor = s ? -v : v; if (vor > 0) { this.schrift(g, 16, '#9aa3b8', 'right'); g.fillText('+' + vor, lx + lw - 12, y + 47); } }
 
-  update(dt) {
-    this.t += dt; this.fx.step(dt); this.masse(); if (this.anim && (this.anim.t += dt * 5) >= 1) this.anim = null; if (this.sicher > 0) this.sicher -= dt;
-    if (!this.env.demo && SchachPost.punkte !== this.score) { this.score = SchachPost.gezeigt = SchachPost.punkte; SchachPost.sichern(); }
-    if (this.schirm !== 'partie') return;
-    if (this.art === 'online') { const o = SchachPost.partie(this.freund); if (!o) return this.menue(); if (o.p !== this.p) { this.ich = o.ich; this.gedreht = !!o.ich; this.beginne(o.p); } }
-    const p = this.p; if (p.n > this.n) this.gezogen(); this.n = p.n;
-    if (p.ende && !this.fertig) this.schluss();
-    if (this.env.demo && !p.ende && p.n > 180) this.over = true;
-    if (this.env.demo && p.ende && (this.pause = (this.pause || 0) + dt) > 3) this.over = true;
-    if (!this.computer || this.anim) return; this.warte -= dt;
-    if (!this.denker) this.denker = new SchachDenker(p, this.env.demo ? { tiefe: 2, zeit: 120, rausch: 40 } : SCHACH_STUFEN[this.stufe]);
-    if (this.denker.rechne(this.env.demo ? 3 : 8) && this.warte <= 0) { const m = this.denker.best; this.denker = null; this.warte = this.env.demo ? .7 : .45; p.zieh(m); this.speichern(); }
-  }
   gezogen() {
     const p = this.p, m = p.m[p.n - 1], b = p.brett, geschlagen = b.u[(b.sp - 1) * 8 + 1]; this.wahl = -1; this.um = null; this.anim = { m, g: geschlagen, t: 0 }; if (geschlagen) { const [x, y] = this.ort(schachNach(m)); this.fx.funken(x, y, geschlagen & 8 ? '#8d8399' : '#f2dfb6', 12, 130); }
     if (this.env.demo) return; if (geschlagen) Ton.ton(180, .12, 'triangle', .22, 0, 90); else Ton.ton(330, .06, 'triangle', .16, 0, 240); if (b.schach()) Ton.ton(740, .16, 'sine', .12, .06);
-  }
-  schluss() {
-    this.fertig = true; if (this.env.demo) return; const e = this.p.ende; if (this.art === 'cpu') { if (e.sieger === this.ich) SchachPost.punkte += SCHACH_STUFEN[this.stufe].punkte; else if (e.sieger < 0) SchachPost.punkte += SCHACH_STUFEN[this.stufe].punkte / 4 | 0; SchachPost.sichern(); }
-    if (this.art !== 'online') delete Store.d.stand.schach; Store.save(); const gut = this.art === 'zwei' ? e.sieger >= 0 : e.sieger === this.ich; if (gut) { Ton.bonus(); for (let i = 0; i < 5; i++) this.fx.funken(120 + i * 120, 200, stufenFarbe(i * 2), 16, 260); } else Ton.ende();
-  }
-  speichern() {
-    if (this.env.demo) return; if (this.schirm === 'partie' && this.p) { if (this.art === 'online') Store.d.stand.schach = { art: 'online', id: this.freund }; else if (this.p.ende) delete Store.d.stand.schach; else Store.d.stand.schach = { art: this.art, ich: this.ich, stufe: this.stufe, gedreht: this.gedreht, z: this.p.text() }; } Store.save();
   }
 
   // ── Eingaben ──
   ort(q) { let r = q >> 4, l = q & 7; if (this.gedreht) { r = 7 - r; l = 7 - l; } return [this.bx + l * 80 + 40, this.by + r * 80 + 40]; }
   feldBei(x, y) { let l = Math.floor((x - this.bx) / 80), r = Math.floor((y - this.by) / 80); if (l < 0 || r < 0 || l > 7 || r > 7) return -1; if (this.gedreht) { l = 7 - l; r = 7 - r; } return r * 16 + l; }
-  zeig(x, y) { this.maus = [x, y]; }
-  klick(x, y) {
-    if (this.env.demo) return; const k = this.k.findLast(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (k) { if (!k.aus) { Ton.klick(); k.f(); } return; }
-    if (this.um) { this.um = null; return; } if (this.schirm === 'partie') { const q = this.feldBei(x, y); if (q >= 0) this.tippe(q); }
-  }
   tippe(q) {
     if (!this.darf) return; const p = this.p, L = this.wahl >= 0 ? p.zuege.filter(m => schachVon(m) === this.wahl && schachNach(m) === q) : [];
     if (L.length > 1) { this.um = { q, L }; return; } if (L.length) return this.ziehe(L[0]);
     const f = p.brett.b[q]; this.wahl = f && f >> 3 === p.dran && q !== this.wahl ? q : -1;
   }
   ziehe(m) { this.um = null; this.wahl = -1; if (this.art === 'online') SchachPost.zieh(this.freund, m); else { this.p.zieh(m); this.speichern(); } }
-  zurueck() { if (this.schirm !== 'partie' || this.art === 'online' || !this.p.n || this.p.ende && this.art === 'cpu') return; const p = this.p; this.denker = null; this.um = null; this.wahl = -1; this.anim = null; p.zurueck(); if (this.art === 'cpu') while (p.n && p.dran !== this.ich) p.zurueck(); this.n = p.n; this.fertig = false; this.warte = .5; this.speichern(); }
-  aufgeben() { if (this.sicher <= 0) { this.sicher = 3; return; } this.sicher = 0; if (this.art === 'online') SchachPost.aufgeben(this.freund); else { this.denker = null; this.p.ende = { sieger: (this.art === 'cpu' ? this.ich : this.p.dran) ^ 1, art: 'auf' }; } }
   taste(code, unten) {
     if (!unten || this.env.demo) return; if (code === 'KeyZ' || code === 'Backspace') return this.zurueck(); if (code === 'KeyF') { this.gedreht = !this.gedreht; return; } if (this.schirm !== 'partie') return;
     if (code === 'Space' || code === 'Enter') { if (this.um) return this.ziehe(this.um.L[0]); if (this.zeiger >= 0) this.tippe(this.zeiger); return; }
@@ -3130,17 +3547,6 @@ class Schach {
   }
 
   // ── Zeichnen ──
-  schrift(g, gr, farbe = '#eef1f8', ort = 'left', dick = 700) { g.font = `${dick} ${gr}px ${SCHACH_SCHRIFT}`; g.fillStyle = farbe; g.textAlign = ort; g.textBaseline = 'middle'; }
-  passt(g, t, w) { if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
-  absatz(g, t, x, y, w, zh) { let z = ''; for (const wort of t.split(' ')) { if (z && g.measureText(z + ' ' + wort).width > w) { g.fillText(z, x, y); y += zh; z = wort; } else z = z ? z + ' ' + wort : wort; } g.fillText(z, x, y); return y + zh; }
-  knopf(g, x, y, w, h, text, f, o = {}) {
-    const auf = !o.aus && this.maus && this.maus[0] >= x && this.maus[0] <= x + w && this.maus[1] >= y && this.maus[1] <= y + h; g.globalAlpha = o.aus ? .4 : 1; if (o.haupt) { const v = g.createLinearGradient(x, 0, x + w, 0); v.addColorStop(0, '#8b6cff'); v.addColorStop(1, '#6d8bff'); g.fillStyle = v; } else g.fillStyle = o.an ? '#2f2858' : '#1b2133';
-    g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill(); g.lineWidth = 2; g.strokeStyle = o.an || auf ? '#8b6cff' : '#2b3450'; g.stroke(); this.schrift(g, o.gr || 20, '#fff', 'center'); g.fillText(this.passt(g, text, w - 14), x + w / 2, y + h / 2 + 1); g.globalAlpha = 1; this.k.push({ x, y, w, h, f, aus: o.aus });
-  }
-  draw(g) {
-    this.k = []; if (this.schirm === 'partie' && this.p) { this.brettMalen(g); if (!this.env.demo) this.tafel(g); } else if (this.schirm === 'online') this.onlineMalen(g); else this.menueMalen(g);
-    this.fx.draw(g);
-  }
   brettMalen(g) {
     const p = this.p, b = p.brett, m = p.m[p.n - 1], feld = (q, f) => { const [x, y] = this.ort(q); g.fillStyle = f; g.fillRect(x - 40, y - 40, 80, 80); }; g.drawImage(schachHolz(), this.bx - 40, this.by - 40, 720, 720);
     this.schrift(g, 17, 'rgba(255,224,176,.75)', 'center'); for (let i = 0; i < 8; i++) { const n = this.gedreht ? 7 - i : i; g.fillText('abcdefgh'[n], this.bx + i * 80 + 40, this.by + 661); g.fillText(8 - n, this.bx - 20, this.by + i * 80 + 41); }
@@ -3156,59 +3562,6 @@ class Schach {
       g.fillStyle = 'rgba(8,10,18,.6)'; g.fillRect(this.bx, this.by, 640, 640); const x = this.bx + 130, y = this.by + 240; g.fillStyle = '#151a27'; g.beginPath(); g.roundRect(x, y, 380, 150, 16); g.fill(); g.strokeStyle = '#8b6cff'; g.lineWidth = 2; g.stroke(); this.schrift(g, 20, '#fff', 'center'); g.fillText('Bauer umwandeln in', x + 190, y + 26);
       this.um.L.forEach((q, i) => { this.knopf(g, x + 14 + i * 90, y + 50, 82, 86, '', () => this.ziehe(q)); schachFigur(g, schachUm(q) | (p.dran ? 8 : 0), x + 55 + i * 90, y + 92, 74); });
     }
-  }
-  wer(s) { return this.art === 'zwei' ? SCHACH_FARBE[s] : s === this.ich ? 'Du' : this.art === 'cpu' ? `Computer (${SCHACH_STUFEN[this.stufe].name})` : SchachPost.name(this.freund); }
-  lageText() {
-    const p = this.p, e = p.ende; if (e) return [e.sieger < 0 ? ['weg', 'fehler'].includes(e.art) ? 'Ohne Wertung' : 'Remis' : this.art === 'zwei' ? `${SCHACH_FARBE[e.sieger]} gewinnt` : e.sieger === this.ich ? 'Gewonnen!' : 'Verloren', SCHACH_ENDE[e.art]];
-    const sch = p.brett.schach() ? 'Schach! ' : ''; if (this.art === 'zwei') return [`${SCHACH_FARBE[p.dran]} ist am Zug`, sch]; if (p.dran === this.ich) return ['Du bist am Zug', sch]; return [this.art === 'cpu' ? 'Computer denkt nach' : `${SchachPost.name(this.freund)} ist am Zug`, sch];
-  }
-  tafel(g) {
-    const Q = this.quer, x = Q ? 744 : 24, w = Q ? 360 : 672, p = this.p, oben = this.gedreht ? 0 : 1, { L, v } = p.beute(), o = this.art === 'online' ? SchachPost.partie(this.freund) : null, da = o && Freundepost.leitung(this.freund);
-    const zeile = (s, y, lx, lw) => {
-      g.fillStyle = p.dran === s && !p.ende ? '#2a2350' : '#151a27'; g.beginPath(); g.roundRect(lx, y, lw, 66, 12); g.fill(); if (p.dran === s && !p.ende) { g.strokeStyle = '#8b6cff'; g.lineWidth = 2; g.stroke(); }
-      schachFigur(g, 6 | (s ? 8 : 0), lx + 30, y + 33, 48); this.schrift(g, 20); g.fillText(this.passt(g, this.wer(s), lw - 80), lx + 60, y + 21); if (o && s !== this.ich) { g.beginPath(); g.arc(lx + lw - 16, y + 18, 6, 0, 6.283); g.fillStyle = da ? '#4ade80' : '#3a4460'; g.fill(); }
-      L[s].forEach((f, i) => schachFigur(g, f, lx + 68 + i * Math.min(17, (lw - 130) / 15), y + 47, 27)); const vor = s ? -v : v; if (vor > 0) { this.schrift(g, 16, '#9aa3b8', 'right'); g.fillText('+' + vor, lx + lw - 12, y + 47); }
-    };
-    let y; if (Q) { zeile(oben, 20, x, w); zeile(oben ^ 1, 634, x, w); y = 116; } else { zeile(oben, 734, x, 330); zeile(oben ^ 1, 734, x + 342, 330); y = 834; }
-    const [t1, t2] = this.lageText(); this.schrift(g, 28, p.ende ? '#ffd666' : '#fff', 'left', 800); g.fillText(this.passt(g, t1, w), x, y); y += 32; this.schrift(g, 18, p.ende ? '#9aa3b8' : '#ff8a8a'); if (t2) g.fillText(this.passt(g, t2, w), x, y); y += 26;
-    if (o && !da && !p.ende) { this.schrift(g, 16, '#ffb35c', 'left', 600); this.absatz(g, `Keine Verbindung zu ${SchachPost.name(this.freund)}. Die Partie ist gespeichert und geht weiter, sobald ihr beide 100 Games offen habt.`, x, y, w, 20); }
-    else if (o && !p.ende && o.ra === p.n) { this.schrift(g, 18, '#22d3ee'); g.fillText(this.passt(g, `${SchachPost.name(this.freund)} bietet Remis an`, w), x, y); }
-    else if (o && !p.ende && o.ro === p.n) { this.schrift(g, 17, '#9aa3b8'); g.fillText('Dein Remisangebot ist verschickt', x, y); }
-    if (Q) {   // Zugliste
-      const h = 230, ly = 246, Z = Math.ceil(p.n / 2), zz = 8, ab = Math.max(0, Z - zz); g.fillStyle = '#10141f'; g.beginPath(); g.roundRect(x, ly, w, h, 12); g.fill(); for (let i = ab; i < Z; i++) { const zy = ly + 23 + (i - ab) * 26.5; this.schrift(g, 17, '#6b7590', 'right'); g.fillText(i + 1 + '.', x + 44, zy); [0, 1].forEach(s => { const n = i * 2 + s, t = p.san[n]; if (t) { this.schrift(g, 19, n === p.n - 1 ? '#ffd666' : '#eef1f8'); g.fillText(t, x + 62 + s * 140, zy); } }); } if (!p.n) { this.schrift(g, 17, '#6b7590', 'center'); g.fillText('Noch keine Züge', x + w / 2, ly + h / 2); }
-    }
-    const K = [], sicher = this.sicher > 0; if (p.ende) { if (o) { const aus = SchachPost.aus.has(this.freund), ein = SchachPost.ein.has(this.freund); K.push([ein ? 'Revanche annehmen' : aus ? 'Einladung läuft …' : 'Revanche', () => SchachPost.einladen(this.freund, this.ich ^ 1), { haupt: 1, aus: !da || aus }], ['Andere Partie', () => { this.menue(); this.schirm = 'online'; }]); } else K.push(['Neue Partie', () => { if (this.art === 'cpu') this.farbe = this.ich ^ 1; this.start(this.art); }, { haupt: 1 }], ['Andere Spielart', () => { this.menue(); }]); }
-    else if (o && o.ra === p.n) K.push(['Remis annehmen', () => SchachPost.remis(this.freund), { haupt: 1 }], ['Weiterspielen', () => SchachPost.remisNein(this.freund)]);
-    else { if (o) K.push(['Remis anbieten', () => SchachPost.remis(this.freund), { aus: o.ro === p.n || p.n < 2 || !da }]); else K.push(['Zug zurück', () => this.zurueck(), { aus: !p.n }]); K.push([sicher ? 'Wirklich aufgeben?' : 'Aufgeben', () => this.aufgeben(), { an: sicher }]); }
-    K.push(['Brett drehen', () => { this.gedreht = !this.gedreht; }], ['Schach-Menü', () => { this.speichern(); this.menue(); }]);
-    const kw = Q ? 175 : 331, kh = Q ? 58 : 76, ky = Q ? 494 : 946; K.forEach(([t, f, opt], i) => this.knopf(g, x + (i % 2) * (kw + 10), ky + (i >> 1) * (kh + 10), kw, kh, t, f, { gr: Q ? 18 : 25, ...opt }));
-  }
-  grund(g) { g.save(); g.fillStyle = '#121624'; g.beginPath(); g.roundRect(0, 0, this.W, this.H, 20); g.fill(); g.restore(); }
-  menueMalen(g) {
-    this.grund(g); const Q = this.quer, W = this.W, m = W / 2; [2, 4, 5, 6, 3, 2].forEach((f, i) => schachFigur(g, f | (i % 2 ? 8 : 0), m - 250 + i * 100, 74, 104)); this.schrift(g, 40, '#fff', 'center', 800); g.fillText('Schach', m, 158);
-    let y = 196; const st = Store.d.stand.schach; if (st && st.art !== 'online') { this.knopf(g, m - 200, y, 400, Q ? 56 : 74, 'Angefangene Partie fortsetzen', () => { try { const p = new SchachPartie(st.z); this.art = st.art; this.ich = st.ich ? 1 : 0; this.stufe = SCHACH_STUFEN[st.stufe] ? st.stufe : 2; this.gedreht = !!st.gedreht; this.beginne(p); } catch { delete Store.d.stand.schach; } }, { haupt: 1, gr: Q ? 20 : 25 }); } y += st && st.art !== 'online' ? Q ? 74 : 98 : Q ? 34 : 49;
-    const kasten = (x, y, w, h, t, u) => { g.fillStyle = '#171d2e'; g.beginPath(); g.roundRect(x, y, w, h, 16); g.fill(); this.schrift(g, 27, '#fff', 'left', 800); g.fillText(t, x + 22, y + 32); this.schrift(g, 17, '#9aa3b8', 'left', 500); this.absatz(g, u, x + 22, y + 64, w - 44, 21); }, kh = Q ? 48 : 66, gr = Q ? 18 : 24;
-    const cx = Q ? 40 : 30, cw = Q ? 620 : 660, ch = Q ? 410 : 432; kasten(cx, y, cw, ch, 'Gegen den Computer', 'Fünf Stufen. Je stärker der Gegner, desto mehr Punkte bringt ein Sieg.'); const lw = (cw - 44 - 20) / 3;
-    SCHACH_STUFEN.forEach((s, i) => this.knopf(g, cx + 22 + (i % 3) * (lw + 10), y + 92 + (i / 3 | 0) * (kh + 10), lw, kh, s.name, () => { this.stufe = i; }, { an: this.stufe === i, gr })); this.schrift(g, 16, '#ffd666', 'center', 600); g.fillText(`Sieg: ${SCHACH_STUFEN[this.stufe].punkte} Punkte`, cx + 22 + 2 * (lw + 10) + lw / 2, y + 92 + kh + 10 + kh / 2);
-    const fy = y + 92 + 2 * (kh + 10) + 8; ['Weiß', 'Schwarz', 'Zufall'].forEach((t, i) => this.knopf(g, cx + 22 + i * (lw + 10), fy, lw, kh, t, () => { this.farbe = i; }, { an: this.farbe === i, gr })); this.knopf(g, cx + 22, y + ch - (Q ? 80 : 72), cw - 44, Q ? 60 : 62, 'Spielen', () => this.start('cpu'), { haupt: 1, gr: 25 });
-    const n = [...SchachPost.on.values()].filter(o => !o.p.ende && o.p.dran === o.ich).length, zx = Q ? 680 : 30, zw = Q ? 400 : 325, zh = Q ? 197 : 222, zy = Q ? y : y + ch + 16, ox = Q ? zx : 365, oy = Q ? y + zh + 16 : zy;
-    kasten(zx, zy, zw, zh, 'Zu zweit hier', 'Ihr zieht abwechselnd an diesem Gerät.'); this.knopf(g, zx + 22, zy + zh - kh - 26, zw - 44, kh + 6, 'Spielen', () => this.start('zwei'), { haupt: 1, gr });
-    kasten(ox, oy, zw, zh, 'Online', n ? `Du bist in ${n === 1 ? 'einer Partie' : n + ' Partien'} am Zug.` : 'Lade jemanden aus deiner Freundesliste ein.'); this.knopf(g, ox + 22, oy + zh - kh - 26, zw - 44, kh + 6, 'Mit Freund spielen', () => { this.schirm = 'online'; this.seiteNr = 0; }, { haupt: 1, gr });
-  }
-  onlineMalen(g) {
-    this.grund(g); const Q = this.quer, W = this.W, x = Q ? 120 : 30, w = W - 2 * x, gr = Q ? 18 : 23, h = Q ? 72 : 92; this.schrift(g, 36, '#fff', 'left', 800); g.fillText('Online mit Freunden', x, 52); this.knopf(g, x + w - 130, 28, 130, Q ? 48 : 62, 'Zurück', () => { this.schirm = 'menue'; }, { gr });
-    const z = Freunde.zahlen(), auf = () => { fenster('freunde'); Freunde.zeigen(); }, L = Freunde.liste(); let y = 116;
-    if (!z.an || !L.length) { this.schrift(g, 21, '#9aa3b8', 'left', 500); y = this.absatz(g, z.an ? 'Du hast noch keine bestätigten Freunde. Schick jemandem eine Einladung und nimm seine Anfrage an.' : 'Für Online-Partien brauchst du die gemeinsame Freundesliste. Sie ist gerade ausgeschaltet.', x, y + 10, w, 28); this.knopf(g, x, y + 10, 300, h - 12, 'Freunde öffnen', auf, { haupt: 1, gr }); return; }
-    this.schrift(g, 20, '#9aa3b8', 'left', 500); g.fillText('Du spielst', x, y + 24); ['Weiß', 'Schwarz', 'Zufall'].forEach((t, i) => this.knopf(g, x + 110 + i * 135, y, 125, Q ? 48 : 60, t, () => { this.farbe = i; }, { an: this.farbe === i, gr })); y += Q ? 66 : 80;
-    if (Freunde.FR.stand === 'doppelt') { this.schrift(g, 18, '#ffb35c', 'left', 600); y = this.absatz(g, 'Deine Freundesliste läuft gerade in einem anderen Fenster, zum Beispiel in Edge Runner. Schließ es, dann geht es hier weiter.', x, y + 8, w, 24) + 6; }
-    const P = SchachPost, R = L.map(f => { const o = P.partie(f.id), c = Freundepost.leitung(f.id); return { f, o, c, r: P.ein.has(f.id) ? 0 : o && !o.p.ende ? 1 : c ? 2 : f.online ? 3 : 4 }; }).sort((a, b) => a.r - b.r), je = Q ? 6 : 8, seiten = Math.ceil(R.length / je); this.seiteNr = Math.min(this.seiteNr, seiten - 1);
-    for (const { f, o, c } of R.slice(this.seiteNr * je, this.seiteNr * je + je)) {
-      const ein = P.ein.has(f.id), aus = P.aus.has(f.id), lauf = o && !o.p.ende, kw = Q ? 180 : 185, ky = y + 10, kh = h - 28; g.fillStyle = ein ? '#2a2350' : '#171d2e'; g.beginPath(); g.roundRect(x, y, w, h - 8, 14); g.fill(); g.beginPath(); g.arc(x + 22, y + h * .3, 7, 0, 6.283); g.fillStyle = f.online ? '#4ade80' : '#3a4460'; g.fill();
-      const tw = w - (ein ? 2 : 1) * (kw + 10) - 56; this.schrift(g, Q ? 22 : 25); g.fillText(this.passt(g, f.name, tw), x + 40, y + h * .3); this.schrift(g, Q ? 16 : 19, '#9aa3b8', 'left', 500); g.fillText(this.passt(g, ein ? 'lädt dich zu einer Partie ein' : lauf ? (o.p.dran === o.ich ? 'Du bist am Zug' : 'Dein Freund ist am Zug') + `, Zug ${(o.p.n >> 1) + 1}` : aus ? 'Warte auf Antwort' : c ? 'Bereit zum Spielen' : f.online ? 'Online, aber nicht in 100 Games' : 'Offline', tw), x + 40, y + h * .62);
-      const kx = x + w - kw - 12; if (ein) { this.knopf(g, kx, ky, kw, kh, 'Annehmen', () => { if (P.annehmen(f.id)) this.onlineAuf(f.id); }, { haupt: 1, gr }); this.knopf(g, kx - kw - 10, ky, kw, kh, 'Ablehnen', () => P.ablehnen(f.id), { gr }); }
-      else if (lauf) this.knopf(g, kx, ky, kw, kh, 'Weiterspielen', () => this.onlineAuf(f.id), { haupt: 1, gr }); else if (aus) this.knopf(g, kx, ky, kw, kh, 'Abbrechen', () => P.abbrechen(f.id), { gr }); else this.knopf(g, kx, ky, kw, kh, 'Einladen', () => P.einladen(f.id, this.farbe === 2 ? rnd(2) : this.farbe), { haupt: 1, gr, aus: !c }); y += h;
-    }
-    if (seiten > 1) this.knopf(g, x, y + 6, 220, h - 20, `Weitere (${this.seiteNr + 1}/${seiten})`, () => { this.seiteNr = (this.seiteNr + 1) % seiten; }, { gr }); this.knopf(g, x + w - 220, y + 6, 220, h - 20, 'Freunde verwalten', auf, { gr });
   }
 }
 
@@ -4462,7 +4815,8 @@ const SPIELE = [
   { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 },
   { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 },
   { id: 'kueken', name: 'Chick Rescue', kurz: 'Zerschlage die Stapel und befreie die Küken aus dem Käfig.', hilfe: 'Maus, Finger oder A/D bewegt die Henne, Klick oder Leertaste schlägt ab. Erst die Blöcke, dann die Bodenplatten, dann den Käfig treffen.', klasse: ChickRescue, muenze: 100 },
-  { id: 'schach', name: 'Chess', kurz: 'Gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Figur antippen, dann eines der markierten Felder. Z nimmt einen Zug zurück, F dreht das Brett. Online-Partien startest du mit Freunden aus deiner Freundesliste.', klasse: Schach, muenze: 10, mehr: true }
+  { id: 'schach', name: 'Chess', kurz: 'Gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Figur antippen, dann eines der markierten Felder. Z nimmt einen Zug zurück, F dreht das Brett. Online-Partien startest du mit Freunden aus deiner Freundesliste.', klasse: Schach, muenze: 10, mehr: true },
+  { id: 'dame', name: 'Checkers', kurz: 'Dame nach drei Regelwerken: gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Stein antippen, dann das Zielfeld. Wer schlagen kann, muss schlagen; bei mehreren Wegen die Felder nacheinander antippen. Z nimmt einen Zug zurück, F dreht das Brett.', klasse: Dame, muenze: 10, mehr: true }
 ];
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
@@ -4783,8 +5137,8 @@ const Bestwerte = {
   },
   von(id, spiel) { return ((Store.d.fbest || {})[id] || {})[spiel] || 0; }
 };
-// Spielzüge für gemeinsame Partien reisen im selben Umschlag wie die Bestwerte, im Feld partie. Der Kern reicht nur diesen Umschlag weiter, und nur von bestätigten Freunden.
-// Die Bestwerte liegen immer bei, sonst würde eine ältere Fassung ohne Schach sie für leer halten. Hinaus geht damit nichts, was der Freund nicht ohnehin bekommt.
+// Nachrichten gemeinsamer Partien (05-partie.js) reisen im selben Umschlag wie die Bestwerte, im Feld partie. Der Kern reicht nur diesen Umschlag weiter, und nur von bestätigten Freunden.
+// Die Bestwerte liegen immer bei, sonst würde eine ältere Fassung sie für leer halten. Hinaus geht damit nichts, was der Freund nicht ohnehin bekommt.
 const Freundepost = {
   // Leitung zu einem beidseitig bestätigten Freund, der gerade 100 Games offen hat (dessen Fenster hat nach unseren Werten gefragt)
   leitung(id) { const c = Freunde.FR.V.get(id), f = Freunde.Lager.fr.L.find(q => q.id === id); return c && f && f.st === 'ok' && c.beide && c.dWill && !c.tot && c.k.readyState === 'open' ? c : null; },
@@ -4794,21 +5148,21 @@ const Freundepost = {
     const s = JSON.stringify({ t: Bestwerte.art, w: { ...(Freunde.Lager.teil ? Bestwerte.mein() : {}), partie } }); if (s.length > 2800) return false;
     try { c.k.send(s); c.pl.push(n); return true; } catch { return false; }
   },
-  nimm(id, partie) { if (partie) try { SchachPost.nimm(id, partie); } catch { } },   // ein Fehler hier darf die Leitung der Freundesliste nicht mitreißen
-  auf(id) {   // zur Partie wechseln, egal was gerade offen ist
-    SchachPost.zur.delete(id); fenster(null); if (spiel instanceof Schach) spiel.onlineAuf(id); else { const s = SPIELE.find(q => q.klasse === Schach); if (!s) return; if (spiel) raus(); SchachPost.oeffne = id; waehle(s); starten(false); } this.malen();
+  nimm(id, partie) { if (partie) try { Posten.nimm(id, partie); } catch { } },   // ein Fehler hier darf die Leitung der Freundesliste nicht mitreißen
+  auf(P, id) {   // zur Partie wechseln, egal was gerade offen ist
+    P.zur.delete(id); fenster(null); if (P.hier()) spiel.onlineAuf(id); else { const s = SPIELE.find(q => q.id === P.id); if (!s) return; if (spiel) raus(); P.oeffne = id; waehle(s); starten(false); } this.malen();
   },
   // Einladungen stehen oben auf der Seite, bis der Spieler selbst entscheidet. Namen kommen nur als Text hinein.
   malen() {
-    const box = $('#einladung'), P = SchachPost, zeile = (text, K) => { const z = el('div'); z.append(el('span', '', text)); for (const [t, f, c] of K) { const b = el('button', 'klein-knopf' + (c || ''), t); b.type = 'button'; b.onclick = () => { b.blur(); f(); this.malen(); }; z.append(b); } return z; };
-    const key = JSON.stringify([[...P.ein].map(([id, e]) => id + e.g), [...P.zur], [...P.ein.keys(), ...P.zur].map(id => P.name(id))]); if (key === this.key) return; this.key = key; box.textContent = '';
-    for (const id of P.ein.keys()) { const o = P.partie(id); box.append(zeile(P.name(id) + ' lädt dich zu einer Partie Schach ein.' + (o && !o.p.ende ? ' Eure laufende Partie endet dann ohne Wertung.' : ''), [['Annehmen', () => { if (P.annehmen(id)) this.auf(id); }, ' haupt'], ['Ablehnen', () => P.ablehnen(id)]])); }
-    for (const id of P.zur) box.append(zeile(P.name(id) + ' hat deine Einladung zum Schach angenommen.', [['Zur Partie', () => this.auf(id), ' haupt'], ['Später', () => P.zur.delete(id)]])); box.hidden = !box.children.length;
+    const box = $('#einladung'), L = Posten.alle.filter(P => P.klasse), zeile = (text, K) => { const z = el('div'); z.append(el('span', '', text)); for (const [t, f, c] of K) { const b = el('button', 'klein-knopf' + (c || ''), t); b.type = 'button'; b.onclick = () => { b.blur(); f(); this.malen(); }; z.append(b); } return z; };
+    const key = JSON.stringify(L.map(P => [[...P.ein].map(([id, e]) => [id + e.g, P.einText(id)]), [...P.zur].map(id => id + P.zurText(id))])); if (key === this.key) return; this.key = key; box.textContent = '';
+    for (const P of L) for (const id of P.ein.keys()) box.append(zeile(P.einText(id), [['Annehmen', () => { if (P.annehmen(id)) this.auf(P, id); }, ' haupt'], ['Ablehnen', () => P.ablehnen(id)]]));
+    for (const P of L) for (const id of P.zur) box.append(zeile(P.zurText(id), [['Zur Partie', () => this.auf(P, id), ' haupt'], ['Später', () => P.zur.delete(id)]])); box.hidden = !box.children.length;
   }
 };
-SchachPost.neu = () => Freundepost.malen();
-setInterval(() => { SchachPost.tick(); Freundepost.malen(); }, 500);
-addEventListener('storage', e => { if (e.key === SchachPost.key) SchachPost.laden(); });   // ein anderes Fenster von 100 Games hat gezogen
+for (const P of Posten.alle) P.neu = () => Freundepost.malen();
+setInterval(() => { Posten.tick(); Freundepost.malen(); }, 500);
+addEventListener('storage', e => { const P = Posten.alle.find(q => q.key === e.key); if (P) P.laden(); });   // ein anderes Fenster von 100 Games hat gezogen
 // Freunde aus der ersten Fassung von 100 Games: Ihre Codes gelten nicht mehr. Die Namen bleiben zum neu Einladen stehen.
 const alteFreunde = {
   name: f => nameKurz(f && f.name) || 'Ohne Namen',
