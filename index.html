@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pjSvDIX6Yd8Scl7cg5+X2lKrReCrveSoUQPztEY/Z/g=' 'sha256-DOQ72QVT/1B+DATSAVTBloaPVq+7K3TbivRA4FXvACE='; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; connect-src 'self' blob: wss://0.peerjs.com; worker-src blob:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AiMB00S5mqoPrvm6szfCYfO7u9xcEZ6OVwjdbwZi3oU=' 'sha256-DOQ72QVT/1B+DATSAVTBloaPVq+7K3TbivRA4FXvACE='; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; connect-src 'self' blob: wss://0.peerjs.com; worker-src blob:; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Edge Runner</title>
 <meta name="claude:search" content="Edge Runner ist ein Surf-Spiel für den Browser im Stil der Counter-Strike-Surf-Maps. Man gleitet mit Maus und Tastatur in Ego-Sicht über steile Rampen, springt an den Kanten ab und fährt auf Zeit gegen den eigenen Ghost. Fünf Maps mit eigenem Thema, eine endlose Zufallsstrecke und ein Tunnel im Takt der Musik, Bestenliste pro Map. Alle Texturen, Modelle, Klänge und die Musik entstehen im Code.">
@@ -1107,7 +1107,7 @@ class TunnelCourse {
   // Mit Song: das Muster, dessen Reihen am besten auf den Anschlägen der Musik liegen
   wahl(b, P) { const eng = this.tm(b + 1) - this.tm(b) < .42; let m = -1, r = P[0]; const e = this.e(b); if (eng) P = P.length === 4 || e > .6 ? [[0, 1, 2, 3], [0, 1, 2], [0, 2, 3], [0, 1, 3]] : [[0, 2], [0, 1, 2], [0, 2, 3]]; for (const q of P) { let s = 0; for (const x of q) s += this.on(b + x); s = s / Math.sqrt(q.length) + q.length * (.1 + .25 * e) + this.rnd() * .35; if (s > m) { m = s; r = q; } } return r; }
   // Kleine Reihe, die sich fast immer unterbringen lässt: zwei bis vier schmale Hindernisse
-  klein(b, hard) { const N = TUN.N; for (let t = 0; t < 14; t++) { const n = t < 9 ? 2 + (this.rnd() * (hard > 3 ? 3 : 2) | 0) : 2, s = this.ri(0, N - 1), k = this.rnd() < .3 ? 'loch' : 'block', A = []; for (let j = 0; j < n; j++) A.push({ s: s + Math.round(j * N / n + this.rnd() * 1.4), w: this.ri(2, 3), k }); if (this.put(b, .5, A)) return true; } return false; }
+  klein(b, hard) { const N = TUN.N; for (let t = 0; t < 14; t++) { const n = t < 9 ? 3 + (this.rnd() * (hard > 3 ? 3 : 2) | 0) : t < 12 ? 3 : 2, s = this.ri(0, N - 1), k = this.rnd() < .3 ? 'loch' : 'block', A = []; for (let j = 0; j < n; j++) A.push({ s: s + Math.round(j * N / n + this.rnd() * 1.4), w: this.ri(2, 3), k }); if (this.put(b, .5, A)) return true; } return false; }
   // Lücke bis Schlag `bis` füllen, sobald länger als `mx` Schläge nichts kommt. Nur ab `von`, davor ist die Strecke schon geprüft.
   fuell(von, bis, mx, hard) { for (let p = Math.max(von, Math.ceil(this.freeAt + mx * .45)); bis - this.freeAt > mx && p < bis - .9; p++) if (this.klein(p, hard)) p = Math.max(p, Math.ceil(this.freeAt + mx * .45) - 1); }
   // Wie viele Schläge ab b für ein großes Muster frei sind
@@ -1116,9 +1116,9 @@ class TunnelCourse {
   raumPfad(b) { if (!this.song) return this.raum(b); let n = 0; while (n < 36 && b + n + 8 <= this.last && !this.drops.includes(b + n + 4)) n += 4; return n; }
   // Entscheidet einen Takt im Voraus, ob bei b ein großes Muster beginnt
   planen(b) {
-    this.gross = null; const lv = this.song ? 1 + Math.floor((this.tm(b) + this.off) / 25) : Math.floor(b / 32), pl = this.raum(b), dr = this.song && this.drops.includes(b), w = this.rnd(), z = this.rnd(), rp = this.raumPfad(b); if (!dr && this.seit >= 2 && b - (this.pfad ?? -40) >= 104 && this.tm(b) > 40 && rp >= (this.song ? 20 : 28)) { this.gross = 'pfad'; return; }
-    if (lv < 1 || pl < 12 || !dr && this.seit < 2) return;
-    const muss = dr || !this.song && this.seit >= 7; if (!muss && w > .2 + Math.min(.12, lv * .015)) return; const A = ['schraube', 'schraube', 'doppel', 'schlange', 'slalom', 'wende'].filter(x => x !== this.zuletzt || x === 'schraube' && z < .15); this.gross = A[Math.floor(z * A.length)];
+    this.gross = null; const lv = this.song ? 1 + Math.floor((this.tm(b) + this.off) / 25) : Math.floor(b / 32), pl = this.raum(b), dr = this.song && this.drops.includes(b), w = this.rnd(), z = this.rnd(), rp = this.raumPfad(b); if (!dr && this.seit >= 8 && b - (this.pfad ?? -40) >= 300 && this.tm(b) > 40 && rp >= 20) { this.gross = 'pfad'; return; }
+    if (lv < 1 || pl < 12 || this.seit < (dr ? 6 : 10)) return;   // Barrikaden sind die Hauptsache: mindestens zehn Takte am Stück
+    const muss = dr || !this.song && this.seit >= 18; if (!muss && w > .16) return; const A = ['slalom', 'slalom', 'schlange', 'schlange', 'schraube', 'doppel', 'wende'].filter(x => x !== this.zuletzt); this.gross = A[Math.floor(z * A.length)];
   }
   // Reicht der Vorlauf vor einer Rutsche von keiner Stelle aus, fällt die letzte Reihe davor weg
   raeumen(b) { const h = this.hist.at(-1); if (!h || h[1] < b - 3.6 || this.arcs.slice(h[0]).some(o => o.f)) return false; this.hist.pop(); this.arcs.length = h[0]; this.free = h[2]; this.freeAt = h[3]; while (this.weiser.length && this.weiser.at(-1)[0] >= h[1]) this.weiser.pop(); return true; }
@@ -1136,7 +1136,7 @@ class TunnelCourse {
     const N = TUN.N, hard = Math.min(lv, 9), d = this.rnd() < .5 ? 1 : -1, p = Math.min(...Array.from({ length: Math.min(36, pl) }, (_, i) => this.tm(b + i + 1) - this.tm(b + i))), voll = TUN.wMax * p / 4 / (2 * Math.PI / TUNC), eil = Math.max(1, Math.floor(.84 * voll)), je = eil / voll * TUN.wMax * p / (2 * Math.PI) * N;   // je: Sektoren pro Schlag bei fast durchgehend gedrückter Taste
     const lang = pl >= 16 && (hard > 3 || this.rnd() < .25) ? 16 : 12, n = lang - 3.5, art2 = this.rnd() < .45 ? 'loch' : 'block', bahn = (g, c, two, lg = lang) => this.rutsche(b, lg - 3.5, g, c, art2, two) ? lg : 0, reihen = (g, c, k, two, st = .5, lg = lang) => { let s0 = 0, ok = false; for (let t = 0; t < 24 && !ok; t++) { s0 = this.ri(0, N - 1); ok = this.put(b, st, this.tor(s0, g, k, two)); } if (!ok) return 0; for (let q = st; q <= lg - 3.5 + .01; q += st) this.put(b + q, st, this.tor(s0 + c(q), g, k, two), true); return lg; };
     if (art === 'pfad') {   // die Röhre ist weg, es bleibt nur ein gewundener Weg mit freiem Blick nach draußen
-      const lg = Math.min(pl, hard > 4 ? 36 : 28), v = je * Math.min(.62, .4 + hard * .025), T1 = 13, T2 = 7.4, ph = this.rnd() * 6.283, A = .68 * v * T1 / 6.283, B = .32 * v * T2 / 6.283, dr = d * (this.rnd() - .3) * v * .3; this.eil.push([b * 4, (b + lg - 3) * 4, eil]);
+      const lg = Math.min(pl, 20), v = je * Math.min(.68, .5 + hard * .025), T1 = 10, T2 = 6.2, ph = this.rnd() * 6.283, A = .68 * v * T1 / 6.283, B = .32 * v * T2 / 6.283, dr = d * (this.rnd() - .3) * v * .3; this.eil.push([b * 4, (b + lg - 3) * 4, eil]);
       if (!this.rutsche(b, lg - 3.5, hard < 4 ? 8 : hard < 8 ? 7 : 6, q => Math.min(1, q / 2) * (d * A * Math.sin(q / T1 * 6.283) + B * (Math.sin(q / T2 * 6.283 + ph) - Math.sin(ph)) + dr * q), 'loch')) return 0; this.pfad = b; (this.offen || (this.offen = [])).push([b, b + lg - 3.5]); return lg;
     }
     if (art === 'schraube') {   // in eine Richtung, Taste durchgehend halten. Wer hält, wandert langsam vom hinteren zum vorderen Rand der Lücke, Trödeln lässt sich so aufholen
@@ -1153,16 +1153,16 @@ class TunnelCourse {
   // Ein Takt (4 Schläge) Hindernisse. pause: letzter Takt eines Abschnitts, danach zwei bis drei Schläge Luft
   // 0 bis 75 m/s, 1 ab 140 m/s: Mit dem Tempo werden die Reihen dichter und die Lücken enger
   druck(b) { return Math.max(0, Math.min(1, (this.V(this.tm(b)) * .01905 - 60) / 55)); }
-  bar(b, lv, pause, mx = lv < 1 ? 3 : lv < 3 ? 2.6 : 2.2) {
+  bar(b, lv, pause, mx = lv < 1 ? 2.4 : lv < 3 ? 1.9 : 1.6) {
     const dr = lv < 3 ? 0 : this.druck(b); mx *= 1 - .4 * dr;
     const N = TUN.N, r = this.rnd, ri = (a, c) => this.ri(a, c), hard = Math.min(lv, 9) + Math.round(3 * dr), kind = () => r() < .42 ? 'loch' : 'block';
-    const beats = lv < 1 ? [[0, 2], [0, 2], [2]] : lv < 3 ? [[0, 2], [0, 1, 2], [0, 2, 3]] : [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1.5, 3], [0, 1, 2, 2.5, 3]], x = this.wurf ?? r(); this.wurf = r();   // schon jetzt auswürfeln, was im nächsten Takt kommt
-    const gr = !pause && (this.gross || this.wurf < (lv < 1 ? 0 : lv < 2 ? .13 : .27) + hard * .012);   // davor bleibt Platz, um sich hinzustellen
+    const beats = lv < 1 ? [[0, 2], [0, 2], [0, 2, 3]] : lv < 3 ? [[0, 1, 2], [0, 1, 2, 3], [0, 2, 3]] : [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1.5, 3], [0, 1, 2, 2.5, 3]], x = this.wurf ?? r(); this.wurf = r();   // schon jetzt auswürfeln, was im nächsten Takt kommt
+    const gr = !pause && (this.gross || this.wurf < (lv < 1 ? 0 : lv < 2 ? .05 : .1));   // davor bleibt Platz, um sich hinzustellen
     const nach = this.nach; this.nach = false;   // war der letzte Takt eine kurze Spirale oder ein Steg, bleibt der erste Schlag frei zum Hinstellen
-    if (!pause && !nach && !this.gross && lv >= 1 && !(this.song && this.tm(b + 1) - this.tm(b) < .375 && lv < 3) && x < .13 + hard * .012) {   // Spirale: die Lücke wandert mit jedem halben Schlag weiter
+    if (!pause && !nach && !this.gross && lv >= 1 && !(this.song && this.tm(b + 1) - this.tm(b) < .375 && lv < 3) && x < .05) {   // Spirale: die Lücke wandert mit jedem halben Schlag weiter
       const dir = r() < .5 ? 1 : -1; if (this.rutsche(b, 3, hard < 4 ? 9 : hard < 7 ? 8 : 7, q => dir * 2 * q, r() < .35 ? 'loch' : 'block', false, 14)) { this.nach = true; return; }
     }
-    else if (!pause && !nach && !this.gross && lv >= 2 && x < .27 + hard * .012) {   // Steg: ein schmaler Streifen Boden, daneben nichts
+    else if (!pause && !nach && !this.gross && lv >= 2 && x < .1) {   // Steg: ein schmaler Streifen Boden, daneben nichts
       const dir = r() < .5 ? 1 : -1, bend = r() < .6 ? 2 : 0; if (this.rutsche(b, 3, hard < 5 ? 9 : 7, q => dir * bend * q, 'loch', false, 14)) { this.nach = true; return; }
     }
     let L = this.song ? this.wahl(b, beats) : beats[ri(0, beats.length - 1)]; if (pause) L = lv < 1 ? [0] : [0, 1.5]; else if (this.neu && L[0]) L = [0, ...L]; this.neu = pause; if (gr) L = L.filter(q => q <= 2); if (nach) { L = L.filter(q => q >= 1); if (!L.length) L = [1]; }
@@ -1173,10 +1173,10 @@ class TunnelCourse {
       for (let t = 0; t < 18; t++) {
         const y = r(), k = kind(), len = Math.min(nx - .5, r() < .5 ? .75 : .5), A = [], s = ri(0, N - 1);
         if (len < .25 && k === 'loch') continue;
-        if (y < .4) { const n = Math.min(6, 2 + ri(0, 1) + (hard >> 1) + (this.song && hard < 5 ? 1 : 0)), st = N / n; for (let j = 0; j < n; j++) A.push({ s: s + Math.round(j * st + r() * 1.4), w: ri(2, k === 'loch' ? 4 : 3), k: r() < .75 ? k : kind() }); }   // Brocken
+        if (y < .4) { const n = Math.min(6, 3 + ri(0, 1) + (hard >> 1) + (this.song && hard < 5 ? 1 : 0)), st = N / n; for (let j = 0; j < n; j++) A.push({ s: s + Math.round(j * st + r() * 1.4), w: ri(2, k === 'loch' ? 4 : 3), k: r() < .75 ? k : kind() }); }   // Brocken
         else if (y < .62) { const g = Math.max(4, 10 - (hard >> 1) - ri(0, 1)); A.push({ s: s + g, w: N - g, k }); }   // Tor mit einer Lücke
         else if (y < .8) { const g = Math.max(4, 8 - (hard >> 1)), w = N / 2 - g; A.push({ s: s + g, w, k }, { s: s + g + N / 2, w, k: r() < .7 ? k : kind() }); }   // Tor mit zwei Lücken
-        else if (y < .9) { const n = hard > 4 && r() < .5 ? 2 : 1; for (let j = 0; j < n; j++) A.push({ s: s + j * 6, w: 2, k: 'block' }, { s: s + j * 6 + 12, w: 2, k: 'block' }); }   // kleine Blöcke, die sich gegenüberstehen
+        else if (y < .9) { const n = 2; for (let j = 0; j < n; j++) A.push({ s: s + j * 6, w: 2, k: 'block' }, { s: s + j * 6 + 12, w: 2, k: 'block' }); }   // kleine Blöcke, die sich gegenüberstehen
         else A.push({ s, w: Math.min(15, 9 + hard), k: 'loch' });   // halbe Röhre weg
         if (A.some(o => o.k === 'loch') && len < .25) continue;
         // hohes Tempo: erst mit um ein Feld breiteren Hindernissen versuchen, also engeren Lücken
