@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L0pCNwak40XhcLM2hH7KhmtA46TRgHGTDIc4xuszgdE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src wss://0.peerjs.com; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PaYsKmci7Tmo0+JlQ0Fl213DuZX8a3kS1JtfFpgYOLM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src wss://0.peerjs.com; worker-src blob:; base-uri 'none'; form-action 'none'">
 <title>Kreuzfeuer</title><meta name="description" content="Bomben legen, Kisten sprengen, übrig bleiben. Für bis zu acht Leute, mit Freunden übers Internet oder gegen Bots."><meta name="theme-color" content="#0b1d27">
 <style>
 :root{--grund:#0b1d27;--feld:#13303e;--feld2:#1b4152;--linie:#2b5a6e;--hell:#fff3da;--matt:#9fbcc6;--gelb:#ffd23f;--orange:#ff8a1f;--rot:#f0401c;--gruen:#5fd07a;--sch:"Bahnschrift","DIN Alternate","Avenir Next Condensed","Roboto Condensed","Segoe UI",sans-serif}
@@ -35,8 +35,8 @@ label.reihe{display:flex;align-items:center;gap:14px;min-height:40px}label.reihe
 .block{background:rgba(19,48,62,.93);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:11px}#code{font-size:33px;font-weight:800;letter-spacing:.08em;color:var(--gelb);user-select:text;-webkit-user-select:text}
 .freund{display:flex;align-items:center;gap:10px;border-top:1px solid var(--linie);padding-top:9px}.freund span{margin-right:auto;min-width:0}.freund small{display:block;color:var(--matt)}
 #karte-gross{position:relative;border-radius:14px;overflow:hidden;background:#08161e;display:flex;aspect-ratio:3.05}#karte-gross img{width:100%;height:100%;object-fit:cover}#karte-gross div{position:absolute;left:0;right:0;bottom:0;padding:34px 18px 12px;background:linear-gradient(transparent,rgba(5,14,20,.93));display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}#karte-gross b{font-size:26px;font-weight:800}#karte-gross small{font-size:15px;color:var(--matt);margin-left:auto}
-#karten{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}#karten button{border-radius:7px;overflow:hidden;aspect-ratio:1.15;background:#08161e;position:relative}#karten img{width:100%;height:100%;object-fit:cover;display:block}#karten button[aria-pressed=true]{outline:3px solid var(--gelb);outline-offset:1px}#karten button:hover:not(:disabled){filter:brightness(1.25)}#karten .zuf{font-size:24px;font-weight:800;color:var(--gelb);background:var(--feld2)}
-#regeln{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}.regel{display:flex;align-items:center;justify-content:space-between;gap:10px}.regel>span{color:var(--matt);font-weight:600}.seg{display:flex;background:#0a1a23;border-radius:9px;padding:3px}.seg button{min-width:36px;min-height:32px;padding:2px 9px;border-radius:7px;font-weight:700;font-size:15px}.seg button[aria-pressed=true]{background:var(--orange);color:#2a1003}.seg button:hover:not([aria-pressed=true]):not(:disabled){background:var(--feld2)}
+#karten{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}#karten button{border-radius:7px;overflow:hidden;aspect-ratio:1.15;background:#08161e;position:relative}#karten img{width:100%;height:100%;object-fit:cover;display:block}#karten button[aria-pressed=true]{outline:3px solid var(--gelb);outline-offset:1px}#karten button:hover:not(:disabled){filter:brightness(1.25)}#karten .zuf{font-size:24px;font-weight:800;color:var(--gelb);background:var(--feld2)}
+#regeln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 22px}.regel{display:flex;align-items:center;justify-content:space-between;gap:10px}.regel>span{color:var(--matt);font-weight:600}.seg{display:flex;background:#0a1a23;border-radius:9px;padding:3px}.seg button{min-width:36px;min-height:32px;padding:2px 9px;border-radius:7px;font-weight:700;font-size:15px}.seg button[aria-pressed=true]{background:var(--orange);color:#2a1003}.seg button:hover:not([aria-pressed=true]):not(:disabled){background:var(--feld2)}
 #extras{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}#extras button{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:9px;padding:3px 0 6px}#extras button:hover{background:var(--feld2)}#extras img{width:100%;max-width:54px}#extras i{display:flex;gap:3px;height:6px}#extras i u{width:8px;height:6px;border-radius:2px;background:#0a1a23}#extras i u.an{background:var(--gelb)}#extras button.aus img{filter:grayscale(1);opacity:.32}#extra-text{color:var(--matt);min-height:1.35em;font-size:15.5px}#extra-text b{color:var(--hell)}
 #fuss{position:fixed;left:0;right:0;bottom:0;padding:12px max(26px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left));background:rgba(8,22,30,.94);display:flex;gap:16px;align-items:center;justify-content:flex-end}#fuss p{color:var(--matt);margin-right:auto}#fuss .haupt{font-size:23px;min-height:56px;padding-inline:42px}.gast .nurhost{display:none}
 /* Anzeige im Spiel */
@@ -99,12 +99,20 @@ const KARTEN = [
   { id: 'nacht', name: 'Stromausfall', thema: 'fabrik', w: 17, h: 13, max: 8, nacht: true, text: 'Dunkel, nur Feuer und Lunten leuchten' },
   { id: 'feld', name: 'Offenes Feld', thema: 'eis', w: 19, h: 13, max: 8, offen: true, voll: 1.15, text: 'Keine festen Säulen, nur Kisten' },
   { id: 'kaefig', name: 'Käfig', thema: 'vulkan', w: 11, h: 9, max: 4, leer: true, regen: 240, text: 'Winzig, ohne Kisten, Extras fallen vom Himmel' },
+  // halb = obere Hälfte samt Mittelreihe, der Rest ist dieselbe Karte um 180 Grad gedreht. So hat jede Ecke das gleiche Los.
+  { id: 'irrgarten', name: 'Irrgarten', thema: 'garten', w: 17, h: 13, max: 8, text: 'Kurze Gänge, viele Ecken', halb: ['#################', '#.......#.......#', '#.###.#...#.###.#', '#...#.#.#.#.#...#', '###...#.#.#...###', '#...#.......#...#', '#.#.###.#.###.#.#'] },
+  { id: 'kammern', name: 'Kammern', thema: 'fabrik', w: 19, h: 13, max: 8, text: 'Kleine Räume, enge Türen', halb: ['###################', '#....#.......#....#', '#.##.#.##.##.#.##.#', '#.................#', '##.###.#.#.#.###.##', '#....#.......#....#', '#.##...##.##...##.#'] },
+  { id: 'zickzack', name: 'Zickzack', thema: 'hafen', w: 17, h: 11, max: 8, text: 'Nie weit geradeaus', halb: ['#################', '#.....#.........#', '#.###.#.#####.#.#', '#...#...#.....#.#', '###.#.###.#.###.#', '#.....#...#.....#'] },
+  { id: 'burg', name: 'Alte Burg', thema: 'tempel', w: 19, h: 15, max: 8, text: 'Außen herum oder durch die Tore', halb: ['###################', '#.................#', '#.##.###.#.###.##.#', '#.#.............#.#', '#...#.##.#.##.#...#', '#.#.#.........#.#.#', '#.#...#.....#...#.#', '#...#....#....#...#'] },
+  { id: 'muehle', name: 'Windmühle', thema: 'eis', w: 15, h: 13, max: 6, text: 'Vier Flügel um die Mitte', halb: ['###############', '#......#......#', '#.####.#.####.#', '#.#.........#.#', '#.#.###.#.#.#.#', '#...#...#.#...#', '###...#.#...###'] },
+  { id: 'truemmer', name: 'Trümmerfeld', thema: 'vulkan', w: 19, h: 13, max: 8, text: 'Überall liegt etwas im Weg', halb: ['###################', '#.....#.....#.....#', '#.##....##.....##.#', '#.#..#.....#.#..#.#', '#...##.#.#...#....#', '##.....#........#.#', '#..#.#...#...#.#..#'] },
   { id: 'riese', name: 'Riesenfeld', thema: 'garten', w: 31, h: 21, max: 8, text: 'Die größte Karte, viel Platz zum Sammeln', bau(K) { for (const [x, y] of [[8, 5], [22, 5], [8, 15], [22, 15]]) K.rechteck(x - 1, y - 1, x + 1, y + 1, '.', true); K.setz(8, 5, 'A'); K.setz(22, 15, 'A'); K.setz(22, 5, 'B'); K.setz(8, 15, 'B'); } }
 ];
 const RICHT = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]];   // 0 steht, 1 hoch, 2 rechts, 3 runter, 4 links
 function baueKarte(id) {
   const D = KARTEN.find(k => k.id === id) || KARTEN[0], { w, h } = D, F = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) F.push(!x || !y || x === w - 1 || y === h - 1 || !D.offen && x % 2 === 0 && y % 2 === 0 ? '#' : '.');
+  if (D.halb) F.splice(0, w * h, ...D.halb.join(''), ...D.halb.slice(0, -1).reverse().map(z => [...z].reverse().join('')).join(''));
   const K = {
     setz(x, y, c) { F[y * w + x] = c; },
     rechteck(a, b, c, d, z, nurFrei) { for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (!nurFrei || F[y * w + x] !== '#' || z === '.') this.setz(x, y, z); },
@@ -143,8 +151,8 @@ const EXTRAS = [
   { id: 'fluch', name: 'Totenkopf', text: 'Zehn Sekunden ein zufälliger Fluch. Berühre andere, um ihn weiterzugeben.', g: 4, std: 2 }
 ];
 const FLUECHE = [null, 'Lahm', 'Verdreht', 'Bombendurchfall', 'Ladehemmung', 'Kleines Feuer', 'Raserei', 'Lange Lunte'], FLUCHZEIT = 600;
-const REGELN_STD = () => ({ karte: 'garten', leben: 1, siege: 3, zeit: 3, kisten: 2, bomben: 1, rache: 1, ende: 1, extras: EXTRAS.map(e => e ? e.std : 0) });
-const REGEL_WERTE = { leben: [1, 2, 3], siege: [1, 2, 3, 5], zeit: [2, 3, 5, 0], kisten: [0, 1, 2, 3], bomben: [1, 2, 3], rache: [0, 1, 2], ende: [0, 1] };
+const REGELN_STD = () => ({ karte: 'garten', leben: 1, siege: 3, zeit: 3, kisten: 2, bomben: 1, rache: 1, ende: 1, druck: 1, sperren: 1, extras: EXTRAS.map(e => e ? e.std : 0) });
+const REGEL_WERTE = { leben: [1, 2, 3], siege: [1, 2, 3, 5], zeit: [2, 3, 5, 0], kisten: [0, 1, 2, 3], bomben: [1, 2, 3], rache: [0, 1, 2], ende: [0, 1], druck: [0, 1], sperren: [0, 1, 2] };
 function saubereRegeln(r) {   // auch für Regeln, die von außen kommen
   const s = REGELN_STD(); if (!r || typeof r !== 'object') return s; if (r.karte === 'zufall' || KARTEN.some(k => k.id === r.karte)) s.karte = r.karte;
   for (const k in REGEL_WERTE) if (REGEL_WERTE[k].includes(r[k])) s[k] = r[k]; if (Array.isArray(r.extras)) s.extras = s.extras.map((v, i) => i && [0, 1, 2, 3].includes(r.extras[i]) ? r.extras[i] : v); return s;
@@ -155,14 +163,26 @@ class Welt {
   constructor(regeln, n, saat) {
     this.regeln = regeln; this.K = baueKarte(regeln.karte); const K = this.K, N = K.n; this.n = n; this.t = 0; this.z = saat >>> 0 || 1; this.ev = []; this.ruhig = false;
     this.wand = new Uint8Array(N); this.brand = new Uint8Array(N); this.innen = new Uint8Array(N); this.extra = new Uint8Array(N); this.feuer = new Uint8Array(N); this.form = new Uint8Array(N); this.wer = new Int8Array(N).fill(-1);
-    const dichte = K.leer ? 0 : Math.round([0, 40, 62, 82][regeln.kisten] * (K.voll || 1)), frei = [];
+    this.saat = this.z; if (regeln.sperren) this.versperre(K); const dichte = K.leer ? 0 : Math.round([0, 40, 62, 82][regeln.kisten] * (K.voll || 1)), frei = [];
     for (let i = 0; i < N; i++) { if (K.fest[i]) this.wand[i] = 1; else if (!K.sauber[i]) { if (this.w100() < dichte) { if (K.fass && this.w100() < K.fass) this.wand[i] = 3; else { this.wand[i] = 2; frei.push(i); } } } }
     for (const i of frei) if (this.w100() < 42) this.innen[i] = this.zieheExtra();
     // Plätze werden ausgelost. Bei wenigen Spielern bleiben es die Ecken.
     const pl = [...Array(Math.min(K.start.length, Math.max(4, n))).keys()]; for (let i = pl.length - 1; i > 0; i--) { const j = this.zahl(i + 1); [pl[i], pl[j]] = [pl[j], pl[i]]; }
     if (n === 2) { const a = this.zahl(2); pl[0] = a ? 0 : 2; pl[1] = a ? 1 : 3; }   // zu zweit immer gegenüber
     this.P = []; for (let i = 0; i < n; i++) { const [x, y] = K.start[pl[i % pl.length]]; this.P.push({ x: x * EH, y: y * EH, sx: x, sy: y, d: 3, geht: 0, lauf: 0, tot: 0, leben: regeln.leben, un: 0, bomben: regeln.bomben, weite: 2, tempo: 0, tritt: 0, box: 0, kraft: 0, reihe: 0, fern: 0, durch: 0, schild: 0, fluch: 0, fluchT: 0, traegt: 0, a: 0, b: 0, gl: 0, gd: 0, tor: 0, st: 0, kills: 0, rx: 0, ry: 0, rT: 0, hebt: 0, hat: [] }); }
-    this.B = []; this.nr = 1; this.schluss = 0; this.sieger = -2; this.fi = 0; this.ft = 0; this.fallen = [];
+    this.B = []; this.nr = 1; this.schluss = 0; this.sieger = -2; this.fi = 0; this.ft = 0; this.alt = 0; this.fallen = [];
+  }
+  // Setzt zusätzliche feste Blöcke in die Gänge, jede Runde andere. Immer paarweise gegenüber, damit es gerecht bleibt.
+  // Alles bleibt erreichbar, und kein Feld wird zur Sackgasse.
+  versperre(K) {
+    const N = K.n, W = K.w, F = K.fest, S = [1, -1, W, -W], L = []; let offen = 0; for (let i = 0; i < N; i++) if (!F[i]) { offen++; if (!K.sauber[i]) L.push(i); } if (L.length < 8) return;
+    const zu = i => K.halb ? [i, N - 1 - i] : [...new Set([i, N - 1 - i, (i / W | 0) * W + W - 1 - i % W, N - 1 - ((i / W | 0) * W + W - 1 - i % W)])], wege = i => { let n = 0; for (const s of S) if (!F[i + s]) n++; return n; };
+    let ziel = Math.round(offen * [0, .1, .18][this.regeln.sperren] * (K.halb ? .45 : 1)); for (let g = 0; g < 160 && ziel > 0; g++) {
+      const Z = zu(L[this.zahl(L.length)]); if (Z.some(i => F[i] || K.sauber[i])) continue; for (const i of Z) F[i] = 1; let gut = Z.every(i => S.every(s => F[i + s] || wege(i + s) > 1));
+      if (gut) { const da = new Uint8Array(N), Q = [K.start[0][1] * W + K.start[0][0]]; da[Q[0]] = 1; for (let k = 0; k < Q.length; k++) for (const s of S) { const z = Q[k] + s; if (!F[z] && !da[z]) { da[z] = 1; Q.push(z); } } gut = Q.length === offen - Z.length; }
+      if (gut) { offen -= Z.length; ziel -= Z.length; } else for (const i of Z) F[i] = 0;
+    }
+    K.spirale = K.spirale.filter(i => !F[i]); K.muster = this.saat;
   }
   // ── Zufall ──
   zufall() { let z = this.z = this.z + 0x6D2B79F5 | 0; z = Math.imul(z ^ z >>> 15, z | 1); z ^= z + Math.imul(z ^ z >>> 7, z | 61); return (z ^ z >>> 14) >>> 0; }
@@ -172,7 +192,7 @@ class Welt {
   kopie() { const w = Object.create(Welt.prototype); Object.assign(w, this); for (const k of Welt.FELDER) w[k] = this[k].slice(); w.P = this.P.map(p => ({ ...p, hat: p.hat.slice() })); w.B = this.B.map(b => ({ ...b })); w.fallen = this.fallen.slice(); w.ev = []; return w; }
   packe() { const o = { regeln: this.regeln, n: this.n, P: this.P, B: this.B }; for (const k of Welt.ZAHLEN) o[k] = this[k]; o.fallen = this.fallen; for (const k of Welt.FELDER) o[k] = Array.from(this[k]).join(','); return o; }
   static lade(o) {
-    const w = new Welt(saubereRegeln(o.regeln), o.n, 1), N = w.K.n; for (const k of Welt.ZAHLEN) { if (!Number.isFinite(o[k])) throw Error('Stand'); w[k] = o[k]; } for (const k of Welt.FELDER) { const a = String(o[k]).split(',').map(Number); if (a.length !== N || a.some(v => !Number.isInteger(v))) throw Error('Stand'); w[k] = w[k].constructor.from(a); }
+    const w = new Welt(saubereRegeln(o.regeln), o.n, Number.isFinite(o.saat) ? o.saat : 1), N = w.K.n; for (const k of Welt.ZAHLEN) { if (!Number.isFinite(o[k])) throw Error('Stand'); w[k] = o[k]; } for (const k of Welt.FELDER) { const a = String(o[k]).split(',').map(Number); if (a.length !== N || a.some(v => !Number.isInteger(v))) throw Error('Stand'); w[k] = w[k].constructor.from(a); }
     if (!Array.isArray(o.P) || o.P.length !== o.n || !Array.isArray(o.B) || o.B.length > 200) throw Error('Stand'); w.P = o.P.map((p, i) => { const q = { ...w.P[i] }; for (const k in q) if (k !== 'hat') { if (!Number.isFinite(p[k])) throw Error('Stand'); q[k] = p[k]; } q.hat = p.hat.filter(v => EXTRAS[v]).slice(0, 80); return q; });
     w.B = o.B.map(b => { const q = {}; for (const k of Welt.BF) { if (!Number.isFinite(b[k])) throw Error('Stand'); q[k] = b[k]; } return q; }); w.fallen = o.fallen.filter(Number.isInteger); return w;
   }
@@ -184,20 +204,27 @@ class Welt {
     this.ev = []; this.t++; const K = this.K, N = K.n;
     if (this.t <= VORLAUF) { for (let i = 0; i < this.n; i++) { this.P[i].a = ein[i] >> 3 & 3; this.P[i].b = ein[i] >> 5 & 3; } if (this.t === VORLAUF) this.melde('los', 0, 0); else if (this.t % 60 === 0) this.melde('zaehl', 0, 0); return; }
     for (let i = 0; i < N; i++) { if (this.feuer[i] && !--this.feuer[i]) { this.form[i] = 0; this.wer[i] = -1; } if (this.brand[i] && !--this.brand[i]) { this.wand[i] = 0; if (this.innen[i]) { this.extra[i] = this.innen[i]; this.innen[i] = 0; } } }
-    this.schlote(); this.bomben(); for (let i = 0; i < this.n; i++) this.spieler(i, ein[i]); if (this.sieger === -2) { this.treffer(); this.endspurt(); }
+    const st = this.stufe; if (st && st !== this.alt) this.melde('druck', 0, 0, -1, st); this.alt = st; this.schlote(); this.bomben(); for (let i = 0; i < this.n; i++) this.spieler(i, ein[i]); if (this.sieger === -2) { this.treffer(); this.endspurt(); }
     if (K.regen && this.t % K.regen === 0) { const L = []; for (let i = 0; i < N; i++) if (!this.wand[i] && !this.extra[i] && !this.feuer[i] && !this.bombeAuf(i)) L.push(i); const e = this.zieheExtra(); if (L.length && e) { const i = L[this.zahl(L.length)]; this.extra[i] = e; this.melde('regnet', i % K.w, i / K.w | 0); } }
     this.entscheidung();
   }
   bombeAuf(i) { const w = this.K.w; for (const b of this.B) if (!b.flug && b.halt < 0 && zelle(b.y) * w + zelle(b.x) === i) return b; return null; }
   spielerAuf(i, ohne = -1) { const w = this.K.w; for (let k = 0; k < this.n; k++) { const p = this.P[k]; if (k !== ohne && !p.tot && zelle(p.y) * w + zelle(p.x) === i) return k; } return -1; }
   frei(x, y) { const i = y * this.K.w + x; return !this.wand[i] && !this.bombeAuf(i); }
+  // Druck: Je länger die Runde dauert, desto schneller wird sie. Stufe 3 beginnt zusammen mit den Mauern, ohne Zeitlimit nach drei Minuten.
+  get enge() { return this.regeln.zeit ? this.regeln.zeit * 3600 - 2700 : 10800; }
+  get stufe() { return this.regeln.druck ? Math.max(0, Math.min(3, (this.t - VORLAUF) * 3 / this.enge | 0)) : 0; }
+  get lunte() { return [ZUENDER, 130, 112, 95][this.stufe]; }
+  // Wo die Bomben vom Rand landen. Taste A wirft kurz, B weit. Später fliegen zwei und drei auf einmal.
+  randwurf(weit, d) { const m = (d % 2 ? this.K.h : this.K.w) - 2, L = (weit ? [[6], [6], [5, 7], [4, 6, 8]] : [[3], [3], [2, 4], [1, 3, 5]])[this.stufe]; return [...new Set(L.map(v => Math.min(v, m)))]; }
+  get rT0() { return [240, 220, 200, 170][this.stufe]; }
   get rest() { return this.regeln.zeit ? Math.max(0, this.regeln.zeit * 3600 + VORLAUF - this.t) : -1; }
 
   // ── Figuren ──
-  tempoVon(p) { const v = 58 + p.tempo * 7; return p.fluch === 1 ? 30 : p.fluch === 6 ? 150 : v; }
+  tempoVon(p) { const v = 58 + p.tempo * 7 + this.stufe * 9; return p.fluch === 1 ? 30 : p.fluch === 6 ? 150 : v; }
   spieler(i, e) {
     const p = this.P[i], K = this.K, w = K.w; let d = e & 7; if (d > 4) d = 0; const a = e >> 3 & 3, b = e >> 5 & 3, A = a !== p.a, Bt = b !== p.b; p.a = a; p.b = b; p.geht = 0;
-    if (p.tot) { p.tot++; if (this.regeln.rache && p.tot > 120 && !this.schluss) this.racheZug(i, p, d, A || Bt); return; }
+    if (p.tot) { p.tot++; if (this.regeln.rache && p.tot > 120 && !this.schluss) this.racheZug(i, p, d, A ? 1 : Bt ? 2 : 0); return; }
     if (p.un) p.un--; if (p.hebt) p.hebt--; if (p.fluch && !--p.fluchT) p.fluch = 0; if (p.st) { p.st--; return; }
     if (p.fluch === 2 && d) d = (d + 1) % 4 + 1;
     let auf = zelle(p.y) * w + zelle(p.x);
@@ -221,7 +248,7 @@ class Welt {
     if (v <= 0) return; if (!vorn) { if (laengs < 0) v = Math.min(v, -laengs); else { if (tritt && p.tritt && laengs === 0) this.trete(i, cx + dx, cy + dy, d); return; } }
     p.x += dx * v; p.y += dy * v;
   }
-  trete(i, x, y, d) { const b = this.bombeAuf(y * this.K.w + x); if (!b || b.d) return; const [dx, dy] = RICHT[d], z = (y + dy) * this.K.w + x + dx; if (this.wand[z] || this.bombeAuf(z) || this.spielerAuf(z) >= 0) return; b.d = d; b.v = 115; b.tr = i; this.melde('tritt', x, y, i); }
+  trete(i, x, y, d) { const b = this.bombeAuf(y * this.K.w + x); if (!b || b.d) return; const [dx, dy] = RICHT[d], z = (y + dy) * this.K.w + x + dx; if (this.wand[z] || this.bombeAuf(z) || this.spielerAuf(z) >= 0) return; b.d = d; b.v = 115 + this.stufe * 10; b.tr = i; this.melde('tritt', x, y, i); }
   nimmExtra(i, p, e) {
     const n = EXTRAS[e].id; if (n === 'bombe') p.bomben = Math.min(8, p.bomben + 1); else if (n === 'feuer') p.weite = Math.min(9, p.weite + 1); else if (n === 'voll') p.weite = 9; else if (n === 'tempo') p.tempo = Math.min(6, p.tempo + 1); else if (n === 'herz') p.leben = Math.min(3, p.leben + 1); else if (n === 'schild') p.schild = 1;
     else if (n === 'fluch') { p.fluch = 1 + this.zahl(FLUECHE.length - 1); p.fluchT = FLUCHZEIT; } else p[n] = 1;
@@ -231,7 +258,7 @@ class Welt {
   neueBombe(i, x, y, weite, extra) { const b = { nr: this.nr++, wer: i, x: x * EH, y: y * EH, t: ZUENDER, r: weite, durch: 0, fern: 0, d: 0, v: 0, tr: -1, flug: 0, fd: 0, fn: 0, vx: 0, vy: 0, halt: -1, fass: 0, rache: 0, ...extra }; this.B.push(b); return b; }
   lege(i, p, auf) {
     if (p.fluch === 4 || this.liegt(i) >= p.bomben || this.wand[auf] || this.bombeAuf(auf) || this.K.portal[auf] >= 0) return false;
-    const b = this.neueBombe(i, auf % this.K.w, auf / this.K.w | 0, p.fluch === 5 ? 1 : p.weite, { durch: p.durch, fern: p.fern && p.fluch !== 3 ? 1 : 0 }); if (p.fluch === 7) b.t = ZUENDER * 2; this.melde('lege', auf % this.K.w, auf / this.K.w | 0, i); return true;
+    const b = this.neueBombe(i, auf % this.K.w, auf / this.K.w | 0, p.fluch === 5 ? 1 : p.weite, { durch: p.durch, fern: p.fern && p.fluch !== 3 ? 1 : 0 }); if (!b.fern) b.t = p.fluch === 7 ? ZUENDER * 2 : this.lunte; this.melde('lege', auf % this.K.w, auf / this.K.w | 0, i); return true;
   }
   tasteA(i, p, auf) {
     if (p.traegt) { const b = this.B.find(q => q.nr === p.traegt); p.traegt = 0; p.hebt = 10; if (b) { b.halt = -1; this.wirf(b, auf % this.K.w, auf / this.K.w | 0, p.d, 3); this.melde('wurf', auf % this.K.w, auf / this.K.w | 0, i); } return; }
@@ -307,13 +334,13 @@ class Welt {
     else if (dx && p.ry < 700) { p.ry = 0; p.rx = Math.max(0, Math.min(w * EH, rx + dx * v)); } else if (dx && p.ry > h * EH - 700) { p.ry = h * EH; p.rx = Math.max(0, Math.min(w * EH, rx + dx * v)); }
     else if (dy && p.rx < 700) { p.rx = 0; p.ry = Math.max(0, Math.min(h * EH, ry + dy * v)); } else if (dy && p.rx > w * EH - 700) { p.rx = w * EH; p.ry = Math.max(0, Math.min(h * EH, ry + dy * v)); }
     if (d) { p.geht = 1; p.lauf++; } const x = Math.min(w - 1, Math.max(1, zelle(p.rx))), y = Math.min(h - 1, Math.max(1, zelle(p.ry)));
-    p.d = p.ry === 0 ? 3 : p.ry === h * EH ? 1 : p.rx === 0 ? 2 : 4; if (wurf && p.rT === 1) { p.rT = 240; const b = this.neueBombe(i, p.d === 2 ? 0 : p.d === 4 ? w : x, p.d === 3 ? 0 : p.d === 1 ? h : y, 2, { rache: 1 }); this.wirf(b, zelle(b.x), zelle(b.y), p.d, 3); this.melde('wurf', zelle(b.x), zelle(b.y), i); }
+    p.d = p.ry === 0 ? 3 : p.ry === h * EH ? 1 : p.rx === 0 ? 2 : 4; if (wurf && p.rT === 1) { p.rT = this.rT0; const bx = p.d === 2 ? 0 : p.d === 4 ? w : x, by = p.d === 3 ? 0 : p.d === 1 ? h : y; for (const v of this.randwurf(wurf === 2, p.d)) this.wirf(this.neueBombe(i, bx, by, 2, { rache: 1, t: this.lunte }), bx, by, p.d, v); this.melde('wurf', bx, by, i); }
   }
   zurueck(i) { const p = this.P[i], K = this.K; let auf = p.sy * K.w + p.sx; if (this.wand[auf] || this.feuer[auf]) { const L = []; for (let k = 0; k < K.n; k++) if (!this.wand[k] && !this.feuer[k] && !this.bombeAuf(k)) L.push(k); if (!L.length) return; auf = L[this.zahl(L.length)]; } Object.assign(p, { x: auf % K.w * EH, y: (auf / K.w | 0) * EH, tot: 0, leben: 1, un: 180, rT: 0, st: 0, gl: 0, traegt: 0, d: 3, bomben: 1, weite: 2, tempo: 0, tritt: 0, box: 0, kraft: 0, reihe: 0, fern: 0, durch: 0, schild: 0 }); this.melde('zurueck', auf % K.w, auf / K.w | 0, i); }
 
   // ── Schluss ── Kurz vor Ablauf fallen Blöcke von außen nach innen
   endspurt() {
-    if (!this.regeln.zeit) return; const r = this.rest, S = this.K.spirale, w = this.K.w; if (!this.regeln.ende) return; if (r === 45 * 60 + 60) this.melde('eile', 0, 0); if (r > 45 * 60 || this.sieger > -2) return;
+    const r = this.regeln.zeit ? this.rest : 14400 + VORLAUF - this.t + 2700, S = this.K.spirale, w = this.K.w; if (!this.regeln.ende) return; if (r === 45 * 60 + 60) this.melde('eile', 0, 0); if (r > 45 * 60 || this.sieger > -2) return;
     for (let k = this.fallen.length - 1; k >= 0; k -= 2) if (--this.fallen[k] <= 0) {
       const i = this.fallen[k - 1], x = i % w, y = i / w | 0; this.fallen.splice(k - 1, 2); this.wand[i] = 1; this.brand[i] = this.extra[i] = this.innen[i] = this.feuer[i] = this.form[i] = 0; this.B = this.B.filter(b => b.flug || b.halt >= 0 || zelle(b.y) * w + zelle(b.x) !== i); this.melde('block', x, y);
       for (let q = 0; q < this.n; q++) if (!this.P[q].tot && zelle(this.P[q].y) * w + zelle(this.P[q].x) === i) this.triff(q, -1, true);
@@ -325,7 +352,7 @@ class Welt {
     if (this.sieger > -2) return; const n = this.lebende(); if (!this.schluss) { if (n <= (this.n > 1 ? 1 : 0) || this.regeln.zeit && !this.rest && !this.regeln.ende) this.schluss = 1; } else if (++this.schluss > 80 || !n && this.schluss > 30) { let s = -1; if (n === 1) s = this.P.findIndex(p => !p.tot); this.sieger = s; this.melde('ende', 0, 0, s); }
   }
 }
-Welt.FELDER = ['wand', 'brand', 'innen', 'extra', 'feuer', 'form', 'wer']; Welt.ZAHLEN = ['t', 'z', 'nr', 'schluss', 'sieger', 'fi', 'ft'];
+Welt.FELDER = ['wand', 'brand', 'innen', 'extra', 'feuer', 'form', 'wer']; Welt.ZAHLEN = ['t', 'z', 'nr', 'schluss', 'sieger', 'fi', 'ft', 'alt', 'saat'];
 Welt.BF = ['nr', 'wer', 'x', 'y', 't', 'r', 'durch', 'fern', 'd', 'v', 'tr', 'flug', 'fd', 'fn', 'vx', 'vy', 'halt', 'fass', 'rache'];
 
 // ───────────────────────── Computergegner ─────────────────────────
@@ -351,7 +378,7 @@ const BotHirn = {
 class Bot {
   constructor(stufe) { this.s = BOTS[stufe] || BOTS[1]; this.a = 0; this.b = 0; this.weg = []; this.uhr = 0; this.will = null; this.ruh = 0; }
   denke(w, i) {
-    const p = w.P[i]; if (w.t < VORLAUF) return 0; let d = 0; if (p.tot) { if (p.rT) { if (Math.random() < .02 || !this.rd) this.rd = 1 + (Math.random() * 4 | 0); d = this.rd; if (p.rT === 1 && Math.random() < .03) this.a++; } return d | (this.a & 3) << 3 | (this.b & 3) << 5; }
+    const p = w.P[i]; if (w.t < VORLAUF) return 0; let d = 0; if (p.tot) { if (p.rT) { d = this.rand(w, p); } return d | (this.a & 3) << 3 | (this.b & 3) << 5; }
     const W = w.K.w, auf = zelle(p.y) * W + zelle(p.x); if (p.traegt && !p.hebt) this.a++;
     if (--this.uhr <= 0 || this.auf !== auf && this.weg.length < 2) { this.uhr = this.s.takt; this.plane(w, i, p, auf); } this.auf = auf;
     while (this.weg.length && this.weg[0] === auf) this.weg.shift();
@@ -360,14 +387,24 @@ class Bot {
     if (p.fern && w.t % 8 === 0) for (const b of w.B) if (b.wer === i && b.fern && !b.flug && b.halt < 0) { const L = BotHirn.strahl(w, zelle(b.y) * W + zelle(b.x), b.r, b.durch); let kette = false; if (this.s.wut && !L.includes(auf)) { const f = b.fern, t = b.t; b.fern = 0; b.t = 2; const G = BotHirn.gefahr(w, i); b.fern = f; b.t = t; kette = G.ab[auf] < 60 || this.weg.length > 0 && G.ab[this.weg[0]] < 60; } if (!L.includes(auf) && !kette && !this.weg.some(z => L.includes(z))) this.b++; break; }
     if (d && p.fluch === 2 && this.s.wut) d = (d + 1) % 4 + 1; return d | (this.a & 3) << 3 | (this.b & 3) << 5;
   }
+  rand(w, p) {   // Ausgeschieden: am Rand auf die Höhe eines Gegners fahren und die passende Weite wählen
+    if (!this.s.wut || !p.rT) { if (Math.random() < .02 || !this.rd) this.rd = 1 + (Math.random() * 4 | 0); if (p.rT === 1 && Math.random() < .03) this.a++; return this.rd; }
+    if (--this.zu > 0 && w.P[this.ziel] && !w.P[this.ziel].tot); else { const L = []; w.P.forEach((q, k) => { if (!q.tot) L.push(k); }); if (!L.length) return 0; this.ziel = L[Math.random() * L.length | 0]; this.zu = 240; }
+    const q = w.P[this.ziel], quer = p.d % 2 === 1, u = quer ? q.x - p.rx : q.y - p.ry; if (Math.abs(u) > 450) return quer ? (u > 0 ? 2 : 4) : u > 0 ? 3 : 1;
+    if (p.rT === 1 && Math.random() < (this.s.wut > 1 ? .03 : .01)) { const m = Math.round(Math.abs(quer ? q.y - p.ry : q.x - p.rx) / EH), nah = b => Math.min(...w.randwurf(b, p.d).map(v => Math.abs(v - m))), a = nah(false), b = nah(true); if (Math.min(a, b) < 3 || Math.random() < .2) { if (a <= b) this.a++; else this.b++; } } return 0;
+  }
+  schuss(w, i, p, auf) {   // Liegt eine Bombe daneben, die man einem Gegner entgegenschießen kann?
+    const W = w.K.w; for (let d = 1; d <= 4; d++) { const s = RICHT[d][0] + RICHT[d][1] * W, z = auf + s, b = w.bombeAuf(z); if (!b || b.d || b.fass || !b.fern && b.t < 25) continue; let q = z, n = 0; while (n < 12 && !w.wand[q + s] && !w.bombeAuf(q + s) && w.spielerAuf(q + s, i) < 0) { q += s; n++; } if (n < 1) continue; const S = BotHirn.strahl(w, q, b.r, b.durch); if (n > 2 && !S.includes(auf) && w.P.some((g, k) => k !== i && !g.tot && S.includes(zelle(g.y) * W + zelle(g.x)))) return z; } return -1;
+  }
   takt(w, p) { return Math.ceil(EH / w.tempoVon(p)); }
   darf(w, i, p, auf) {   // Gibt es nach dem Legen noch einen sicheren Weg hinaus?
     if (p.fluch === 4 || w.liegt(i) >= p.bomben || w.bombeAuf(auf) || w.K.portal[auf] >= 0) return false; if (Math.random() * 100 < this.s.patzer) return true;
-    const G = BotHirn.gefahr(w, i, { i: auf, t: p.fluch === 7 ? 300 : ZUENDER, r: p.fluch === 5 ? 1 : p.weite, durch: p.durch }), W = w.K.w, eng = []; if (this.s.wut > 1) for (let k = 0; k < w.n; k++) { const q = w.P[k], c = zelle(q.y) * W + zelle(q.x); if (k !== i && !q.tot && c !== auf && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < 5000) eng.push(c); }   // Schwer rechnet damit, dass ein Gegner den Fluchtweg zustellt
+    const G = BotHirn.gefahr(w, i, { i: auf, t: p.fluch === 7 ? 300 : p.fern ? ZUENDER : w.lunte, r: p.fluch === 5 ? 1 : p.weite, durch: p.durch }), W = w.K.w, eng = []; if (this.s.wut > 1) for (let k = 0; k < w.n; k++) { const q = w.P[k], c = zelle(q.y) * W + zelle(q.x); if (k !== i && !q.tot && c !== auf && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < 5000) eng.push(c); }   // Schwer rechnet damit, dass ein Gegner den Fluchtweg zustellt
     const R = BotHirn.wege(w, auf, this.takt(w, p), G, 170, eng); return R.Q.some(z => G.ab[z] >= NIE);
   }
   plane(w, i, p, auf) {
-    const W = w.K.w, s = this.s, tk = this.takt(w, p), G = BotHirn.gefahr(w, i), R = BotHirn.wege(w, auf, tk, G), pfad = z => { const L = []; for (let k = z; k !== auf && k >= 0 && L.length < 200; k = R.von[k]) L.unshift(k); return L; }; this.will = null;
+    const W = w.K.w, s = this.s, tk = this.takt(w, p), G = BotHirn.gefahr(w, i), tr = p.tritt, R = BotHirn.wege(w, auf, tk, G), pfad = z => { const L = []; for (let k = z; k !== auf && k >= 0 && L.length < 200; k = R.von[k]) L.unshift(k); return L; }; this.will = null;
+    if (tr && s.wut) { const z = this.schuss(w, i, p, auf); if (z >= 0) { this.weg = [z]; this.uhr = Math.max(this.uhr, 8); return; } }
     if (G.ab[auf] < s.sicht) {   // weg hier
       let best = -1, bw = 1e9; for (const z of R.Q) { const v = G.ab[z] >= NIE ? R.da[z] + (w.extra[z] && EXTRAS[w.extra[z]].id !== 'fluch' ? -12 : 0) : 4000 - G.ab[z]; if (v < bw) { bw = v; best = z; } }
       if (best >= 0 && best !== auf) { this.weg = pfad(best); return; } const vor = [1, 2, 3, 4].find(d => w.bombeAuf(auf + RICHT[d][0] + RICHT[d][1] * W)); if (vor && (p.box || p.tritt) && s.wut) { if (p.d === vor && p.box) this.b++; this.weg = [auf + RICHT[vor][0] + RICHT[vor][1] * W]; } else this.weg = []; return;
@@ -436,7 +473,7 @@ class Buehne {
   masse(K, rand = { o: 0, u: 0, s: 0 }, min = 0) {
     const W = this.cv.width, H = this.cv.height, fw = (W - rand.s * 2) / K.w, fh = (H - rand.o - rand.u) / ((K.h + .42) * TV); let T = Math.floor(Math.min(fw, fh, 150)); this.folgt = false; if (T < min) { T = Math.ceil(min); this.folgt = true; } const th = T * TV; if (T !== this.T) { this.cache.clear(); this.T = T; this.th = th; }
     this.bw = T * K.w; this.bh = th * K.h; this.ox0 = Math.round((W - this.bw) / 2); this.oy0 = Math.round(rand.o + (H - rand.o - rand.u - this.bh - .42 * th) / 2 + .42 * th); this.rand = rand;
-    const key = K.id + T; if (key !== this.key) { this.key = key; this.boden = this.maleBoden(K); }
+    const key = K.id + T + '|' + (K.muster || 0); if (key !== this.key) { this.key = key; this.boden = this.maleBoden(K); }
   }
   block(z, s) { const k = 'b' + z + s; let c = this.cache.get(k); if (!c) this.cache.set(k, c = verkleinere(IMG.bloecke, s * 192, z * 192, 192, 192, 1.5 * this.T, 1.5 * this.T)); return c; }
   figur(f, nr) { const k = 'f' + f + '.' + nr; let c = this.cache.get(k); if (!c) { const s = 1.5 * this.T * 1.3; this.cache.set(k, c = verkleinere(figurIn(f), nr % 8 * 192, (nr / 8 | 0) * 192, 192, 192, s, s)); } return c; }
@@ -534,8 +571,8 @@ class Buehne {
     if (p.schild) { g.strokeStyle = `rgba(150,225,255,${.65 + .25 * Math.sin(zt * 6)})`; g.lineWidth = T * .045; g.fillStyle = 'rgba(120,210,255,.14)'; g.beginPath(); g.ellipse(cx, cy - T * .38, T * .5, T * .56, 0, 0, 7); g.fill(); g.stroke(); } if (p.st) for (let k = 0; k < 3; k++) { const q = zt * 7 + k * 2.1; stern(g, cx + Math.cos(q) * T * .33, cy - T * 1.02 + Math.sin(q) * T * .09, T * .09, '#ffe15a', 5); }
   }
   wagenMalen(w, i, x, y, o, mx, my, zt) {
-    const p = w.P[i], g = this.g, T = this.T, f = o.farbe(i), cx = mx(x), cy = my(y) - T * .34 + Math.sin(zt * 4 + i) * T * .025, c = this.ding(f, 'wagen'); g.drawImage(c, cx - c.width / 2, cy - c.height * .6178); const F = this.figur(f, bildVon(['d', 'u', 'r', 'd', 'r'][p.d], p.rT > 215 ? 't' : 's')), W = F.width * .86, H = F.height * .86; g.save(); g.translate(cx, 0); if (p.d === 4) g.scale(-1, 1); g.drawImage(F, -W / 2, cy - T * .06 - H * .7627, W, H); g.restore();
-    if (p.rT > 1 && o.ich.includes(i)) { g.strokeStyle = '#ffd23f'; g.lineWidth = T * .07; g.beginPath(); g.arc(cx, cy + T * .1, T * .42, -1.57, -1.57 + 6.283 * (1 - p.rT / 240)); g.stroke(); } if (p.rT === 1 && o.ich.includes(i)) { const [dx, dy] = RICHT[p.d], zx = mx(Math.round(x) + dx * 3), zy = my(Math.round(y) + dy * 3); g.strokeStyle = 'rgba(255,210,63,.9)'; g.lineWidth = T * .05; g.setLineDash([T * .14, T * .1]); g.beginPath(); g.ellipse(zx, zy, T * .4, this.th * .4, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+    const p = w.P[i], g = this.g, T = this.T, f = o.farbe(i), cx = mx(x), cy = my(y) - T * .34 + Math.sin(zt * 4 + i) * T * .025, c = this.ding(f, 'wagen'); g.drawImage(c, cx - c.width / 2, cy - c.height * .6178); const F = this.figur(f, bildVon(['d', 'u', 'r', 'd', 'r'][p.d], p.rT > w.rT0 - 25 ? 't' : 's')), W = F.width * .86, H = F.height * .86; g.save(); g.translate(cx, 0); if (p.d === 4) g.scale(-1, 1); g.drawImage(F, -W / 2, cy - T * .06 - H * .7627, W, H); g.restore();
+    if (p.rT > 1 && o.ich.includes(i)) { g.strokeStyle = '#ffd23f'; g.lineWidth = T * .07; g.beginPath(); g.arc(cx, cy + T * .1, T * .42, -1.57, -1.57 + 6.283 * (1 - Math.min(1, p.rT / w.rT0))); g.stroke(); } if (p.rT === 1 && o.ich.includes(i)) { const [dx, dy] = RICHT[p.d], ax = Math.min(w.K.w - 2, Math.max(1, Math.round(x))), ay = Math.min(w.K.h - 2, Math.max(1, Math.round(y))); g.lineWidth = T * .05; g.setLineDash([T * .14, T * .1]); for (const weit of [true, false]) { g.strokeStyle = weit ? 'rgba(120,215,255,.85)' : 'rgba(255,210,63,.95)'; for (const v of w.randwurf(weit, p.d)) { g.beginPath(); const e = weit ? .32 : .42; g.ellipse(mx(dx ? Math.round(x) + dx * v : ax), my(dy ? Math.round(y) + dy * v : ay), T * e, this.th * e, 0, 0, 7); g.stroke(); } } g.setLineDash([]); }
   }
   teilchen(dt, mx, my) {
     const g = this.g, T = this.T; let n = 0; for (const p of this.teile) { p.t += dt; if (p.t >= p.d) continue; this.teile[n++] = p; p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt; p.vh -= p.g * dt; if (p.h < 0) { p.h = 0; p.vh *= -.35; p.vx *= .5; p.vy *= .5; } const k = 1 - p.t / p.d, x = mx(p.x), y = my(p.y) - p.h * T; g.fillStyle = p.f;
@@ -553,7 +590,7 @@ class Buehne {
 const SCHRIFT = '"Bahnschrift","DIN Alternate","Avenir Next Condensed","Roboto Condensed","Segoe UI",sans-serif';
 // Kleines Standbild einer Karte für die Auswahl
 const vorschauen = new Map();
-function kartenBild(id, breit = 360, hoch = 216) { const k = id + breit; if (vorschauen.has(k)) return vorschauen.get(k); const c = flaeche(breit, hoch), b = new Buehne(c), w = new Welt({ ...REGELN_STD(), karte: id }, 1, 4); w.P[0].tot = 99; w.t = 900; b.masse(w.K, { o: 4, u: 4, s: 4 }); b.zeichne(w, { farbe: () => 0, ich: [], a: 1, hell: true, still: true }); if (w.K.nacht) { const g = b.g; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(6,9,26,.72)'; g.fillRect(0, 0, breit, hoch); const v = g.createRadialGradient(breit * .5, hoch * .5, 4, breit * .5, hoch * .5, hoch * .42); v.addColorStop(0, 'rgba(255,214,120,.55)'); v.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = v; g.fillRect(0, 0, breit, hoch); } const u = c.toDataURL('image/jpeg', .85); vorschauen.set(k, u); return u; }
+function kartenBild(id, breit = 360, hoch = 216) { const k = id + breit; if (vorschauen.has(k)) return vorschauen.get(k); const c = flaeche(breit, hoch), b = new Buehne(c), w = new Welt({ ...REGELN_STD(), sperren: 0, karte: id }, 1, 4); w.P[0].tot = 99; w.t = 900; b.masse(w.K, { o: 4, u: 4, s: 4 }); b.zeichne(w, { farbe: () => 0, ich: [], a: 1, hell: true, still: true }); if (w.K.nacht) { const g = b.g; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(6,9,26,.72)'; g.fillRect(0, 0, breit, hoch); const v = g.createRadialGradient(breit * .5, hoch * .5, 4, breit * .5, hoch * .5, hoch * .42); v.addColorStop(0, 'rgba(255,214,120,.55)'); v.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = v; g.fillRect(0, 0, breit, hoch); } const u = c.toDataURL('image/jpeg', .85); vorschauen.set(k, u); return u; }
 // Brustbild einer Figur für Karten und Anzeige
 const koepfe = new Map(); function kopfBild(f, ganz) { const k = f + (ganz ? 'g' : ''); if (koepfe.has(k)) return koepfe.get(k); const c = ganz ? verkleinere(figurIn(f), 36, 14, 120, 150, 192, 240) : verkleinere(figurIn(f), 46, 22, 100, 92, 100, 92), u = c.toDataURL(); koepfe.set(k, u); return u; }
 
@@ -571,6 +608,7 @@ spiel(n, k) { const j = performance.now(), Z = this.zul || (this.zul = {}); if (
   case 'kiste': K(.2, { v: .22, von: 1700, zu: 260 }); break;
   case 'nimm': [523, 784, 1047].forEach((f, i) => T(f, .1, { v: .1, ab: i * .05 })); break;
   case 'fluch': [440, 370, 311, 233].forEach((f, i) => T(f, .16, { art: 'sawtooth', v: .1, ab: i * .08 })); break;
+  case 'druck': for (let i = 0; i < 4; i++) T(440 + 150 * i, .11, { v: .12, ab: i * .08 }); break;
   case 'tritt': K(.09, { v: .4, von: 900, zu: 200 }); T(180, .1, { v: .16, zu: 90 }); break;
   case 'stopp': case 'huepf': T(320, .09, { art: 'triangle', v: .22, zu: 520 }); break;
   case 'plumps': T(110, .12, { art: 'sine', v: .4, zu: 50 }); break;
@@ -919,7 +957,7 @@ return {
 // Sternform: Einer öffnet den Raum, bis zu sieben andere verbinden sich direkt mit seinem Browser (WebRTC). Kein eigener Server.
 // Den ersten Kontakt vermittelt derselbe Dienst wie bei der Freundesliste. Seine Adresse dort leitet sich aus dem Raumcode ab, der Code selbst geht nie über den Dienst.
 // Jede Beschreibung trägt einen Beweis, dass der Absender den Code kennt. Alles, was ankommt, ist fremde Eingabe und wird geprüft.
-const NETZ_V = 1, CODEABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', CODEL = 8, DIENST = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', EISDIENST = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const NETZ_V = 2, CODEABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', CODEL = 8, DIENST = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', EISDIENST = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const codeAus = t => { t = String(t || ''); const m = t.match(/#raum=([\w-]+)/i), c = (m ? m[1] : t).toUpperCase().replace(/[\s-]/g, ''); return c.length === CODEL && [...c].every(z => CODEABC.includes(z)) ? c : ''; }, codeSchoen = c => c.slice(0, 4) + '-' + c.slice(4);
 const codeNeu = () => [...crypto.getRandomValues(new Uint8Array(CODEL))].map(b => CODEABC[b & 31]).join(''), netzGeht = () => typeof RTCPeerConnection !== 'undefined' && typeof WebSocket !== 'undefined' && !!(window.crypto && crypto.subtle);
 const hex = B => [...new Uint8Array(B)].map(b => b.toString(16).padStart(2, '0')).join(''), byt = t => new TextEncoder().encode(t);
@@ -1033,7 +1071,7 @@ class Sitzung {
   // ── Runden (Gastgeber) ──
   start() { if (!this.host || this.sitze.length < 2) return; for (const s of this.sitze) s.siege = 0; this.runde(); }
   runde() {
-    clearTimeout(this.weiter); for (const s of [...this.sitze]) if (s.ersatz && !s.g) this.sitze.splice(this.sitze.indexOf(s), 1); while (this.sitze.length < 2) this.dazu('bot'); const M = this.sitze.filter(s => s.art !== 'bot'), B = this.sitze.filter(s => s.art === 'bot'), r = saubereRegeln(this.regeln); if (r.karte === 'zufall') { const L = KARTEN.filter(k => k.max >= Math.min(8, this.sitze.length) && k.id !== this.letzteKarte); r.karte = L[Math.random() * L.length | 0].id; } this.letzteKarte = r.karte;
+    clearTimeout(this.weiter); for (const s of [...this.sitze]) if (s.ersatz && !s.g) this.sitze.splice(this.sitze.indexOf(s), 1); while (this.sitze.length < 2) this.dazu('bot'); const M = this.sitze.filter(s => s.art !== 'bot'), B = this.sitze.filter(s => s.art === 'bot'), r = saubereRegeln(this.regeln); if (r.karte === 'zufall') { const L = KARTEN.filter(k => k.max >= Math.min(8, this.sitze.length) && k.id !== this.letzteKarte && (k.w < 22 || this.sitze.length > 4)); r.karte = L[Math.random() * L.length | 0].id; } this.letzteKarte = r.karte;
     this.teil = [...M, ...B].slice(0, KARTEN.find(k => k.id === r.karte).max); this.rr = r; this.saat = crypto.getRandomValues(new Uint32Array(1))[0]; this.nr++; this.hirn = this.teil.map(s => s.art === 'bot' ? new Bot(s.stufe) : null); for (const s of this.sitze) if (s.g) Object.assign(s.g, { E: new Map(), neu: -1, lf: -1, letzt: 0, ack: 0 });
     this.phase = 'runde'; this.neu(); this.beginne(); if (this.raum) for (const g of this.raum.G.values()) if (g.sitz) this.raum.an(g, this.rundenBrief());
   }
@@ -1093,7 +1131,7 @@ const Eing = {
 
 // ───────────────────────── Menüs, Anzeige, Hauptschleife ─────────────────────────
 const $ = s => document.querySelector(s), neuE = (t, k = '', x = '') => { const e = document.createElement(t); if (k) e.className = k; if (x) e.textContent = x; return e; }, knopfE = (x, f, k = 'kn klein') => { const b = neuE('button', k, x); b.type = 'button'; b.onclick = f; return b; };
-const Stand = { key: 'kreuzfeuer.v1', d: { name: '', farbe: 2, regeln: null, bots: [1, 1, 1], sfx: 80, mus: 40, wack: 1, namen: 1 }, lade() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && typeof j === 'object') { const d = this.d; d.name = nameSauber(j.name); d.farbe = ganz(j.farbe, 0, 11, 2); d.regeln = saubereRegeln(j.regeln); if (Array.isArray(j.bots)) d.bots = j.bots.slice(0, 7).map(s => ganz(s, 0, 2, 1)); for (const k of ['sfx', 'mus']) d[k] = ganz(j[k], 0, 100, d[k]); for (const k of ['wack', 'namen']) d[k] = ganz(j[k], 0, 1, 1); } } catch { } this.d.regeln = this.d.regeln || REGELN_STD(); }, save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch { } } };
+const Stand = { key: 'kreuzfeuer.v1', d: { name: '', farbe: 2, regeln: null, bots: [1, 1, 1], sfx: 80, mus: 40, wack: 1, namen: 1 }, lade() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && typeof j === 'object') { const d = this.d; d.name = nameSauber(j.name); d.farbe = ganz(j.farbe, 0, 11, 2); d.regeln = saubereRegeln(j.regeln); if (j.regeln && j.regeln.sperren === undefined && d.regeln.karte === 'garten') d.regeln.karte = 'zufall'; if (Array.isArray(j.bots)) d.bots = j.bots.slice(0, 7).map(s => ganz(s, 0, 2, 1)); for (const k of ['sfx', 'mus']) d[k] = ganz(j[k], 0, 100, d[k]); for (const k of ['wack', 'namen']) d[k] = ganz(j[k], 0, 1, 1); } } catch { } this.d.regeln = this.d.regeln || { ...REGELN_STD(), karte: 'zufall' }; }, save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch { } } };
 const cv = $('#c'), B = new Buehne(cv); let S = null, bereit = false, demo = null, farbeFuer = 0, seiten = [], touch = matchMedia('(pointer:coarse)').matches, letzteBots = null;
 const meinName = () => Stand.d.name || nameSauber(Freunde.Lager.name) || 'Spieler';
 const klick = () => { TON.an(); TON.spiel('klick'); };
@@ -1108,7 +1146,7 @@ const imSpiel = () => !!(S && S.w && ['runde', 'ende'].includes(S.phase));
 const ui = {
   raum() { if (seiten.includes('lobby')) maleLobby(); if (S && S.phase === 'lobby' && !S.host) { if (!seiten.includes('lobby')) { B.leere(); tafelKey = ''; seite('lobby'); maleLobby(); } } },
   runde() { B.leere(); B.camx = undefined; grossWeg(); tafelKey = ''; seite(''); Eing.los(); Eing.zwei = S.teil.some(s => s.art === 'lokal'); TON.musik(THEMEN[S.w.K.thema] ? S.w.K.thema : 'garten'); if (!S.meine.length) ui.info('Du schaust zu und spielst ab der nächsten Runde mit.'); groesse(); },
-  ereignis(e, w) { const [art, , , wer, was] = e; if (art === 'zaehl') { const n = 3 - Math.round(w.t / 60); if (n > 0) gross(String(n), '', 900); } else if (art === 'los') gross('Los!', '', 800); else if (art === 'eile') gross('Endspurt!', 'Die Mauern kommen', 1800); else if (art === 'ende') return; if (art === 'au' || art === 'schild') { const t = $('#tafel').children[wer]; if (t) { t.classList.remove('au'); void t.offsetWidth; t.classList.add('au'); } } TON.spiel(art === 'nimm' && was === 13 ? 'fluch' : art); B.effekt(e, w, i => S.teil[i] ? S.teil[i].farbe : 0); if (touch && navigator.vibrate && ['au', 'tot'].includes(art) && S.meine.includes(wer)) navigator.vibrate(80); },
+  ereignis(e, w) { const [art, , , wer, was] = e; if (art === 'zaehl') { const n = 3 - Math.round(w.t / 60); if (n > 0) gross(String(n), w.K.name, 900); } else if (art === 'los') gross('Los!', '', 800); else if (art === 'eile') gross('Endspurt!', 'Die Mauern kommen', 1800); else if (art === 'druck' && !(was === 3 && w.regeln.ende && w.regeln.zeit)) gross(['', 'Schneller!', 'Noch schneller!', 'Vollgas!'][was], (was === 1 ? 'Kürzere Lunten' : w.regeln.rache ? `Vom Rand fliegen ${was === 2 ? 'zwei' : 'drei'} Bomben` : ''), 1700); else if (art === 'ende') return; if (art === 'au' || art === 'schild') { const t = $('#tafel').children[wer]; if (t) { t.classList.remove('au'); void t.offsetWidth; t.classList.add('au'); } } if (art === 'rache' && S.meine.includes(wer)) ui.info('Wirf vom Rand: Taste A kurz, Taste B weit'); TON.spiel(art === 'nimm' && was === 13 ? 'fluch' : art); B.effekt(e, w, i => S.teil[i] ? S.teil[i].farbe : 0); if (touch && navigator.vibrate && ['au', 'tot'].includes(art) && S.meine.includes(wer)) navigator.vibrate(80); },
   aus(s) { const ich = s && (s.id === S.ich || s.art === 'lokal'); gross(s ? s.name + ' gewinnt!' : 'Unentschieden', s ? S.regeln.siege > 1 ? `${s.siege} von ${S.regeln.siege} Siegen` : '' : 'Niemand ist übrig', 3400); TON.spiel(s ? ich || !S.meine.length ? 'sieg' : 'aus' : 'aus'); },
   ende() { grossWeg(); maleEnde(); seite('ende'); TON.musik('menu'); TON.spiel('sieg'); },
   schluss(grund) { const war = S; S = null; if (war) war.ende(); B.leere(); grossWeg(); TON.musik('menu'); if (war && !war.ich) { $('#b-text').textContent = grund || 'Das hat nicht geklappt.'; $('#b-los').disabled = false; if (seiten.at(-1) !== 'beitritt') seite('start'); return; } seite('start'); if (war && war.code && !/Gastgeber|geschlossen/.test(grund)) { oeffneBeitritt(war.code); $('#b-text').textContent = grund; } else ui.info(grund || 'Die Verbindung ist weg.'); },
@@ -1119,8 +1157,8 @@ function zurStart() { if (S) S.ende(); S = null; Eing.zwei = false; farbeFuer = 
 function merke() { if (!S || !S.host) return; Stand.d.regeln = S.regeln; Stand.d.bots = S.sitze.filter(s => s.art === 'bot' && !s.ersatz).map(s => s.stufe); Stand.save(); }
 
 // ── Lobby ──
-const REGELTEXT = [['leben', 'Leben', ['1', '2', '3']], ['siege', 'Siege zum Gewinnen', ['1', '2', '3', '5']], ['zeit', 'Rundenzeit', ['2 min', '3 min', '5 min', '∞']], ['kisten', 'Kisten', ['keine', 'wenig', 'mittel', 'viele']], ['bomben', 'Bomben am Anfang', ['1', '2', '3']], ['rache', 'Rache vom Rand', ['aus', 'an', 'Rückkehr']], ['ende', 'Mauern im Endspurt', ['aus', 'an']]];
-const REGELHILFE = { leben: 'So viele Treffer hältst du aus. Bei einem Treffer blinkst du kurz und bist dabei unverwundbar.', rache: 'Wer raus ist, fährt am Rand entlang und wirft Bomben hinein. Bei „Rückkehr“ bringt dich ein Treffer zurück ins Spiel.', ende: '45 Sekunden vor Schluss fallen Mauern von außen nach innen.', kisten: 'In den Kisten stecken die Extras.' };
+const REGELTEXT = [['leben', 'Leben', ['1', '2', '3']], ['siege', 'Siege zum Gewinnen', ['1', '2', '3', '5']], ['zeit', 'Rundenzeit', ['2 min', '3 min', '5 min', '∞']], ['kisten', 'Kisten', ['keine', 'wenig', 'mittel', 'viele']], ['bomben', 'Bomben am Anfang', ['1', '2', '3']], ['rache', 'Rache vom Rand', ['aus', 'an', 'Rückkehr']], ['ende', 'Mauern im Endspurt', ['aus', 'an']], ['druck', 'Tempo steigt', ['aus', 'an']], ['sperren', 'Versperrte Wege', ['aus', 'wenig', 'viel']]];
+const REGELHILFE = { leben: 'So viele Treffer hältst du aus. Bei einem Treffer blinkst du kurz und bist dabei unverwundbar.', rache: 'Wer raus ist, fährt am Rand entlang und wirft Bomben hinein: Taste A kurz, Taste B weit. Bei „Rückkehr“ bringt dich ein Treffer zurück ins Spiel.', ende: '45 Sekunden vor Schluss fallen Mauern von außen nach innen. Ohne Zeitlimit beginnt das nach vier Minuten.', sperren: 'Feste Blöcke stehen jede Runde an anderen Stellen im Weg. Sie lassen sich nicht sprengen.', druck: 'In drei Stufen laufen alle schneller und die Lunten werden kürzer. Vom Rand fliegen später erst zwei, dann drei Bomben auf einmal.', kisten: 'In den Kisten stecken die Extras.' };
 let gebaut = false; const MENGE = ['aus', 'wenig', 'normal', 'viel'];
 function setzRegel(f) { if (!S || !S.host) return; const r = klonR(S.regeln); f(r); S.stelle(r); merke(); klick(); } const klonR = r => ({ ...r, extras: r.extras.slice() });
 function lobbyBau() {
