@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YjKMPtvH44PP3S/xG6qeZla+KA2q79YnGi2G4PGCbyQ='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cF4MTQZoQZF5gvImftkRTHOZyV2nbY1Csx4hOT1i8cQ='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>Stapelfehde · Turm gegen Turm</title>
 <meta name="description" content="Bau aus Fundstücken einen Turm und lass ihn gegen andere Türme antreten. Allein gegen die KI oder online mit Freunden.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23381c10'/%3E%3Cpath d='M6 14 16 4l10 10z' fill='%23c4502e'/%3E%3Cpath d='M9 14h14v14H9z' fill='%23d9a05b'/%3E%3Cpath d='M12 17h3v3h-3zm5 0h3v3h-3zm-5 5h3v6h-3zm5 0h3v3h-3z' fill='%23381c10'/%3E%3C/svg%3E">
@@ -1478,7 +1478,8 @@ function masse() {
 }
 const setzeText = (q, n, t, klein) => { const e = $(q), a = e.dataset.t; if (a === t + klein) return; e.dataset.t = t + klein; e.textContent = ''; if (n) e.append(bild(n)); e.append(t); if (klein) e.append(' ', el('small', '', klein)); if (a !== undefined) { e.classList.remove('stoss'); void e.offsetWidth; e.classList.add('stoss'); } };
 function kopf() { const p = sp(), s = ichSitz(); setzeText('#k-tag', 'e_element_licht', 'Tag ' + (S.phase === 'kampf' ? S.kampftag : p.tag), ''); setzeText('#k-herz', 'e_leben_herz', String(S.offen ? S.vor.herzen : S.phase === 'kampf' || s.platz > 1 ? s.herzen : p.herzen), 'Herzen'); setzeText('#k-gold', 'e_ui_goldmuenze', String(S.offen ? S.vor.gold : p.gold), 'Gold'); setzeText('#k-leben', 'e_barriere_kuppel', String(S.phase === 'kampf' ? '' : bildK ? bildK.S[0].max : p.maxleben), 'Turmleben'); $('#k-leben').hidden = S.phase === 'kampf'; const m = verlustAm(p.tag); $('#k-lohn').textContent = S.phase === 'laden' ? `Niederlage kostet heute ${m} ${m === 1 ? 'Herz' : 'Herzen'}` : ''; }
-function sitze() { const b = $('#sitze'); b.textContent = ''; for (const s of S.sitze.slice().sort((a, c) => (a.platz || 0) - (c.platz || 0) || c.herzen - a.herzen || a.id - c.id)) { const e = sitzEl(s, S.ich); e.onclick = () => { toast(e.title); }; b.append(e); } }
+function sitze() { const b = $('#sitze'); b.textContent = ''; const jetzt = s => s.id === S.ich && S.phase === 'laden' && !s.platz && sp() ? { ...s, herzen: sp().herzen } : s;   // Besucher ändern Herzen schon im Laden
+  for (const s of S.sitze.map(jetzt).sort((a, c) => (a.platz || 0) - (c.platz || 0) || c.herzen - a.herzen || a.id - c.id)) { const e = sitzEl(s, S.ich); e.onclick = () => { toast(e.title); }; b.append(e); } }
 function male() {
   if (!S || S.phase !== 'laden') return; const p = sp(), raus = ichSitz().platz > 1, leer = Array(9).fill(null); bildK = new Kampf(p.bild(), { h: 0, s: 1, lp: 1e6, t: leer }, 1); kopf(); sitze();
   const T = $('#meinturm'); T.textContent = ''; T.append(turmEl({ s: p.stufe, t: p.turm }, '#ffcf5c', 'turm')); const L = $('#lager'); L.textContent = ''; p.lager.forEach((z, i) => { const f = el('div', 'fach'); f.dataset.o = 'lager:' + i; if (z) f.append(stein(z)); L.append(f); });
