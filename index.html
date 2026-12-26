@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AiMB00S5mqoPrvm6szfCYfO7u9xcEZ6OVwjdbwZi3oU=' 'sha256-DOQ72QVT/1B+DATSAVTBloaPVq+7K3TbivRA4FXvACE='; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; connect-src 'self' blob: wss://0.peerjs.com; worker-src blob:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AxrslQHt4Eryesa3FdC5NcBGh51oTpYmQHyVYQ9uyks=' 'sha256-DOQ72QVT/1B+DATSAVTBloaPVq+7K3TbivRA4FXvACE='; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; connect-src 'self' blob: wss://0.peerjs.com; worker-src blob:; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Edge Runner</title>
 <meta name="claude:search" content="Edge Runner ist ein Surf-Spiel für den Browser im Stil der Counter-Strike-Surf-Maps. Man gleitet mit Maus und Tastatur in Ego-Sicht über steile Rampen, springt an den Kanten ab und fährt auf Zeit gegen den eigenen Ghost. Fünf Maps mit eigenem Thema, eine endlose Zufallsstrecke und ein Tunnel im Takt der Musik, Bestenliste pro Map. Alle Texturen, Modelle, Klänge und die Musik entstehen im Code.">
@@ -6919,7 +6919,7 @@ async function frTausch(c, m, n, fp) {
   } else frWeg(c);
 }
 function frFertig(c) { if (c.tot) return; c.ok = 1; frIch(c); }
-const frLage = () => partyGast() || G.pn && G.pn.n ? 'Im Partyraum' : ['play', 'pause'].includes(G.mode) ? 'Spielt ' + mapDef().name : 'Im Menü';
+const frLage = () => partyGast() || G.pn && G.pn.n ? 'In Edge Runner: Partyraum' : ['play', 'pause'].includes(G.mode) ? 'Spielt Edge Runner' : 'In Edge Runner';
 function frIch(c) { const f = frBei(c.id), s = f ? f.st : ''; frSag(c, { t: 'ich', name: s === 'ok' || s === 'raus' ? Store.d.name || 'Gast' : '', sid: FR.sid, st: s === 'ok' ? frLage() : '', fr: s }); }   // wer noch nicht angenommen ist, erfährt nichts
 function frReden(c, m) {
   const D = frD(), f = frBei(c.id); if (!f) return frWeg(c);
