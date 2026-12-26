@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YDyOKHvBZmA4A6p4WtWGqdjW99fvATLgr3jQ7t28UQI='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-da1gIiL8otdvTIrBnZrp+ON7i1GWiahBNVz+npLQ4Ag='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Digger vs Bomber</title>
 <meta name="description" content="Graben, Diamanten sammeln, Felsen fallen lassen, Bomben legen. 60 Level direkt im Browser.">
@@ -614,10 +614,10 @@ function zeichneBau() {
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
 // Diese Datei liegt gleichlautend in 100Games/src und Shooter/src. Änderungen immer in beiden machen.
-// Vorlage ist KANTE/src/57-freunde.js: gleicher Schlüssel, gleiche Liste (localStorage 'kante.v1', Feld fr), gleiche Nachrichten, gleiche Prüfungen.
+// Vorlage ist src/57-freunde.js von Edge Runner: gleicher Schlüssel, gleiche Liste (localStorage 'kante.v1', Feld fr), gleiche Nachrichten, gleiche Prüfungen.
 // Unterschiede: Hier wird nie ein vorhandener Schlüssel ersetzt, es gibt keine Einladungen in Spielrunden, und ein verdecktes Fenster gibt die Leitung ab.
 const Freunde = (() => {
-const FURL = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', FSEITE = 'https://immortep99.github.io/kante/', FABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FMAX = 40, FGILT = 30 * 60000, FOFFEN = 8, FEC = { name: 'ECDH', namedCurve: 'P-256' };
+const FURL = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', FSEITE = 'https://immortep99.github.io/edge-runner/', FABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FMAX = 40, FGILT = 30 * 60000, FOFFEN = 8, FEC = { name: 'ECDH', namedCurve: 'P-256' };
 const FSTUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const FR = { da: 0, stand: 'aus', P: new Map(), V: new Map(), W: new Map(), paar: new Map(), weg: new Set(), zahl: new Map(), meine: new Set(), sid: Math.random().toString(36).slice(2), meldung: '', st: '' };   // P: Adressen beim Dienst, V: Freunde mit Leitung, W: Leitungen im Aufbau
 let H = { spiel: '', name: () => '', nenne() { }, lage: () => '', info() { }, neu() { }, ton() { }, daten: null, alte: null };   // was das jeweilige Spiel beisteuert, siehe start()

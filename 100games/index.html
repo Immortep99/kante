@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GPSVcjgWJ+qXRRxCQFmpQPbfWNnSKZdFBr+8LqLO7zQ='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qhM0Nnfg1kNU9DZISO7OF8u3wrtAXym1CLULDih8xuQ='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -5206,10 +5206,10 @@ const SPIELE = [
 
 // ───────────────────────── Gemeinsame Freundesliste mit Edge Runner ─────────────────────────
 // Diese Datei liegt gleichlautend in 100Games/src und Shooter/src. Änderungen immer in beiden machen.
-// Vorlage ist KANTE/src/57-freunde.js: gleicher Schlüssel, gleiche Liste (localStorage 'kante.v1', Feld fr), gleiche Nachrichten, gleiche Prüfungen.
+// Vorlage ist src/57-freunde.js von Edge Runner: gleicher Schlüssel, gleiche Liste (localStorage 'kante.v1', Feld fr), gleiche Nachrichten, gleiche Prüfungen.
 // Unterschiede: Hier wird nie ein vorhandener Schlüssel ersetzt, es gibt keine Einladungen in Spielrunden, und ein verdecktes Fenster gibt die Leitung ab.
 const Freunde = (() => {
-const FURL = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', FSEITE = 'https://immortep99.github.io/kante/', FABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FMAX = 40, FGILT = 30 * 60000, FOFFEN = 8, FEC = { name: 'ECDH', namedCurve: 'P-256' };
+const FURL = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', FSEITE = 'https://immortep99.github.io/edge-runner/', FABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', FMAX = 40, FGILT = 30 * 60000, FOFFEN = 8, FEC = { name: 'ECDH', namedCurve: 'P-256' };
 const FSTUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const FR = { da: 0, stand: 'aus', P: new Map(), V: new Map(), W: new Map(), paar: new Map(), weg: new Set(), zahl: new Map(), meine: new Set(), sid: Math.random().toString(36).slice(2), meldung: '', st: '' };   // P: Adressen beim Dienst, V: Freunde mit Leitung, W: Leitungen im Aufbau
 let H = { spiel: '', name: () => '', nenne() { }, lage: () => '', info() { }, neu() { }, ton() { }, daten: null, alte: null };   // was das jeweilige Spiel beisteuert, siehe start()

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seite umgezogen</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#eee;font:18px system-ui}a{color:#ffc83d}</style>
+</head><body><p>Diese Seite gibt es hier nicht. <a href="/playtests/">Zu den Spielen</a></p>
+<script>
+// Alte Links hatten noch einen Ordner davor: zum passenden Spiel weiterleiten, Einladungen hinter dem # bleiben erhalten.
+const S = ['edge-runner', 'strikeforce', 'stapelfehde', 'kreuzfeuer', 'digger', '100games'], T = location.pathname.split('/').filter(Boolean), i = T.findIndex(t => S.includes(t));
+const alt = T.length === 1 && T[0].length === 5 && T[0].charCodeAt(0) === 107;   // früherer Ordner von Edge Runner
+if (i > 0) location.replace('/' + T[i] + '/' + location.search + location.hash);
+else if (alt || /^#freund=/i.test(location.hash)) location.replace('/edge-runner/' + location.search + location.hash);
+</script></body></html>
